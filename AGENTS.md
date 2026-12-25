@@ -11,18 +11,18 @@ All documents are indexed in [docs/README.md](docs/README.md).
 - `python/`: the uv workspace members. `python/eval/` is the `bantam-eval` package (`src/bantam_eval/`) for scoring, statistics and verdicts (entry 6 on). Later members go beside it, such as `python/data/` for the dataset builder (entry 4). Entry 2 decides whether the training code joins the workspace or keeps its own lock.
 - `site/`: the Vite site in plain TypeScript (no framework). It builds to `site/dist/`, which the Worker serves as static assets.
 - `worker/`: the Cloudflare Worker. It answers `/api/*`; today only `/api/health`.
-- `tools/`: the no-comments checks for both languages (`no-comments.ts` for ESLint, `no_comments.py` for Python), their tests, and the documentation hosts they share (`documentation-hosts.json`).
+- `tools/`: the no-comments checks (`no-comments.ts`, an ESLint rule; `no_comments.py`, for Python, HTML and CSS), their tests, and the keep list both read (`kept-comments.json`).
 - `docs/`: every document. `docs/qa/` holds the test logs. The plan puts stored predictions and results in `docs/results/` (entry 9 on) and the design in `docs/design/` (entry 3).
 - `pyproject.toml`, `uv.lock`, `.python-version`: the Python workspace root, its lock and the pinned Python (3.12.16).
-- `package.json`, `package-lock.json`, `tsconfig.*.json`, `eslint.config.js`, `vitest.config.ts`, `wrangler.jsonc`, `worker-configuration.d.ts`: the TypeScript workspace.
+- `package.json`, `package-lock.json`, `tsconfig.*.json`, `eslint.config.js`, `eslint.no-comments.config.js`, `vitest.config.ts`, `wrangler.jsonc`, `worker-configuration.d.ts`: the TypeScript workspace.
 - `.github/workflows/ci.yml`: CI, with the jobs `lint`, `types` and `test`.
 
 ## Commands
 
-Needs Node 26 with npm, and uv 0.14 (`pyproject.toml` refuses any other uv version). uv installs Python 3.12.16 itself.
+Needs Node 26 with npm, and uv 0.14 (CI uses 0.14.0; `pyproject.toml` refuses any version outside 0.14, so install 0.14.0 rather than upgrading a shared uv). uv installs Python 3.12.16 itself.
 
 - Install: `npm ci` and `uv sync`.
-- Lint: `npm run lint`. It runs ESLint with the local no-comments rule, Prettier, `ruff check`, `ruff format --check` and `tools/no_comments.py`. Fix formatting with `npm run format`.
+- Lint: `npm run lint`. It runs ESLint, then ESLint again with only `local/no-comments` and inline configuration ignored, then Prettier, `ruff check`, `ruff format --check` and `tools/no_comments.py`. Fix formatting with `npm run format`.
 - Type-check: `npm run typecheck`. It runs `wrangler types --check`, `tsc -b` and `mypy` (strict).
 - Test: `npm test`. It runs Vitest, then pytest.
 - Build the site: `npm run build`.
@@ -36,15 +36,20 @@ Pin every dependency to an exact version, and commit `uv.lock` and `package-lock
 ## Rules for every pull request
 
 1. One plan entry per pull request. Build exactly that entry.
-2. No code comments. Make the code say it through names, types and structure. `local/no-comments` (ESLint) and `tools/no_comments.py` (Python) fail `lint` on any other comment. They keep only these:
-   - a licence header (`SPDX-License-Identifier:` or `Copyright`);
-   - a rule forced by a dependency, platform, vendor or protocol, with a link to its documentation on a host in `tools/documentation-hosts.json`; add the host there when a new dependency needs one;
-   - a GitHub issue or pull request link, or an RFC link (RFC Editor or IETF Datatracker), for a constraint the code cannot express;
-   - a lint suppression with its reason: `// eslint-disable-next-line <rule> -- <reason>` or `// @ts-expect-error <reason>` in TypeScript; `# noqa: <codes>  # <reason>`, `# ruff: ignore[<codes>]  # <reason>` or `# type: ignore[<code>]  # <reason>` in Python;
-   - a public API doc comment: in TypeScript a `/** … */` directly on an exported declaration; in Python a docstring on a public top-level function or class, or on a public method of one, outside test modules;
-   - a `/// <reference>` directive, and a shebang on the first line of a Python file.
+2. No code comments. Make the code say it through names, types and structure. `npm run lint` fails on any comment outside the keep list below.
+   - Checked files:
+     - `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.mts`, `.cts` and `.tsx`, `.d.ts` included: the ESLint rule `local/no-comments`. It runs in its own pass (`eslint.no-comments.config.js`) that ignores inline configuration, so no comment can switch it off and every `eslint` directive is judged as a comment. The main ESLint pass reports an unused disable directive or inline config as an error.
+     - `.py`, `.pyi`, `.html` (`<!-- -->`) and `.css` (`/* */`): `tools/no_comments.py`. It also refuses any `.ipynb` file in the repository.
+     - Excluded: `worker-configuration.d.ts`, because `wrangler types` generates it and overwrites it on every run, so its comments are Cloudflare's runtime documentation, not ours; and every path git ignores, such as `node_modules/`, `.venv/` and `site/dist/`.
+     - Not checked: JSON with comments (`wrangler.jsonc`, `tsconfig*.json`), YAML, TOML and shell files, and `<script>` or `<style>` inside HTML. A comment in a configuration file is allowed only to state a tool's rule, and the reviewer judges it. A string assigned to a throwaway name (`_ = """…"""`) also passes, and the reviewer catches it.
+   - The keep list. Both checkers read `tools/kept-comments.json`.
+     - A licence comment (`SPDX-License-Identifier: <id>`, or `Copyright` with an optional `(c)`, a year and a holder), only in the leading comment block of a file.
+     - A comment with a link. A link counts only as a whole URL token, at the start of the comment or after whitespace, that points at a page under a prefix in `tools/kept-comments.json`: the documentation hosts of the tools in use, this repository's own issues and pull requests, and the RFC Editor and IETF Datatracker. Add a prefix there when a new dependency needs one. The check sees only that a link is present: whether the comment really states a vendor, platform or protocol rule is for the reviewer to judge.
+     - A lint suppression in its exact syntax, with a reason, and never naming `local/no-comments`. In TypeScript: `// eslint-disable-next-line <rules> -- <reason>`, `// eslint-disable-line <rules> -- <reason>`, `/* eslint-disable <rules> -- <reason> */` with its `/* eslint-enable <rules> */`, and `// @ts-expect-error <reason>`. In Python: `# noqa: <codes>  # <reason>`, `# ruff: ignore[<codes>]  # <reason>`, `# ruff: disable[<codes>]  # <reason>` with its `# ruff: enable[<codes>]`, and `# type: ignore[<code>]  # <reason>`.
+     - A doc comment directly on an exported declaration, never in a test file (`*.test.*` and `*.spec.*`; `test_*.py`, `*_test.py` and `conftest.py`). In TypeScript: a `/** … */` immediately before `export` with a declaration, or `export default`. In Python: a docstring on a public (no leading underscore) top-level function or class.
+     - A `/// <reference path|types|lib|no-default-lib="…" />` directive in the leading comment block, and a shebang on the first line of a Python file.
 
-   A link to any other address does not keep a comment. Strings used as comments count as comments.
+   Strings, f-strings and bytes used as statements count as comments.
 
 3. Title: `type(scope): subject`. Body: at most 40 lines, with these `##` headings in this order, empty ones dropped: `Why`, `What changed`, `Scope`, `Tradeoffs`, `Blast Radius`, `Verification`. Put long logs in one pull request comment named "logs" and link it.
 4. Nothing internal in public: no private server address or port, private link, machine name, absolute path of a local machine or credential in code, a commit message, a pull request, a comment or a saved log. Every pushed commit is public for good.
