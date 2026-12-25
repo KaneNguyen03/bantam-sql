@@ -215,3 +215,13 @@ describe("the keep list matches whole forms only", () => {
     expect(await gateErrors("worker/planted.ts", code)).toEqual([]);
   });
 });
+
+describe("file types", () => {
+  it.each([
+    ["site/src/planted.jsx", "// narration\nexport const total = 1;\n"],
+    ["site/src/planted.jsx", "export const view = <p>{/* narration */}</p>;\n"],
+    ["site/src/planted.tsx", "export const view = <p>{/* narration */}</p>;\n"],
+  ])("rejects a comment in %s", async (filePath, code) => {
+    expect(await noCommentsLines(filePath, code)).toEqual([1]);
+  });
+});

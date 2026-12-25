@@ -12,6 +12,12 @@ MESSAGE = (
     "AGENTS.md lists the comments that may stay."
 )
 
+NOTEBOOK_MESSAGE = (
+    "Notebooks are refused in this repository. AGENTS.md rule 2 lists the checked "
+    "file types."
+)
+checked_suffixes = (".py", ".pyi", ".html", ".css", ".ipynb")
+
 kept_comments = json.loads(
     (Path(__file__).parent / "kept-comments.json").read_text(encoding="utf-8")
 )
@@ -24,6 +30,12 @@ justified_suppression = re.compile(
     r"\s+#\s*\S"
 )
 range_suppression_end = re.compile(r"^#\s*ruff:\s*enable\[[A-Z\d, ]+\]\s*$")
+
+html_comment = re.compile(r"<!--(?P<comment>.*?)-->", re.DOTALL)
+css_string_or_comment = re.compile(
+    r"""(?P<string>"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|/\*(?P<comment>.*?)\*/""",
+    re.DOTALL,
+)
 
 Definition = ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef
 
@@ -78,7 +90,34 @@ def public_api_docstrings(tree: ast.Module) -> set[ast.stmt]:
     }
 
 
+def position(source: str, offset: int) -> tuple[int, int]:
+    line_start = source.rfind("\n", 0, offset) + 1
+    return source.count("\n", 0, offset) + 1, offset - line_start
+
+
+def find_forbidden_markup(
+    source: str, pattern: re.Pattern[str]
+) -> list[tuple[int, int]]:
+    found = []
+    leading = True
+    previous_end = 0
+    for match in pattern.finditer(source):
+        comment = match.group("comment")
+        leading = leading and not source[previous_end : match.start()].strip()
+        previous_end = match.end()
+        if comment is None:
+            leading = False
+        elif not ((leading and is_licence(comment)) or has_kept_link(comment)):
+            found.append(position(source, match.start()))
+    return found
+
+
 def find_forbidden(source: str, filename: str) -> list[tuple[int, int]]:
+    suffix = Path(filename).suffix
+    if suffix == ".html":
+        return find_forbidden_markup(source, html_comment)
+    if suffix == ".css":
+        return find_forbidden_markup(source, css_string_or_comment)
     tree = ast.parse(source, filename)
     allowed = set() if is_test_module(filename) else public_api_docstrings(tree)
     strings = [
@@ -105,7 +144,7 @@ def find_forbidden(source: str, filename: str) -> list[tuple[int, int]]:
     return sorted(strings + comments)
 
 
-def python_files_in_repository() -> list[Path]:
+def checked_files_in_repository() -> list[Path]:
     listing = subprocess.run(
         ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
         check=True,
@@ -115,17 +154,23 @@ def python_files_in_repository() -> list[Path]:
     return [
         Path(name)
         for name in listing.split("\0")
-        if name.endswith(".py") and Path(name).is_file()
+        if name.endswith(checked_suffixes) and Path(name).is_file()
+    ]
+
+
+def findings_for(path: Path) -> list[str]:
+    if path.suffix == ".ipynb":
+        return [f"{path}:1:1: {NOTEBOOK_MESSAGE}"]
+    source = path.read_text(encoding="utf-8")
+    return [
+        f"{path}:{line}:{column + 1}: {MESSAGE}"
+        for line, column in find_forbidden(source, str(path))
     ]
 
 
 def main(arguments: list[str]) -> int:
-    paths = [Path(argument) for argument in arguments] or python_files_in_repository()
-    findings = [
-        f"{path}:{line}:{column + 1}: {MESSAGE}"
-        for path in paths
-        for line, column in find_forbidden(path.read_text(encoding="utf-8"), str(path))
-    ]
+    paths = [Path(argument) for argument in arguments] or checked_files_in_repository()
+    findings = [finding for path in paths for finding in findings_for(path)]
     for finding in findings:
         print(finding)
     return 1 if findings else 0

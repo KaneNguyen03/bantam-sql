@@ -1,3 +1,4 @@
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -118,3 +119,54 @@ def test_passes_a_clean_file(tmp_path: Path) -> None:
     clean.write_text("total = 1\n", encoding="utf-8")
 
     assert main([str(clean)]) == 0
+
+
+markup_rejected = {
+    "page.html": "<!doctype html>\n<!-- narration -->\n<p>x</p>\n",
+    "style.css": "body {\n  margin: 0;\n}\n/* narration */\n",
+    "late-licence.css": "body {\n  margin: 0;\n}\n/* Copyright 2026 Kane Nguyen */\n",
+}
+
+markup_accepted = {
+    "page.html": "<!-- SPDX-License-Identifier: MIT -->\n<!doctype html>\n<p>x</p>\n",
+    "style.css": "/* Copyright 2026 Kane Nguyen */\nbody {\n  margin: 0;\n}\n",
+    "linked.css": (
+        "/* Safari needs the prefix: https://developer.mozilla.org/docs/Web/CSS/x */\n"
+        "body {\n  margin: 0;\n}\n"
+    ),
+    "string.css": 'a::after {\n  content: "/* not a comment */";\n}\n',
+}
+
+
+@pytest.mark.parametrize(
+    ("filename", "source"), markup_rejected.items(), ids=markup_rejected.keys()
+)
+def test_rejects_markup_comments(filename: str, source: str) -> None:
+    assert find_forbidden(source, filename) != []
+
+
+@pytest.mark.parametrize(
+    ("filename", "source"), markup_accepted.items(), ids=markup_accepted.keys()
+)
+def test_accepts_markup_comments(filename: str, source: str) -> None:
+    assert find_forbidden(source, filename) == []
+
+
+def test_checks_stubs_markup_and_refuses_notebooks_in_the_repository(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    subprocess.run(["git", "init", "--quiet", str(tmp_path)], check=True)
+    for name, source in {
+        "stub.pyi": "# narration\ntotal: int\n",
+        "page.html": "<!-- narration -->\n",
+        "style.css": "/* narration */\n",
+        "notes.ipynb": "{}\n",
+    }.items():
+        (tmp_path / name).write_text(source, encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+
+    assert main([]) == 1
+    reported = {line.split(":")[0] for line in capsys.readouterr().out.splitlines()}
+    assert reported == {"stub.pyi", "page.html", "style.css", "notes.ipynb"}

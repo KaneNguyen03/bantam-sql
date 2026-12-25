@@ -13,9 +13,17 @@ export const localPlugin = {
   plugins: { local: { rules: { "no-comments": noComments } } },
 };
 
-export default defineConfig(ignores, tseslint.configs.strict, localPlugin, {
-  linterOptions: {
-    reportUnusedDisableDirectives: "error",
-    reportUnusedInlineConfigs: "error",
+export const sourceFiles = ["**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"];
+
+export default defineConfig(
+  ignores,
+  { files: sourceFiles },
+  tseslint.configs.strict,
+  localPlugin,
+  {
+    linterOptions: {
+      reportUnusedDisableDirectives: "error",
+      reportUnusedInlineConfigs: "error",
+    },
   },
-});
+);
