@@ -1,0 +1,1187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bantam SQL: scorecard (mock-up)</title>
+    <link rel="stylesheet" href="../../../site/src/styles/tokens.css" />
+    <link rel="stylesheet" href="mockups.css" />
+  </head>
+  <body>
+    <div class="banner" role="note">
+      <div class="banner__inner">
+        <span class="banner__tag">Illustrative numbers</span>
+        <p>
+          No model has run yet. Every accuracy, interval, verdict, latency,
+          cost, size, date, commit and file name on this screen is invented for
+          the design and is replaced by stored results at the first real run.
+          Only the mini-dev difficulty counts (8, 32, 460) are real.
+        </p>
+      </div>
+    </div>
+
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="wordmark" href="landing.html" aria-label="Bantam SQL, home">
+          <span class="wordmark__name">Bantam</span>
+          <span class="wordmark__sql">SQL</span>
+        </a>
+        <nav class="nav" aria-label="Main">
+          <a href="playground.html">Playground</a>
+          <a href="scorecard.html" aria-current="page">Scorecard</a>
+          <a href="where-it-loses.html">Where it loses</a>
+          <a href="#method">Method</a>
+        </nav>
+        <span class="site-header__meta">Results of 14 Feb 2027 · 3e1a9c4</span>
+      </div>
+    </header>
+
+    <main class="page">
+      <div class="page-head score-head">
+        <div class="page-head__text">
+          <p class="eyebrow">Scorecard</p>
+          <h1 class="page-title">How Bantam SQL measures up</h1>
+          <p class="lede">
+            The same questions, schema and evidence for every model. The two
+            question sets are never pooled, and every verdict word sits beside
+            the interval it came from.
+          </p>
+        </div>
+        <div class="field">
+          <span class="field__label">Question set</span>
+          <div class="segmented" role="group" aria-label="Question set">
+            <button type="button" aria-pressed="true">Fresh set · 300</button>
+            <button type="button" aria-pressed="false">Mini-dev · 500</button>
+          </div>
+        </div>
+      </div>
+
+      <section class="section section--flush" aria-labelledby="key-title">
+        <h2 class="visually-hidden" id="key-title">How to read a verdict</h2>
+        <div class="key">
+          <div class="key__item">
+            <span class="verdict verdict--decided">beats</span>
+            <div
+              class="strip"
+              style="--lo: 58%; --hi: 72%; --pt: 65%"
+              aria-hidden="true"
+            >
+              <span class="strip__zone"></span><span class="strip__zero"></span
+              ><span class="strip__bar"></span
+              ><span class="strip__point"></span>
+            </div>
+            <p class="key__rule">L &gt; 0</p>
+            <p>The whole interval is above zero.</p>
+          </div>
+          <div class="key__item">
+            <span class="verdict verdict--decided">trails</span>
+            <div
+              class="strip"
+              style="--lo: 28%; --hi: 42%; --pt: 35%"
+              aria-hidden="true"
+            >
+              <span class="strip__zone"></span><span class="strip__zero"></span
+              ><span class="strip__bar"></span
+              ><span class="strip__point"></span>
+            </div>
+            <p class="key__rule">U &lt; 0</p>
+            <p>The whole interval is below zero.</p>
+          </div>
+          <div class="key__item">
+            <span class="verdict verdict--decided">matches</span>
+            <div
+              class="strip"
+              style="--lo: 47.6%; --hi: 52.8%; --pt: 50.2%"
+              aria-hidden="true"
+            >
+              <span class="strip__zone"></span><span class="strip__zero"></span
+              ><span class="strip__bar"></span
+              ><span class="strip__point"></span>
+            </div>
+            <p class="key__rule">−3 ≤ L and U ≤ +3</p>
+            <p>The whole interval fits inside the shaded ±3-point band.</p>
+          </div>
+          <div class="key__item">
+            <span class="verdict verdict--open">inconclusive</span>
+            <div
+              class="strip strip--open"
+              style="--lo: 42%; --hi: 61%; --pt: 51.5%"
+              aria-hidden="true"
+            >
+              <span class="strip__zone"></span><span class="strip__zero"></span
+              ><span class="strip__bar"></span
+              ><span class="strip__point"></span>
+            </div>
+            <p class="key__rule">anything else</p>
+            <p>
+              The interval crosses zero and leaves the band: these questions
+              cannot tell the two apart.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="acc-title">
+        <div class="section__head">
+          <h2 class="section-title" id="acc-title">Execution accuracy</h2>
+          <p>
+            Share of the 300 fresh questions whose result set equals the
+            reference's, by BIRD's own rule. Difference is Bantam SQL minus that
+            model, with a 95% paired bootstrap interval.
+          </p>
+        </div>
+        <div class="card card--pad">
+          <div class="table-scroll">
+            <table class="data data--stack data--fixed">
+              <colgroup>
+                <col style="width: 23%" />
+                <col style="width: 17%" />
+                <col style="width: 15%" />
+                <col style="width: 30%" />
+                <col style="width: 15%" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col">Model</th>
+                  <th scope="col" class="num">Accuracy [95% CI]</th>
+                  <th scope="col">On 0–100</th>
+                  <th scope="col">Bantam SQL minus this model</th>
+                  <th scope="col">Verdict</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="data__row--self">
+                  <td>
+                    <span class="model"
+                      ><span class="swatch swatch--small"></span
+                      ><span
+                        >Bantam SQL<span class="model__detail"
+                          >Q4_K_M · zero-shot</span
+                        ></span
+                      ></span
+                    >
+                  </td>
+                  <td class="num" data-label="Accuracy">
+                    <span class="cell"
+                      ><span class="ex traceable"
+                        ><span class="ex__value">56.7%</span>
+                        <span class="ex__ci">[51.1, 62.3]</span></span
+                      >
+                    </span>
+                  </td>
+                  <td class="data__strip" data-label="Range">
+                    <div
+                      class="range range--small"
+                      style="--lo: 51.1%; --hi: 62.3%; --pt: 56.7%"
+                      aria-hidden="true"
+                    >
+                      <span class="range__bar"></span
+                      ><span class="range__point"></span>
+                    </div>
+                  </td>
+                  <td class="data__strip" data-label="Difference">
+                    <span class="muted">the reference row</span>
+                  </td>
+                  <td data-label="Verdict">
+                    <span class="verdict verdict--none">this project</span>
+                  </td>
+                </tr>
+                <tr class="trace-row">
+                  <td colspan="5">
+                    <div class="trace__card">
+                      <strong>56.7% is 170 of 300 correct</strong>
+                      <dl>
+                        <dt>Predictions</dt>
+                        <dd>
+                          <code>docs/results/fresh/bantam-q4_k_m.jsonl</code>
+                        </dd>
+                        <dt>Scored by</dt>
+                        <dd>BIRD's set comparison, 30 s timeout</dd>
+                        <dt>Interval</dt>
+                        <dd>bootstrap, 10,000 resamples, fixed seed</dd>
+                        <dt>Run</dt>
+                        <dd>14 Feb 2027 · commit <code>3e1a9c4</code></dd>
+                        <dt>Hardware</dt>
+                        <dd>RTX 4070, llama.cpp b13710</dd>
+                        <dt>Checked</dt>
+                        <dd>CI recomputes it from the file on every push</dd>
+                      </dl>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="model"
+                      ><span class="swatch swatch--frontier"></span
+                      ><span
+                        >Claude Opus 5.6<span class="model__detail"
+                          >zero-shot</span
+                        ></span
+                      ></span
+                    >
+                  </td>
+                  <td class="num" data-label="Accuracy">
+                    <span class="ex traceable"
+                      ><span class="ex__value">79.3%</span>
+                      <span class="ex__ci">[74.7, 83.9]</span></span
+                    >
+                  </td>
+                  <td class="data__strip" data-label="Range">
+                    <div
+                      class="range range--frontier"
+                      style="--lo: 74.7%; --hi: 83.9%; --pt: 79.3%"
+                      aria-hidden="true"
+                    >
+                      <span class="range__bar"></span
+                      ><span class="range__point"></span>
+                    </div>
+                  </td>
+                  <td class="data__strip" data-label="Difference">
+                    <div
+                      class="strip"
+                      style="--lo: 18.444%; --hi: 31.333%; --pt: 24.889%"
+                      aria-hidden="true"
+                    >
+                      <span class="strip__zone"></span
+                      ><span class="strip__zero"></span
+                      ><span class="strip__bar"></span
+                      ><span class="strip__point"></span>
+                    </div>
+                    <span class="delta"
+                      ><span class="delta__point">−22.6</span>
+                      <span class="delta__ci">[−28.4, −16.8]</span></span
+                    >
+                  </td>
+                  <td data-label="Verdict">
+                    <span class="verdict verdict--decided">trails</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="model"
+                      ><span class="swatch swatch--frontier"></span
+                      ><span
+                        >Claude Opus 5.6<span class="model__detail"
+                          >3-shot, fixed train examples</span
+                        ></span
+                      ></span
+                    >
+                  </td>
+                  <td class="num" data-label="Accuracy">
+                    <span class="ex traceable"
+                      ><span class="ex__value">81.0%</span>
+                      <span class="ex__ci">[76.6, 85.4]</span></span
+                    >
+                  </td>
+                  <td class="data__strip" data-label="Range">
+                    <div
+                      class="range range--frontier"
+                      style="--lo: 76.6%; --hi: 85.4%; --pt: 81%"
+                      aria-hidden="true"
+                    >
+                      <span class="range__bar"></span
+                      ><span class="range__point"></span>
+                    </div>
+                  </td>
+                  <td class="data__strip" data-label="Difference">
+                    <div
+                      class="strip"
+                      style="--lo: 16.667%; --hi: 29.333%; --pt: 23%"
+                      aria-hidden="true"
+                    >
+                      <span class="strip__zone"></span
+                      ><span class="strip__zero"></span
+                      ><span class="strip__bar"></span
+                      ><span class="strip__point"></span>
+                    </div>
+                    <span class="delta"
+                      ><span class="delta__point">−24.3</span>
+                      <span class="delta__ci">[−30.0, −18.6]</span></span
+                    >
+                  </td>
+                  <td data-label="Verdict">
+                    <span class="verdict verdict--decided">trails</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="model"
+                      ><span class="swatch swatch--frontier"></span
+                      ><span
+                        >gpt-6.3-astra<span class="model__detail"
+                          >zero-shot</span
+                        ></span
+                      ></span
+                    >
+                  </td>
+                  <td class="num" data-label="Accuracy">
+                    <span class="ex traceable"
+                      ><span class="ex__value">77.0%</span>
+                      <span class="ex__ci">[72.2, 81.8]</span></span
+                    >
+                  </td>
+                  <td class="data__strip" data-label="Range">
+                    <div
+                      class="range range--frontier"
+                      style="--lo: 72.2%; --hi: 81.8%; --pt: 77%"
+                      aria-hidden="true"
+                    >
+                      <span class="range__bar"></span
+                      ><span class="range__point"></span>
+                    </div>
+                  </td>
+                  <td class="data__strip" data-label="Difference">
+                    <div
+                      class="strip"
+                      style="--lo: 21%; --hi: 33.889%; --pt: 27.444%"
+                      aria-hidden="true"
+                    >
+                      <span class="strip__zone"></span
+                      ><span class="strip__zero"></span
+                      ><span class="strip__bar"></span
+                      ><span class="strip__point"></span>
+                    </div>
+                    <span class="delta"
+                      ><span class="delta__point">−20.3</span>
+                      <span class="delta__ci">[−26.1, −14.5]</span></span
+                    >
+                  </td>
+                  <td data-label="Verdict">
+                    <span class="verdict verdict--decided">trails</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="model"
+                      ><span class="swatch swatch--frontier"></span
+                      ><span
+                        >Claude Haiku 5.5<span class="model__detail"
+                          >zero-shot</span
+                        ></span
+                      ></span
+                    >
+                  </td>
+                  <td class="num" data-label="Accuracy">
+                    <span class="ex traceable"
+                      ><span class="ex__value">55.7%</span>
+                      <span class="ex__ci">[50.1, 61.3]</span></span
+                    >
+                  </td>
+                  <td class="data__strip" data-label="Range">
+                    <div
+                      class="range range--frontier"
+                      style="--lo: 50.1%; --hi: 61.3%; --pt: 55.7%"
+                      aria-hidden="true"
+                    >
+                      <span class="range__bar"></span
+                      ><span class="range__point"></span>
+                    </div>
+                  </td>
+                  <td class="data__strip" data-label="Difference">
+                    <div
+                      class="strip strip--open"
+                      style="--lo: 45.444%; --hi: 56.778%; --pt: 51.111%"
+                      aria-hidden="true"
+                    >
+                      <span class="strip__zone"></span
+                      ><span class="strip__zero"></span
+                      ><span class="strip__bar"></span
+                      ><span class="strip__point"></span>
+                    </div>
+                    <span class="delta delta--open"
+                      ><span class="delta__point">+1.0</span>
+                      <span class="delta__ci">[−4.1, +6.1]</span></span
+                    >
+                  </td>
+                  <td data-label="Verdict">
+                    <span class="verdict verdict--open">inconclusive</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="model"
+                      ><span class="swatch swatch--base"></span
+                      ><span
+                        >Qwen3.5-4B, untuned<span class="model__detail"
+                          >thinking off, the baseline</span
+                        ></span
+                      ></span
+                    >
+                  </td>
+                  <td class="num" data-label="Accuracy">
+                    <span class="ex traceable"
+                      ><span class="ex__value">29.0%</span>
+                      <span class="ex__ci">[23.9, 34.1]</span></span
+                    >
+                  </td>
+                  <td class="data__strip" data-label="Range">
+                    <div
+                      class="range range--base"
+                      style="--lo: 23.9%; --hi: 34.1%; --pt: 29%"
+                      aria-hidden="true"
+                    >
+                      <span class="range__bar"></span
+                      ><span class="range__point"></span>
+                    </div>
+                  </td>
+                  <td class="data__strip" data-label="Difference">
+                    <div
+                      class="strip"
+                      style="--lo: 74.444%; --hi: 87.111%; --pt: 80.778%"
+                      aria-hidden="true"
+                    >
+                      <span class="strip__zone"></span
+                      ><span class="strip__zero"></span
+                      ><span class="strip__bar"></span
+                      ><span class="strip__point"></span>
+                    </div>
+                    <span class="delta"
+                      ><span class="delta__point">+27.7</span>
+                      <span class="delta__ci">[+22.0, +33.4]</span></span
+                    >
+                  </td>
+                  <td data-label="Verdict">
+                    <span class="verdict verdict--decided">beats</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="model"
+                      ><span class="swatch swatch--base"></span
+                      ><span
+                        >Qwen3.5-4B, untuned<span class="model__detail"
+                          >thinking on, its default; an extra row</span
+                        ></span
+                      ></span
+                    >
+                  </td>
+                  <td class="num" data-label="Accuracy">
+                    <span class="ex traceable"
+                      ><span class="ex__value">33.7%</span>
+                      <span class="ex__ci">[28.4, 39.0]</span></span
+                    >
+                  </td>
+                  <td class="data__strip" data-label="Range">
+                    <div
+                      class="range range--base"
+                      style="--lo: 28.4%; --hi: 39%; --pt: 33.7%"
+                      aria-hidden="true"
+                    >
+                      <span class="range__bar"></span
+                      ><span class="range__point"></span>
+                    </div>
+                  </td>
+                  <td class="data__strip" data-label="Difference">
+                    <div
+                      class="strip"
+                      style="--lo: 69%; --hi: 82.111%; --pt: 75.556%"
+                      aria-hidden="true"
+                    >
+                      <span class="strip__zone"></span
+                      ><span class="strip__zero"></span
+                      ><span class="strip__bar"></span
+                      ><span class="strip__point"></span>
+                    </div>
+                    <span class="delta"
+                      ><span class="delta__point">+23.0</span>
+                      <span class="delta__ci">[+17.1, +28.9]</span></span
+                    >
+                  </td>
+                  <td data-label="Verdict">
+                    <span class="verdict verdict--decided">beats</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="source">
+            <span class="source__illustrative">Illustrative</span>
+            <span
+              >Strip scale −45 to +45 points, shaded band ±3 · from
+              <code>docs/results/fresh/*.jsonl</code> · run 14 Feb 2027 · commit
+              <code>3e1a9c4</code> · each number opens its source, as the first
+              row shows</span
+            >
+          </p>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="diff-title">
+        <div class="section__head">
+          <h2 class="section-title" id="diff-title">By difficulty</h2>
+          <p>
+            Mini-dev only: BIRD labels its questions, the fresh set does not.
+            Against Claude Opus 5.6, zero-shot. Eight simple questions cannot
+            decide anything, and the page says so.
+          </p>
+        </div>
+        <div class="card card--pad">
+          <div class="table-scroll">
+            <table class="data data--stack">
+              <thead>
+                <tr>
+                  <th scope="col">Difficulty</th>
+                  <th scope="col" class="num">Questions</th>
+                  <th scope="col" class="num">Bantam SQL</th>
+                  <th scope="col" class="num">Claude Opus 5.6</th>
+                  <th scope="col">Difference, points</th>
+                  <th scope="col">Verdict</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Simple</strong></td>
+                  <td class="num" data-label="Questions">8</td>
+                  <td class="num" data-label="Bantam SQL">
+                    <span class="ex traceable"
+                      ><span class="ex__value">87.5%</span>
+                      <span class="ex__ci">[62.5, 100]</span></span
+                    >
+                  </td>
+                  <td class="num" data-label="Opus 5.6">
+                    <span class="ex traceable"
+                      ><span class="ex__value">87.5%</span>
+                      <span class="ex__ci">[62.5, 100]</span></span
+                    >
+                  </td>
+                  <td class="data__strip" data-label="Difference">
+                    <div
+                      class="strip strip--open"
+                      style="--lo: 22.222%; --hi: 77.778%; --pt: 50%"
+                      aria-hidden="true"
+                    >
+                      <span class="strip__zone"></span
+                      ><span class="strip__zero"></span
+                      ><span class="strip__bar"></span
+                      ><span class="strip__point"></span>
+                    </div>
+                    <span class="delta delta--open"
+                      ><span class="delta__point">0.0</span>
+                      <span class="delta__ci">[−25.0, +25.0]</span></span
+                    >
+                  </td>
+                  <td data-label="Verdict">
+                    <span class="verdict verdict--open">inconclusive</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>Moderate</strong></td>
+                  <td class="num" data-label="Questions">32</td>
+                  <td class="num" data-label="Bantam SQL">
+                    <span class="ex traceable"
+                      ><span class="ex__value">65.6%</span>
+                      <span class="ex__ci">[50.0, 81.3]</span></span
+                    >
+                  </td>
+                  <td class="num" data-label="Opus 5.6">
+                    <span class="ex traceable"
+                      ><span class="ex__value">93.8%</span>
+                      <span class="ex__ci">[84.4, 100]</span></span
+                    >
+                  </td>
+                  <td class="data__strip" data-label="Difference">
+                    <div
+                      class="strip"
+                      style="--lo: 1.333%; --hi: 36.111%; --pt: 18.778%"
+                      aria-hidden="true"
+                    >
+                      <span class="strip__zone"></span
+                      ><span class="strip__zero"></span
+                      ><span class="strip__bar"></span
+                      ><span class="strip__point"></span>
+                    </div>
+                    <span class="delta"
+                      ><span class="delta__point">−28.1</span>
+                      <span class="delta__ci">[−43.8, −12.5]</span></span
+                    >
+                  </td>
+                  <td data-label="Verdict">
+                    <span class="verdict verdict--decided">trails</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>Challenging</strong></td>
+                  <td class="num" data-label="Questions">460</td>
+                  <td class="num" data-label="Bantam SQL">
+                    <span class="ex traceable"
+                      ><span class="ex__value">50.9%</span>
+                      <span class="ex__ci">[46.3, 55.4]</span></span
+                    >
+                  </td>
+                  <td class="num" data-label="Opus 5.6">
+                    <span class="ex traceable"
+                      ><span class="ex__value">88.3%</span>
+                      <span class="ex__ci">[85.2, 91.1]</span></span
+                    >
+                  </td>
+                  <td class="data__strip" data-label="Difference">
+                    <div
+                      class="strip"
+                      style="--lo: 3.333%; --hi: 13.556%; --pt: 8.444%"
+                      aria-hidden="true"
+                    >
+                      <span class="strip__zone"></span
+                      ><span class="strip__zero"></span
+                      ><span class="strip__bar"></span
+                      ><span class="strip__point"></span>
+                    </div>
+                    <span class="delta"
+                      ><span class="delta__point">−37.4</span>
+                      <span class="delta__ci">[−42.0, −32.8]</span></span
+                    >
+                  </td>
+                  <td data-label="Verdict">
+                    <span class="verdict verdict--decided">trails</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="source">
+            <span class="source__illustrative">Illustrative</span>
+            <span
+              >From <code>docs/results/mini-dev/*.jsonl</code> · mini-dev
+              revision of 28 Oct 2026 · question counts are BIRD's</span
+            >
+          </p>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="lat-title">
+        <div class="section__head">
+          <h2 class="section-title" id="lat-title">Latency</h2>
+          <p>
+            One request at a time. Each dot is one request; the solid tick is
+            the median and the dotted one p95. Logarithmic scale.
+          </p>
+        </div>
+        <div class="card card--pad latency">
+          <div class="latency__legend">
+            <span><span class="swatch swatch--small"></span>Bantam SQL</span>
+            <span
+              ><span class="swatch swatch--frontier"></span>Frontier API</span
+            >
+            <span><span class="legend-tick"></span>p50</span>
+            <span
+              ><span class="legend-tick legend-tick--dotted"></span>p95</span
+            >
+          </div>
+          <div class="latency__row">
+            <p class="latency__label">
+              <span class="model"
+                ><span class="swatch swatch--small"></span>Bantam SQL ·
+                cold</span
+              ><span>2 CPU threads · p50 48.2 s, p95 55.1 s</span>
+            </p>
+            <div class="latency__plot" aria-hidden="true">
+              <span class="dot" style="--x: 87.04%; --y: 18%"></span
+              ><span class="dot" style="--x: 87.63%; --y: 54%"></span
+              ><span class="dot" style="--x: 87.95%; --y: 30%"></span
+              ><span class="dot" style="--x: 88.19%; --y: 26%"></span
+              ><span class="dot" style="--x: 88.39%; --y: 42%"></span
+              ><span class="dot" style="--x: 88.56%; --y: 80%"></span
+              ><span class="dot" style="--x: 88.72%; --y: 22%"></span
+              ><span class="dot" style="--x: 88.86%; --y: 62%"></span
+              ><span class="dot" style="--x: 88.99%; --y: 38%"></span
+              ><span class="dot" style="--x: 89.12%; --y: 50%"></span
+              ><span class="dot" style="--x: 89.25%; --y: 70%"></span
+              ><span class="dot" style="--x: 89.37%; --y: 66%"></span
+              ><span class="dot" style="--x: 89.5%; --y: 46%"></span
+              ><span class="dot" style="--x: 89.62%; --y: 58%"></span
+              ><span class="dot" style="--x: 89.75%; --y: 34%"></span
+              ><span class="dot" style="--x: 89.88%; --y: 74%"></span
+              ><span class="dot" style="--x: 90.01%; --y: 18%"></span
+              ><span class="dot" style="--x: 90.15%; --y: 54%"></span
+              ><span class="dot" style="--x: 90.31%; --y: 30%"></span
+              ><span class="dot" style="--x: 90.48%; --y: 26%"></span
+              ><span class="dot" style="--x: 90.68%; --y: 42%"></span
+              ><span class="dot" style="--x: 90.92%; --y: 80%"></span
+              ><span class="dot" style="--x: 91.24%; --y: 22%"></span
+              ><span class="dot" style="--x: 91.83%; --y: 62%"></span>
+              <span class="latency__p50" style="--at: 89.43%"></span>
+              <span class="latency__p95" style="--at: 91.37%"></span>
+            </div>
+          </div>
+          <div class="latency__row">
+            <p class="latency__label">
+              <span class="model"
+                ><span class="swatch swatch--small"></span>Bantam SQL · cache
+                miss</span
+              ><span>2 CPU threads · p50 21.4 s, p95 34.8 s</span>
+            </p>
+            <div class="latency__plot" aria-hidden="true">
+              <span class="dot" style="--x: 68.96%; --y: 80%"></span
+              ><span class="dot" style="--x: 71.12%; --y: 22%"></span
+              ><span class="dot" style="--x: 72.3%; --y: 62%"></span
+              ><span class="dot" style="--x: 73.17%; --y: 38%"></span
+              ><span class="dot" style="--x: 73.88%; --y: 50%"></span
+              ><span class="dot" style="--x: 74.51%; --y: 70%"></span
+              ><span class="dot" style="--x: 75.07%; --y: 66%"></span
+              ><span class="dot" style="--x: 75.59%; --y: 46%"></span
+              ><span class="dot" style="--x: 76.08%; --y: 58%"></span
+              ><span class="dot" style="--x: 76.55%; --y: 34%"></span
+              ><span class="dot" style="--x: 77.01%; --y: 74%"></span
+              ><span class="dot" style="--x: 77.46%; --y: 18%"></span
+              ><span class="dot" style="--x: 77.9%; --y: 54%"></span
+              ><span class="dot" style="--x: 78.35%; --y: 30%"></span
+              ><span class="dot" style="--x: 78.81%; --y: 26%"></span
+              ><span class="dot" style="--x: 79.28%; --y: 42%"></span
+              ><span class="dot" style="--x: 79.77%; --y: 80%"></span
+              ><span class="dot" style="--x: 80.29%; --y: 22%"></span
+              ><span class="dot" style="--x: 80.85%; --y: 62%"></span
+              ><span class="dot" style="--x: 81.48%; --y: 38%"></span
+              ><span class="dot" style="--x: 82.19%; --y: 50%"></span
+              ><span class="dot" style="--x: 83.06%; --y: 70%"></span
+              ><span class="dot" style="--x: 84.24%; --y: 66%"></span
+              ><span class="dot" style="--x: 86.4%; --y: 46%"></span>
+              <span class="latency__p50" style="--at: 77.68%"></span>
+              <span class="latency__p95" style="--at: 84.72%"></span>
+            </div>
+          </div>
+          <div class="latency__row">
+            <p class="latency__label">
+              <span class="model"
+                ><span class="swatch swatch--small"></span>Bantam SQL ·
+                warm</span
+              ><span>2 CPU threads · p50 3.1 s, p95 5.6 s</span>
+            </p>
+            <div class="latency__plot" aria-hidden="true">
+              <span class="dot" style="--x: 39.11%; --y: 70%"></span
+              ><span class="dot" style="--x: 41.73%; --y: 66%"></span
+              ><span class="dot" style="--x: 43.16%; --y: 46%"></span
+              ><span class="dot" style="--x: 44.22%; --y: 58%"></span
+              ><span class="dot" style="--x: 45.1%; --y: 34%"></span
+              ><span class="dot" style="--x: 45.85%; --y: 74%"></span
+              ><span class="dot" style="--x: 46.54%; --y: 18%"></span
+              ><span class="dot" style="--x: 47.17%; --y: 54%"></span
+              ><span class="dot" style="--x: 47.77%; --y: 30%"></span
+              ><span class="dot" style="--x: 48.34%; --y: 26%"></span
+              ><span class="dot" style="--x: 48.89%; --y: 42%"></span
+              ><span class="dot" style="--x: 49.44%; --y: 80%"></span
+              ><span class="dot" style="--x: 49.98%; --y: 22%"></span
+              ><span class="dot" style="--x: 50.53%; --y: 62%"></span
+              ><span class="dot" style="--x: 51.09%; --y: 38%"></span
+              ><span class="dot" style="--x: 51.66%; --y: 50%"></span
+              ><span class="dot" style="--x: 52.26%; --y: 70%"></span
+              ><span class="dot" style="--x: 52.89%; --y: 66%"></span
+              ><span class="dot" style="--x: 53.57%; --y: 46%"></span
+              ><span class="dot" style="--x: 54.33%; --y: 58%"></span
+              ><span class="dot" style="--x: 55.2%; --y: 34%"></span
+              ><span class="dot" style="--x: 56.26%; --y: 74%"></span
+              ><span class="dot" style="--x: 57.7%; --y: 18%"></span
+              ><span class="dot" style="--x: 60.31%; --y: 54%"></span>
+              <span class="latency__p50" style="--at: 49.71%"></span>
+              <span class="latency__p95" style="--at: 58.27%"></span>
+            </div>
+          </div>
+          <div class="latency__row">
+            <p class="latency__label">
+              <span class="model"
+                ><span class="swatch swatch--small"></span>Bantam SQL ·
+                warm</span
+              ><span>RTX 4070 · p50 0.42 s, p95 0.71 s</span>
+            </p>
+            <div class="latency__plot" aria-hidden="true">
+              <span class="dot" style="--x: 11.36%; --y: 74%"></span
+              ><span class="dot" style="--x: 13.69%; --y: 18%"></span
+              ><span class="dot" style="--x: 14.96%; --y: 54%"></span
+              ><span class="dot" style="--x: 15.9%; --y: 30%"></span
+              ><span class="dot" style="--x: 16.68%; --y: 26%"></span
+              ><span class="dot" style="--x: 17.35%; --y: 42%"></span
+              ><span class="dot" style="--x: 17.96%; --y: 80%"></span
+              ><span class="dot" style="--x: 18.52%; --y: 22%"></span
+              ><span class="dot" style="--x: 19.05%; --y: 62%"></span
+              ><span class="dot" style="--x: 19.55%; --y: 38%"></span
+              ><span class="dot" style="--x: 20.05%; --y: 50%"></span
+              ><span class="dot" style="--x: 20.53%; --y: 70%"></span
+              ><span class="dot" style="--x: 21.02%; --y: 66%"></span
+              ><span class="dot" style="--x: 21.5%; --y: 46%"></span
+              ><span class="dot" style="--x: 22%; --y: 58%"></span
+              ><span class="dot" style="--x: 22.5%; --y: 34%"></span
+              ><span class="dot" style="--x: 23.03%; --y: 74%"></span
+              ><span class="dot" style="--x: 23.59%; --y: 18%"></span
+              ><span class="dot" style="--x: 24.2%; --y: 54%"></span
+              ><span class="dot" style="--x: 24.87%; --y: 30%"></span
+              ><span class="dot" style="--x: 25.65%; --y: 26%"></span
+              ><span class="dot" style="--x: 26.59%; --y: 42%"></span
+              ><span class="dot" style="--x: 27.86%; --y: 80%"></span
+              ><span class="dot" style="--x: 30.19%; --y: 22%"></span>
+              <span class="latency__p50" style="--at: 20.77%"></span>
+              <span class="latency__p95" style="--at: 28.38%"></span>
+            </div>
+          </div>
+          <div class="latency__row">
+            <p class="latency__label">
+              <span class="model"
+                ><span class="swatch swatch--frontier"></span>Claude Opus 5.6 ·
+                warm</span
+              ><span>API · p50 4.6 s, p95 9.8 s</span>
+            </p>
+            <div
+              class="latency__plot latency__plot--frontier"
+              aria-hidden="true"
+            >
+              <span class="dot" style="--x: 41.87%; --y: 42%"></span
+              ><span class="dot" style="--x: 45.21%; --y: 80%"></span
+              ><span class="dot" style="--x: 47.05%; --y: 22%"></span
+              ><span class="dot" style="--x: 48.41%; --y: 62%"></span
+              ><span class="dot" style="--x: 49.52%; --y: 38%"></span
+              ><span class="dot" style="--x: 50.49%; --y: 50%"></span
+              ><span class="dot" style="--x: 51.36%; --y: 70%"></span
+              ><span class="dot" style="--x: 52.17%; --y: 66%"></span
+              ><span class="dot" style="--x: 52.94%; --y: 46%"></span
+              ><span class="dot" style="--x: 53.67%; --y: 58%"></span
+              ><span class="dot" style="--x: 54.38%; --y: 34%"></span
+              ><span class="dot" style="--x: 55.08%; --y: 74%"></span
+              ><span class="dot" style="--x: 55.77%; --y: 18%"></span
+              ><span class="dot" style="--x: 56.47%; --y: 54%"></span
+              ><span class="dot" style="--x: 57.18%; --y: 30%"></span
+              ><span class="dot" style="--x: 57.92%; --y: 26%"></span
+              ><span class="dot" style="--x: 58.68%; --y: 42%"></span
+              ><span class="dot" style="--x: 59.49%; --y: 80%"></span
+              ><span class="dot" style="--x: 60.36%; --y: 22%"></span
+              ><span class="dot" style="--x: 61.33%; --y: 62%"></span
+              ><span class="dot" style="--x: 62.44%; --y: 38%"></span
+              ><span class="dot" style="--x: 63.8%; --y: 50%"></span
+              ><span class="dot" style="--x: 65.64%; --y: 70%"></span
+              ><span class="dot" style="--x: 68.98%; --y: 66%"></span>
+              <span class="latency__p50" style="--at: 55.43%"></span>
+              <span class="latency__p95" style="--at: 66.37%"></span>
+            </div>
+          </div>
+          <div class="latency__row">
+            <p class="latency__label">
+              <span class="model"
+                ><span class="swatch swatch--frontier"></span>gpt-6.3-astra ·
+                warm</span
+              ><span>API · p50 5.9 s, p95 12.4 s</span>
+            </p>
+            <div
+              class="latency__plot latency__plot--frontier"
+              aria-hidden="true"
+            >
+              <span class="dot" style="--x: 45.71%; --y: 50%"></span
+              ><span class="dot" style="--x: 49%; --y: 70%"></span
+              ><span class="dot" style="--x: 50.8%; --y: 66%"></span
+              ><span class="dot" style="--x: 52.14%; --y: 46%"></span
+              ><span class="dot" style="--x: 53.23%; --y: 58%"></span
+              ><span class="dot" style="--x: 54.18%; --y: 34%"></span
+              ><span class="dot" style="--x: 55.04%; --y: 74%"></span
+              ><span class="dot" style="--x: 55.83%; --y: 18%"></span
+              ><span class="dot" style="--x: 56.58%; --y: 54%"></span
+              ><span class="dot" style="--x: 57.3%; --y: 30%"></span
+              ><span class="dot" style="--x: 58%; --y: 26%"></span
+              ><span class="dot" style="--x: 58.69%; --y: 42%"></span
+              ><span class="dot" style="--x: 59.37%; --y: 80%"></span
+              ><span class="dot" style="--x: 60.06%; --y: 22%"></span
+              ><span class="dot" style="--x: 60.75%; --y: 62%"></span
+              ><span class="dot" style="--x: 61.47%; --y: 38%"></span
+              ><span class="dot" style="--x: 62.22%; --y: 50%"></span
+              ><span class="dot" style="--x: 63.02%; --y: 70%"></span
+              ><span class="dot" style="--x: 63.88%; --y: 66%"></span
+              ><span class="dot" style="--x: 64.83%; --y: 46%"></span
+              ><span class="dot" style="--x: 65.92%; --y: 58%"></span
+              ><span class="dot" style="--x: 67.25%; --y: 34%"></span
+              ><span class="dot" style="--x: 69.06%; --y: 74%"></span
+              ><span class="dot" style="--x: 72.34%; --y: 18%"></span>
+              <span class="latency__p50" style="--at: 59.03%"></span>
+              <span class="latency__p95" style="--at: 69.78%"></span>
+            </div>
+          </div>
+          <div class="latency__row">
+            <p class="latency__label">
+              <span class="model"
+                ><span class="swatch swatch--frontier"></span>Claude Haiku 5.5 ·
+                warm</span
+              ><span>API · p50 1.2 s, p95 2.6 s</span>
+            </p>
+            <div
+              class="latency__plot latency__plot--frontier"
+              aria-hidden="true"
+            >
+              <span class="dot" style="--x: 22.11%; --y: 34%"></span
+              ><span class="dot" style="--x: 25.53%; --y: 74%"></span
+              ><span class="dot" style="--x: 27.41%; --y: 18%"></span
+              ><span class="dot" style="--x: 28.8%; --y: 54%"></span
+              ><span class="dot" style="--x: 29.94%; --y: 30%"></span
+              ><span class="dot" style="--x: 30.93%; --y: 26%"></span
+              ><span class="dot" style="--x: 31.82%; --y: 42%"></span
+              ><span class="dot" style="--x: 32.65%; --y: 80%"></span
+              ><span class="dot" style="--x: 33.43%; --y: 22%"></span
+              ><span class="dot" style="--x: 34.18%; --y: 62%"></span
+              ><span class="dot" style="--x: 34.9%; --y: 38%"></span
+              ><span class="dot" style="--x: 35.62%; --y: 50%"></span
+              ><span class="dot" style="--x: 36.33%; --y: 70%"></span
+              ><span class="dot" style="--x: 37.04%; --y: 66%"></span
+              ><span class="dot" style="--x: 37.77%; --y: 46%"></span
+              ><span class="dot" style="--x: 38.52%; --y: 58%"></span
+              ><span class="dot" style="--x: 39.3%; --y: 34%"></span
+              ><span class="dot" style="--x: 40.13%; --y: 74%"></span
+              ><span class="dot" style="--x: 41.02%; --y: 18%"></span
+              ><span class="dot" style="--x: 42.01%; --y: 54%"></span
+              ><span class="dot" style="--x: 43.15%; --y: 30%"></span
+              ><span class="dot" style="--x: 44.53%; --y: 26%"></span
+              ><span class="dot" style="--x: 46.41%; --y: 42%"></span
+              ><span class="dot" style="--x: 49.83%; --y: 80%"></span>
+              <span class="latency__p50" style="--at: 35.97%"></span>
+              <span class="latency__p95" style="--at: 47.17%"></span>
+            </div>
+          </div>
+          <div class="latency__row" aria-hidden="true">
+            <span></span>
+            <div class="axis axis--edge">
+              <span style="--at: 0%">0.1 s</span>
+              <span style="--at: 15.9%">0.3</span>
+              <span style="--at: 33.33%">1 s</span>
+              <span style="--at: 49.24%">3</span>
+              <span style="--at: 66.67%">10 s</span>
+              <span style="--at: 82.57%">30</span>
+              <span style="--at: 100%">100 s</span>
+            </div>
+          </div>
+          <p class="source">
+            <span class="source__illustrative">Illustrative</span>
+            <span
+              >Cold includes loading the 2.7 GB model; cache miss re-reads the
+              schema; warm reuses it · frontier from one client in one region,
+              network included, so it has no cold start · from
+              <code>docs/results/latency/</code></span
+            >
+          </p>
+        </div>
+      </section>
+
+      <div class="score-stack">
+        <section class="section" aria-labelledby="cost-title">
+          <div class="section__head">
+            <h2 class="section-title" id="cost-title">
+              Cost per 1,000 requests
+            </h2>
+          </div>
+          <div class="card card--pad latency">
+            <div class="bar-list">
+              <div class="bar-list__row">
+                <span class="bar-list__label"
+                  ><span class="model"
+                    ><span class="swatch swatch--frontier"></span
+                    >gpt-6.3-astra</span
+                  ><span class="muted">$8 / $40 per M tokens</span></span
+                >
+                <span class="bar-list__track"
+                  ><span
+                    class="bar-list__fill bar-list__fill--frontier"
+                    style="--w: 100%"
+                  ></span
+                ></span>
+                <span class="bar-list__value traceable">$25.44</span>
+              </div>
+              <div class="bar-list__row">
+                <span class="bar-list__label"
+                  ><span class="model"
+                    ><span class="swatch swatch--frontier"></span>Claude Opus
+                    5.6</span
+                  ><span class="muted">$4 / $20 per M tokens</span></span
+                >
+                <span class="bar-list__track"
+                  ><span
+                    class="bar-list__fill bar-list__fill--frontier"
+                    style="--w: 50%"
+                  ></span
+                ></span>
+                <span class="bar-list__value traceable">$12.72</span>
+              </div>
+              <div class="bar-list__row">
+                <span class="bar-list__label"
+                  ><span class="model"
+                    ><span class="swatch swatch--frontier"></span>Claude Haiku
+                    5.5</span
+                  ><span class="muted">$0.10 / $0.50 per M tokens</span></span
+                >
+                <span class="bar-list__track"
+                  ><span
+                    class="bar-list__fill bar-list__fill--frontier"
+                    style="--w: 1.26%"
+                  ></span
+                ></span>
+                <span class="bar-list__value traceable">$0.32</span>
+              </div>
+              <div class="bar-list__row">
+                <span class="bar-list__label"
+                  ><span class="model"
+                    ><span class="swatch swatch--small"></span>Bantam SQL</span
+                  ><span class="muted"
+                    >rent at $0.03 an hour, 3.1 s each</span
+                  ></span
+                >
+                <span class="bar-list__track"
+                  ><span class="bar-list__fill" style="--w: 0.1%"></span
+                ></span>
+                <span class="bar-list__value traceable">$0.026</span>
+              </div>
+            </div>
+            <p class="cost-note">
+              Tokens used × list price on the run date: 2,480 in and 140 out on
+              average. Bars under 1% are drawn at the thinnest visible width.
+              Bantam SQL on the owned RTX 4070 is listed with no price. Training
+              electricity and engineering time are not counted.
+            </p>
+            <p class="source">
+              <span class="source__illustrative">Illustrative</span>
+              <span
+                >Prices as published on 14 Feb 2027 · token counts from
+                <code>docs/results/fresh/*.jsonl</code></span
+              >
+            </p>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="quant-title">
+          <div class="section__head">
+            <h2 class="section-title" id="quant-title">
+              Quantisation: size against accuracy
+            </h2>
+          </div>
+          <div class="card card--pad latency">
+            <div class="quant-layout">
+              <div>
+                <p class="quant__title">
+                  Accuracy drop against the unquantised model, points, with its
+                  95% paired interval · fresh set
+                </p>
+                <div class="quant" aria-hidden="true">
+                  <span class="quant__grid" style="--at: 80%"></span>
+                  <span class="quant__grid" style="--at: 60%"></span>
+                  <span class="quant__grid" style="--at: 40%"></span>
+                  <span
+                    class="quant__grid quant__grid--limit"
+                    style="--at: 20%"
+                  ></span>
+                  <span class="quant__ylabel" style="--at: 80%">+1</span>
+                  <span class="quant__ylabel" style="--at: 60%">0</span>
+                  <span class="quant__ylabel" style="--at: 40%">−1</span>
+                  <span class="quant__ylabel" style="--at: 20%">−2</span>
+                  <span
+                    class="quant__xlabel quant__xlabel--start"
+                    style="--at: 0%"
+                    >0 GB</span
+                  >
+                  <span class="quant__xlabel" style="--at: 33.333%">3</span>
+                  <span class="quant__xlabel" style="--at: 66.667%">6</span>
+                  <span
+                    class="quant__xlabel quant__xlabel--end"
+                    style="--at: 100%"
+                    >9 GB</span
+                  >
+                  <span class="quant__limit-label">keep only above −2</span>
+                  <span
+                    class="quant__point quant__point--ref"
+                    style="--x: 93.333%; --lo: 60%; --hi: 60%; --at-whisker: 0%"
+                    ><span class="quant__name quant__name--left"
+                      >bf16</span
+                    ></span
+                  >
+                  <span
+                    class="quant__point"
+                    style="--x: 50%; --lo: 42%; --hi: 78%"
+                    ><span class="quant__name">Q8_0</span></span
+                  >
+                  <span
+                    class="quant__point"
+                    style="--x: 35.556%; --lo: 28%; --hi: 80%"
+                    ><span class="quant__name">Q5_K_M</span></span
+                  >
+                  <span
+                    class="quant__point"
+                    style="--x: 30%; --lo: 22%; --hi: 74%"
+                    ><span class="quant__name quant__name--left"
+                      >Q4_K_M</span
+                    ></span
+                  >
+                </div>
+              </div>
+              <table class="data data--stack">
+                <thead>
+                  <tr>
+                    <th scope="col">Build</th>
+                    <th scope="col" class="num">File</th>
+                    <th scope="col" class="num">RAM</th>
+                    <th scope="col" class="num">Drop [95% CI]</th>
+                    <th scope="col">Verdict</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>bf16</td>
+                    <td class="num" data-label="File">8.4 GB</td>
+                    <td class="num" data-label="RAM">9.6 GB</td>
+                    <td class="num muted" data-label="Drop">reference</td>
+                    <td data-label="Verdict"></td>
+                  </tr>
+                  <tr>
+                    <td>Q8_0</td>
+                    <td class="num" data-label="File">4.5 GB</td>
+                    <td class="num" data-label="RAM">5.3 GB</td>
+                    <td class="num" data-label="Drop">0.0 [−0.9, +0.9]</td>
+                    <td data-label="Verdict">
+                      <span class="verdict verdict--decided">matches</span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Q5_K_M</td>
+                    <td class="num" data-label="File">3.2 GB</td>
+                    <td class="num" data-label="RAM">4.0 GB</td>
+                    <td class="num" data-label="Drop">−0.3 [−1.6, +1.0]</td>
+                    <td data-label="Verdict">
+                      <span class="verdict verdict--decided">matches</span>
+                    </td>
+                  </tr>
+                  <tr class="data__row--self">
+                    <td>
+                      <strong>Q4_K_M</strong> <span class="tag">served</span>
+                    </td>
+                    <td class="num" data-label="File">2.7 GB</td>
+                    <td class="num" data-label="RAM">3.5 GB</td>
+                    <td class="num" data-label="Drop">−0.6 [−1.9, +0.7]</td>
+                    <td data-label="Verdict">
+                      <span class="verdict verdict--decided">matches</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="source">
+              <span class="source__illustrative">Illustrative</span>
+              <span
+                >Served: the smallest build whose whole interval stays within 2
+                points · from <code>docs/results/quant/</code></span
+              >
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <section class="section" aria-labelledby="never-title">
+        <div class="never">
+          <h2 class="card-title" id="never-title">Never claimed here</h2>
+          <ul>
+            <li>State of the art, on BIRD or anywhere else.</li>
+            <li>SQL skill beyond SQLite and these schemas.</li>
+            <li>That frontier models are worse in general.</li>
+            <li>“Faster” on hardware that was not measured.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer" id="method">
+      <div class="site-footer__inner">
+        <p>
+          Mini-dev questions and difficulty labels: BIRD mini-dev, by the BIRD
+          team, CC BY-SA 4.0. The fresh set stays private until every frontier
+          run is done; later runs on it are labelled possibly contaminated.
+        </p>
+        <p>Code under the MIT licence · Design mock-up, plan entry 3</p>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bantam SQL: playground (mock-up)</title>
+    <link rel="stylesheet" href="../../../site/src/styles/tokens.css" />
+    <link rel="stylesheet" href="mockups.css" />
+  </head>
+  <body>
+    <div class="banner" role="note">
+      <div class="banner__inner">
+        <span class="banner__tag">Illustrative numbers</span>
+        <p>
+          No model has run yet. Both answers' SQL, every latency, cost, date and
+          pass mark here is invented for the design. The question, schema,
+          reference and every result row are real: each SQL was run on BIRD's
+          formula_1 database.
+        </p>
+      </div>
+    </div>
+
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="wordmark" href="landing.html" aria-label="Bantam SQL, home">
+          <span class="wordmark__name">Bantam</span>
+          <span class="wordmark__sql">SQL</span>
+        </a>
+        <nav class="nav" aria-label="Main">
+          <a href="playground.html" aria-current="page">Playground</a>
+          <a href="scorecard.html">Scorecard</a>
+          <a href="where-it-loses.html">Where it loses</a>
+          <a href="#method">Method</a>
+        </nav>
+        <span class="site-header__meta">Results of 14 Feb 2027 · 3e1a9c4</span>
+      </div>
+    </header>
+
+    <main class="page">
+      <h1 class="visually-hidden">Playground</h1>
+      <div class="play-toolbar">
+        <div class="field">
+          <span class="field__label">Database</span>
+          <button class="select" type="button">
+            <span class="select__value"
+              ><strong class="mono">formula_1</strong>
+              <span class="muted">· 13 tables · 21.3 MiB · BIRD</span></span
+            >
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M4 6l4 4 4-4" />
+            </svg>
+          </button>
+        </div>
+        <div class="field">
+          <span class="field__label">Question</span>
+          <div class="segmented" role="group" aria-label="Question source">
+            <button type="button" aria-pressed="true">Test questions</button>
+            <button type="button" aria-pressed="false">Your own</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="field__label">Compare with</span>
+          <button class="select" type="button">
+            <span class="select__value"
+              ><span class="model"
+                ><span class="swatch swatch--frontier"></span>Claude Opus
+                5.6</span
+              >
+              <span class="muted">· zero-shot</span></span
+            >
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M4 6l4 4 4-4" />
+            </svg>
+          </button>
+        </div>
+        <div class="health" role="status">
+          <span class="status"
+            ><span class="status__dot"></span>Small model live</span
+          >
+          <span class="muted">2 CPU threads · checked 12 s ago</span>
+        </div>
+      </div>
+
+      <div class="play">
+        <aside aria-label="Schema">
+          <details class="schema" open>
+            <summary>
+              <span>Schema <span class="muted">· 13 tables</span></span>
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M4 6l4 4 4-4" />
+              </svg>
+            </summary>
+            <div class="schema__filter">
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.5" />
+                <path d="M10.5 10.5L14 14" />
+              </svg>
+              Filter tables and columns
+            </div>
+            <ul class="schema__tables">
+              <li class="schema__table">
+                <div>
+                  <span class="schema__unused"></span>circuits<span
+                    class="schema__count"
+                    >72</span
+                  >
+                </div>
+              </li>
+              <li class="schema__table">
+                <div>
+                  <span class="schema__unused"></span>constructorResults<span
+                    class="schema__count"
+                    >11,082</span
+                  >
+                </div>
+              </li>
+              <li class="schema__table">
+                <div>
+                  <span class="schema__unused"></span>constructorStandings<span
+                    class="schema__count"
+                    >11,836</span
+                  >
+                </div>
+              </li>
+              <li class="schema__table">
+                <div>
+                  <span class="schema__unused"></span>constructors<span
+                    class="schema__count"
+                    >208</span
+                  >
+                </div>
+              </li>
+              <li class="schema__table">
+                <div>
+                  <span class="schema__unused"></span>driverStandings<span
+                    class="schema__count"
+                    >31,578</span
+                  >
+                </div>
+              </li>
+              <li class="schema__table schema__table--open">
+                <div>
+                  <span class="schema__used" title="Used by the answers"></span
+                  >drivers<span class="schema__count">840</span>
+                </div>
+                <ul class="schema__columns">
+                  <li>
+                    driverId <span class="schema__key">PK</span
+                    ><span class="schema__type">INTEGER</span>
+                  </li>
+                  <li>driverRef<span class="schema__type">TEXT</span></li>
+                  <li>number<span class="schema__type">INTEGER</span></li>
+                  <li>code<span class="schema__type">TEXT</span></li>
+                  <li>forename<span class="schema__type">TEXT</span></li>
+                  <li>surname<span class="schema__type">TEXT</span></li>
+                  <li>dob<span class="schema__type">DATE</span></li>
+                  <li>nationality<span class="schema__type">TEXT</span></li>
+                  <li>url<span class="schema__type">TEXT</span></li>
+                </ul>
+              </li>
+              <li class="schema__table">
+                <div>
+                  <span class="schema__unused"></span>lapTimes<span
+                    class="schema__count"
+                    >400,524</span
+                  >
+                </div>
+              </li>
+              <li class="schema__table">
+                <div>
+                  <span class="schema__unused"></span>pitStops<span
+                    class="schema__count"
+                    >5,815</span
+                  >
+                </div>
+              </li>
+              <li class="schema__table schema__table--open">
+                <div>
+                  <span class="schema__used" title="Used by the answers"></span
+                  >qualifying<span class="schema__count">6,967</span>
+                </div>
+                <ul class="schema__columns">
+                  <li>
+                    qualifyId <span class="schema__key">PK</span
+                    ><span class="schema__type">INTEGER</span>
+                  </li>
+                  <li>
+                    raceId <span class="schema__key">→ races</span
+                    ><span class="schema__type">INTEGER</span>
+                  </li>
+                  <li>
+                    driverId <span class="schema__key">→ drivers</span
+                    ><span class="schema__type">INTEGER</span>
+                  </li>
+                  <li>
+                    constructorId <span class="schema__key">→</span
+                    ><span class="schema__type">INTEGER</span>
+                  </li>
+                  <li>number<span class="schema__type">INTEGER</span></li>
+                  <li>position<span class="schema__type">INTEGER</span></li>
+                  <li>q1<span class="schema__type">TEXT</span></li>
+                  <li>q2<span class="schema__type">TEXT</span></li>
+                  <li>q3<span class="schema__type">TEXT</span></li>
+                </ul>
+              </li>
+              <li class="schema__table schema__table--open">
+                <div>
+                  <span class="schema__used" title="Used by the answers"></span
+                  >races<span class="schema__count">954</span>
+                </div>
+                <ul class="schema__columns">
+                  <li>
+                    raceId <span class="schema__key">PK</span
+                    ><span class="schema__type">INTEGER</span>
+                  </li>
+                  <li>
+                    year <span class="schema__key">→ seasons</span
+                    ><span class="schema__type">INTEGER</span>
+                  </li>
+                  <li>round<span class="schema__type">INTEGER</span></li>
+                  <li>
+                    circuitId <span class="schema__key">→</span
+                    ><span class="schema__type">INTEGER</span>
+                  </li>
+                  <li>name<span class="schema__type">TEXT</span></li>
+                  <li>date<span class="schema__type">DATE</span></li>
+                  <li>time<span class="schema__type">TEXT</span></li>
+                  <li>url<span class="schema__type">TEXT</span></li>
+                </ul>
+              </li>
+              <li class="schema__table">
+                <div>
+                  <span class="schema__unused"></span>results<span
+                    class="schema__count"
+                    >23,179</span
+                  >
+                </div>
+              </li>
+              <li class="schema__table">
+                <div>
+                  <span class="schema__unused"></span>seasons<span
+                    class="schema__count"
+                    >68</span
+                  >
+                </div>
+              </li>
+              <li class="schema__table">
+                <div>
+                  <span class="schema__unused"></span>status<span
+                    class="schema__count"
+                    >134</span
+                  >
+                </div>
+              </li>
+            </ul>
+            <p class="schema__note">
+              Read-only copy, queried in your browser. A dot marks a table the
+              answers use.
+            </p>
+          </details>
+        </aside>
+
+        <div class="play__main">
+          <section class="card card--pad question" aria-labelledby="q-title">
+            <div class="question__foot">
+              <span class="eyebrow" id="q-title"
+                >Test question · mini-dev q260 · challenging</span
+              >
+              <button class="btn btn--small" type="button">
+                Another question
+              </button>
+            </div>
+            <p class="question__text">
+              For the 2017 Italian Grand Prix, I'd like to identify the drivers
+              who completed the second qualifying session (Q2) but were knocked
+              out and did not reach Q3. Please list every such driver - no
+              ranking, cutoff or tie-break, just all of them - showing each
+              driver's reference name, nationality and birthday, and nothing
+              else.
+            </p>
+            <p class="question__evidence">
+              <span class="eyebrow">Evidence</span><br />Formula 1 qualifying is
+              run in three timed sessions, Q1, Q2 and Q3; completing a session
+              means the driver recorded a lap time in that session, and only
+              drivers who complete a session move on to the next. The reference
+              name is the driver's short identifier.
+            </p>
+          </section>
+
+          <div class="disagree" role="status">
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 2l6.5 11.5h-13z" />
+              <path d="M8 6.5v3M8 11.5v.01" />
+            </svg>
+            <p>
+              <strong>The two answers disagree.</strong> Bantam SQL returns 9
+              rows, Claude Opus 5.6 returns 5. The 4 rows marked + appear only
+              in Bantam's result. Rule-based category:
+              <strong>filter value</strong>.
+            </p>
+          </div>
+
+          <div class="answers">
+            <article class="answer" aria-labelledby="a-small">
+              <div class="answer__head">
+                <span class="model" id="a-small"
+                  ><span class="swatch swatch--small"></span
+                  ><span
+                    >Bantam SQL<span class="model__detail"
+                      >Qwen3.5-4B + LoRA · Q4_K_M</span
+                    ></span
+                  ></span
+                >
+                <span class="status"
+                  ><span class="status__dot"></span>Live answer</span
+                >
+              </div>
+              <div class="answer__body">
+                <pre
+                  class="sql"
+                ><code><span class="kw">SELECT</span> d.driverRef, d.nationality, d.dob
+<span class="kw">FROM</span> qualifying <span class="kw">AS</span> q
+<span class="kw">JOIN</span> drivers <span class="kw">AS</span> d <span class="kw">ON</span> d.driverId <span class="op">=</span> q.driverId
+<span class="kw">JOIN</span> races <span class="kw">AS</span> r <span class="kw">ON</span> r.raceId <span class="op">=</span> q.raceId
+<span class="kw">WHERE</span> r.year <span class="op">=</span> <span class="lit">2017</span>
+  <span class="kw">AND</span> r.name <span class="op">=</span> <span class="lit">'Italian Grand Prix'</span>
+  <span class="kw">AND</span> q.q2 <span class="kw">IS NOT NULL</span>
+  <span class="kw">AND</span> q.q3 <span class="op">=</span> <span class="lit">''</span></code></pre>
+                <div class="check check--fail">
+                  <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M4 4l8 8M12 4l-8 8" />
+                  </svg>
+                  Differs from the reference
+                  <span class="check__detail">9 rows; reference has 5</span>
+                </div>
+                <div class="table-scroll">
+                  <table class="result">
+                    <thead>
+                      <tr>
+                        <th>driverRef</th>
+                        <th>nationality</th>
+                        <th>dob</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>perez</td>
+                        <td>Mexican</td>
+                        <td>1990-01-26</td>
+                      </tr>
+                      <tr>
+                        <td>hulkenberg</td>
+                        <td>German</td>
+                        <td>1987-08-19</td>
+                      </tr>
+                      <tr>
+                        <td>alonso</td>
+                        <td>Spanish</td>
+                        <td>1981-07-29</td>
+                      </tr>
+                      <tr>
+                        <td>kvyat</td>
+                        <td>Russian</td>
+                        <td>1994-04-26</td>
+                      </tr>
+                      <tr>
+                        <td>sainz</td>
+                        <td>Spanish</td>
+                        <td>1994-09-01</td>
+                      </tr>
+                      <tr class="row--extra">
+                        <td>kevin_magnussen</td>
+                        <td>Danish</td>
+                        <td>1992-10-05</td>
+                      </tr>
+                      <tr class="row--extra">
+                        <td>jolyon_palmer</td>
+                        <td>British</td>
+                        <td>1991-01-20</td>
+                      </tr>
+                      <tr class="row--extra">
+                        <td>ericsson</td>
+                        <td>Swedish</td>
+                        <td>1990-09-02</td>
+                      </tr>
+                      <tr class="row--extra">
+                        <td>wehrlein</td>
+                        <td>German</td>
+                        <td>1994-10-18</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="answer__meta">
+                <span
+                  >Latency<strong>3.4 s</strong>2 CPU threads, warm, just
+                  now</span
+                >
+                <span
+                  >Cost<strong>$0.000026</strong>rent for a $0.03-an-hour
+                  host</span
+                >
+              </div>
+            </article>
+
+            <article class="answer answer--frontier" aria-labelledby="a-big">
+              <div class="answer__head">
+                <span class="model" id="a-big"
+                  ><span class="swatch swatch--frontier"></span
+                  ><span
+                    >Claude Opus 5.6<span class="model__detail"
+                      >zero-shot · reasoning off</span
+                    ></span
+                  ></span
+                >
+                <span class="status status--stored"
+                  ><span class="status__dot"></span>Precomputed · 14 Feb
+                  2027</span
+                >
+              </div>
+              <div class="answer__body">
+                <pre
+                  class="sql"
+                ><code><span class="kw">SELECT</span> d.driverRef, d.nationality, d.dob
+<span class="kw">FROM</span> qualifying <span class="kw">AS</span> q
+<span class="kw">JOIN</span> races <span class="kw">AS</span> r <span class="kw">ON</span> r.raceId <span class="op">=</span> q.raceId
+<span class="kw">JOIN</span> drivers <span class="kw">AS</span> d <span class="kw">ON</span> d.driverId <span class="op">=</span> q.driverId
+<span class="kw">WHERE</span> r.year <span class="op">=</span> <span class="lit">2017</span>
+  <span class="kw">AND</span> r.name <span class="op">=</span> <span class="lit">'Italian Grand Prix'</span>
+  <span class="kw">AND</span> <span class="kw">COALESCE</span>(q.q2, <span class="lit">''</span>) <span class="op">&lt;&gt;</span> <span class="lit">''</span>
+  <span class="kw">AND</span> <span class="kw">COALESCE</span>(q.q3, <span class="lit">''</span>) <span class="op">=</span> <span class="lit">''</span></code></pre>
+                <div class="check check--pass">
+                  <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M3 8.5l3 3 7-7" />
+                  </svg>
+                  Matches the reference
+                  <span class="check__detail">5 rows, same set</span>
+                </div>
+                <div class="table-scroll">
+                  <table class="result">
+                    <thead>
+                      <tr>
+                        <th>driverRef</th>
+                        <th>nationality</th>
+                        <th>dob</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>perez</td>
+                        <td>Mexican</td>
+                        <td>1990-01-26</td>
+                      </tr>
+                      <tr>
+                        <td>hulkenberg</td>
+                        <td>German</td>
+                        <td>1987-08-19</td>
+                      </tr>
+                      <tr>
+                        <td>alonso</td>
+                        <td>Spanish</td>
+                        <td>1981-07-29</td>
+                      </tr>
+                      <tr>
+                        <td>kvyat</td>
+                        <td>Russian</td>
+                        <td>1994-04-26</td>
+                      </tr>
+                      <tr>
+                        <td>sainz</td>
+                        <td>Spanish</td>
+                        <td>1994-09-01</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="answer__meta">
+                <span
+                  >Latency<strong>4.8 s</strong>API, one region, from the
+                  run</span
+                >
+                <span
+                  >Cost<strong>$0.0127</strong>2,512 tokens in, 131 out, list
+                  price</span
+                >
+              </div>
+            </article>
+          </div>
+
+          <div class="reference-toggle">
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M6 4l4 4-4 4" />
+            </svg>
+            <span
+              ><strong>Reference SQL</strong> from BIRD mini-dev, run on the
+              same copy: 5 rows</span
+            >
+          </div>
+        </div>
+      </div>
+
+      <section class="section" aria-labelledby="states-title">
+        <div class="section__head">
+          <h2 class="section-title" id="states-title">
+            Every state an answer can be in
+          </h2>
+          <p>
+            Precomputed answers are the main path. A live answer from the small
+            model is an extra that can fail without breaking the page.
+          </p>
+        </div>
+        <div class="states">
+          <div class="state">
+            <div class="state__head">
+              <span class="state__name">Loading</span>
+              <span class="status"
+                ><span class="status__dot"></span>Live · 1.2 s</span
+              >
+            </div>
+            <p>
+              <span class="model"
+                ><span class="swatch swatch--small"></span>Bantam SQL is writing
+                its query</span
+              >
+            </p>
+            <div class="skeleton" aria-hidden="true">
+              <span></span><span></span><span></span><span></span>
+            </div>
+            <p class="muted">
+              Gives up at 20 s and shows the precomputed answer instead.
+            </p>
+          </div>
+
+          <div class="state">
+            <div class="state__head">
+              <span class="state__name">Both agree</span>
+              <span class="tag">q250</span>
+            </div>
+            <p>
+              For each Formula 1 circuit in Italy with recorded laps, give the
+              circuit name and its fastest recorded lap time in
+              minutes:seconds.milliseconds format.
+            </p>
+            <div class="check check--pass">
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3 8.5l3 3 7-7" />
+              </svg>
+              Both match the reference
+              <span class="check__detail">2 rows</span>
+            </div>
+            <table class="result">
+              <thead>
+                <tr>
+                  <th>circuit_name</th>
+                  <th>lap_record</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Autodromo Enzo e Dino Ferrari</td>
+                  <td>1:20.411</td>
+                </tr>
+                <tr>
+                  <td>Autodromo Nazionale di Monza</td>
+                  <td>1:21.046</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="state">
+            <div class="state__head">
+              <span class="state__name">Small model timed out</span>
+              <span class="status status--stored"
+                ><span class="status__dot"></span>Precomputed</span
+              >
+            </div>
+            <p>
+              <strong>No live answer after 20 s.</strong> Showing Bantam SQL's
+              stored answer to this question from the 14 Feb 2027 run, scored
+              the same way.
+            </p>
+            <button class="btn btn--small" type="button">Try live again</button>
+          </div>
+
+          <div class="state">
+            <div class="state__head">
+              <span class="state__name">Endpoint down</span>
+              <span class="status status--down"
+                ><span class="status__dot"></span>Live paused</span
+              >
+            </div>
+            <div class="status-banner">
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M8 2l6.5 11.5h-13z" />
+                <path d="M8 6.5v3M8 11.5v.01" />
+              </svg>
+              <p>
+                The small model's host is not answering its health check. Test
+                questions still show precomputed answers; your own questions
+                wait until it is back.
+              </p>
+            </div>
+          </div>
+
+          <div class="state">
+            <div class="state__head">
+              <span class="state__name">The query fails</span>
+              <span class="tag">example</span>
+            </div>
+            <pre
+              class="sql"
+            ><code><span class="kw">SELECT</span> c.name, <span class="kw">MIN</span>(l.lap_time)
+<span class="kw">FROM</span> lapTimes <span class="kw">AS</span> l …</code></pre>
+            <div class="result-error" role="alert">
+              <strong>SQLite stopped this query</strong>
+              <code>no such column: l.lap_time</code>
+            </div>
+            <p class="muted">Scored as wrong, like the official scorer.</p>
+          </div>
+
+          <div class="state">
+            <div class="state__head">
+              <span class="state__name">Your own question</span>
+              <span class="tag">no reference</span>
+            </div>
+            <p>“How many races has Monza hosted?”</p>
+            <div class="check check--none">
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="6" />
+                <path d="M8 5v3.5M8 11v.01" />
+              </svg>
+              Not checked
+              <span class="check__detail">no reference answer exists</span>
+            </div>
+            <p class="muted">
+              Results show as returned. 300 characters at most, one SELECT or
+              WITH, read-only.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer" id="method">
+      <div class="site-footer__inner">
+        <p>
+          Question q260, its evidence, the reference SQL and the formula_1
+          database: BIRD mini-dev, by the BIRD team, CC BY-SA 4.0. Result rows
+          were produced by running each SQL on that database; the SQL was
+          reformatted for display.
+        </p>
+        <p>Code under the MIT licence · Design mock-up, plan entry 3</p>
+      </div>
+    </footer>
+  </body>
+</html>

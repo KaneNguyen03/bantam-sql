@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bantam SQL: where it loses (mock-up)</title>
+    <link rel="stylesheet" href="../../../site/src/styles/tokens.css" />
+    <link rel="stylesheet" href="mockups.css" />
+  </head>
+  <body>
+    <div class="banner" role="note">
+      <div class="banner__inner">
+        <span class="banner__tag">Illustrative numbers</span>
+        <p>
+          No model has run yet. The counts, the predicted SQL and which model
+          got each question right are invented for the design. Questions,
+          evidence, reference SQL and every result row are real: each SQL was
+          run on its BIRD database.
+        </p>
+      </div>
+    </div>
+
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="wordmark" href="landing.html" aria-label="Bantam SQL, home">
+          <span class="wordmark__name">Bantam</span>
+          <span class="wordmark__sql">SQL</span>
+        </a>
+        <nav class="nav" aria-label="Main">
+          <a href="playground.html">Playground</a>
+          <a href="scorecard.html">Scorecard</a>
+          <a href="where-it-loses.html" aria-current="page">Where it loses</a>
+          <a href="#method">Method</a>
+        </nav>
+        <span class="site-header__meta">Results of 14 Feb 2027 · 3e1a9c4</span>
+      </div>
+    </header>
+
+    <main class="page">
+      <div class="page-head">
+        <p class="eyebrow">Where it loses</p>
+        <h1 class="page-title">Every question Bantam SQL got wrong</h1>
+        <p class="lede">
+          Mini-dev only, because its questions are public. Each wrong answer is
+          sorted into one category by fixed rules, then shown beside the
+          reference: the SQL as a diff and both result tables.
+        </p>
+      </div>
+
+      <section class="card card--pad loss-summary" aria-label="Summary">
+        <div class="loss-total">
+          <p class="eyebrow">Mini-dev · 500 questions</p>
+          <p class="loss-total__number traceable">238 wrong</p>
+          <p class="muted">
+            47.6% of the set. Claude Opus 5.6 got 41 of these wrong too.
+          </p>
+          <div class="segmented" role="group" aria-label="Show">
+            <button type="button" aria-pressed="true">All 238</button>
+            <button type="button" aria-pressed="false">
+              Opus 5.6 right · 197
+            </button>
+            <button type="button" aria-pressed="false">Both wrong · 41</button>
+          </div>
+        </div>
+        <div class="bar-list" role="group" aria-label="Filter by category">
+          <div class="bar-list__row">
+            <span class="bar-list__label">Filter value</span>
+            <span class="bar-list__track"
+              ><span class="bar-list__fill" style="--w: 100%"></span
+            ></span>
+            <span class="bar-list__value">52</span>
+          </div>
+          <div class="bar-list__row">
+            <span class="bar-list__label">Join</span>
+            <span class="bar-list__track"
+              ><span class="bar-list__fill" style="--w: 78.8%"></span
+            ></span>
+            <span class="bar-list__value">41</span>
+          </div>
+          <div class="bar-list__row">
+            <span class="bar-list__label">Aggregation or GROUP BY</span>
+            <span class="bar-list__track"
+              ><span class="bar-list__fill" style="--w: 71.2%"></span
+            ></span>
+            <span class="bar-list__value">37</span>
+          </div>
+          <div class="bar-list__row">
+            <span class="bar-list__label">Unused evidence</span>
+            <span class="bar-list__track"
+              ><span class="bar-list__fill" style="--w: 55.8%"></span
+            ></span>
+            <span class="bar-list__value">29</span>
+          </div>
+          <div class="bar-list__row">
+            <span class="bar-list__label">Extra or missing columns</span>
+            <span class="bar-list__track"
+              ><span class="bar-list__fill" style="--w: 50%"></span
+            ></span>
+            <span class="bar-list__value">26</span>
+          </div>
+          <div class="bar-list__row">
+            <span class="bar-list__label">Ordering or limit</span>
+            <span class="bar-list__track"
+              ><span class="bar-list__fill" style="--w: 34.6%"></span
+            ></span>
+            <span class="bar-list__value">18</span>
+          </div>
+          <div class="bar-list__row">
+            <span class="bar-list__label">Unknown table or column</span>
+            <span class="bar-list__track"
+              ><span class="bar-list__fill" style="--w: 32.7%"></span
+            ></span>
+            <span class="bar-list__value">17</span>
+          </div>
+          <div class="bar-list__row">
+            <span class="bar-list__label">Syntax · timeout · no rule fits</span>
+            <span class="bar-list__track"
+              ><span class="bar-list__fill" style="--w: 34.6%"></span
+            ></span>
+            <span class="bar-list__value">18</span>
+          </div>
+          <p class="source">
+            <span class="source__illustrative">Illustrative</span>
+            <span
+              >From <code>docs/results/mini-dev/bantam-q4_k_m.jsonl</code> ·
+              categories by sqlglot rules · run 14 Feb 2027</span
+            >
+          </p>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="cards-title">
+        <div class="section__head">
+          <h2 class="section-title" id="cards-title">Five of the 238</h2>
+          <div class="diff-key" aria-label="Diff key">
+            <span><i class="key-ref"></i>− only in the reference</span>
+            <span><i class="key-pred"></i>+ only in Bantam SQL's answer</span>
+          </div>
+        </div>
+
+        <div class="loss-cards">
+          <article class="loss" aria-labelledby="l336">
+            <div class="loss__head">
+              <span class="loss__category">Filter value</span>
+              <span class="mono">superhero · q336 · moderate</span>
+              <a href="#" class="mono">prediction mini-dev/336</a>
+              <span class="loss__other status"
+                ><svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M3 8.5l3 3 7-7" /></svg
+                >Claude Opus 5.6 got it right</span
+              >
+            </div>
+            <div class="loss__body">
+              <div class="loss__left">
+                <p class="loss__question" id="l336">
+                  Among superheroes from 170 through 190 cm tall whose recorded
+                  eye-colour category is unknown, list their names.
+                </p>
+                <div
+                  class="diff"
+                  role="figure"
+                  aria-label="Reference SQL against Bantam SQL's SQL"
+                >
+                  <div class="diff__line">
+                    <span class="diff__sign"> </span>
+                    <pre>SELECT DISTINCT T1.superhero_name</pre>
+                  </div>
+                  <div class="diff__line">
+                    <span class="diff__sign"> </span>
+                    <pre>FROM superhero AS T1</pre>
+                  </div>
+                  <div class="diff__line">
+                    <span class="diff__sign"> </span>
+                    <pre>
+INNER JOIN colour AS T2 ON T1.eye_colour_id = T2.id</pre>
+                  </div>
+                  <div class="diff__line">
+                    <span class="diff__sign"> </span>
+                    <pre>WHERE T1.height_cm BETWEEN 170 AND 190</pre>
+                  </div>
+                  <div class="diff__line diff__line--ref">
+                    <span class="diff__sign">−</span>
+                    <pre>  AND T2.colour = <mark>'No Colour'</mark></pre>
+                  </div>
+                  <div class="diff__line diff__line--pred">
+                    <span class="diff__sign">+</span>
+                    <pre>  AND T2.colour = <mark>'Unknown'</mark></pre>
+                  </div>
+                </div>
+                <p class="loss__why">
+                  <strong>Rule:</strong> the value 'Unknown' never occurs in
+                  colour.colour; the category for an unknown colour is 'No
+                  Colour'.
+                </p>
+              </div>
+              <div class="loss__right loss__results">
+                <div>
+                  <p class="result-caption">
+                    <strong>Reference result</strong
+                    ><span>15 rows, 6 shown</span>
+                  </p>
+                  <table class="result">
+                    <thead>
+                      <tr>
+                        <th>superhero_name</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>Chuck Norris</td>
+                      </tr>
+                      <tr>
+                        <td>Destroyer</td>
+                      </tr>
+                      <tr>
+                        <td>Flash III</td>
+                      </tr>
+                      <tr>
+                        <td>Goku</td>
+                      </tr>
+                      <tr>
+                        <td>Green Goblin III</td>
+                      </tr>
+                      <tr>
+                        <td>Indiana Jones</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div>
+                  <p class="result-caption">
+                    <strong>Bantam SQL's result</strong><span>0 rows</span>
+                  </p>
+                  <div class="result-empty">
+                    <strong>No rows</strong>
+                    <span>The query ran and matched nothing.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="loss" aria-labelledby="l469">
+            <div class="loss__head">
+              <span class="loss__category">Unused evidence</span>
+              <span class="mono">toxicology · q469 · challenging</span>
+              <a href="#" class="mono">prediction mini-dev/469</a>
+              <span class="loss__other status"
+                ><svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M4 4l8 8M12 4l-8 8" /></svg
+                >Claude Opus 5.6 got it wrong too</span
+              >
+            </div>
+            <div class="loss__body">
+              <div class="loss__left">
+                <p class="loss__question" id="l469">
+                  Among carcinogenic molecules with at least one single bond,
+                  what is the average number of single bonds per molecule?
+                </p>
+                <p class="question__evidence">
+                  <span class="eyebrow">Evidence</span><br />In this dataset,
+                  '+' denotes a carcinogenic molecule and '-' denotes a single
+                  bond.
+                </p>
+                <div
+                  class="diff"
+                  role="figure"
+                  aria-label="Reference SQL against Bantam SQL's SQL"
+                >
+                  <div class="diff__line">
+                    <span class="diff__sign"> </span>
+                    <pre>SELECT AVG(single_bond_count)</pre>
+                  </div>
+                  <div class="diff__line">
+                    <span class="diff__sign"> </span>
+                    <pre>FROM (</pre>
+                  </div>
+                  <div class="diff__line">
+                    <span class="diff__sign"> </span>
+                    <pre>
+  SELECT b.molecule_id, COUNT(*) AS single_bond_count</pre>
+                  </div>
+                  <div class="diff__line">
+                    <span class="diff__sign"> </span>
+                    <pre>  FROM bond AS b</pre>
+                  </div>
+                  <div class="diff__line">
+                    <span class="diff__sign"> </span>
+                    <pre>
+  JOIN molecule AS m ON m.molecule_id = b.molecule_id</pre>
+                  </div>
+                  <div class="diff__line diff__line--ref">
+                    <span class="diff__sign">−</span>
+                    <pre>  WHERE m.label = '+' AND b.bond_type = <mark>'-'</mark></pre>
+                  </div>
+                  <div class="diff__line diff__line--pred">
+                    <span class="diff__sign">+</span>
+                    <pre>  WHERE m.label = '+' AND b.bond_type = <mark>'single'</mark></pre>
+                  </div>
+                  <div class="diff__line">
+                    <span class="diff__sign"> </span>
+                    <pre>  GROUP BY b.molecule_id</pre>
+                  </div>
+                  <div class="diff__line">
+                    <span class="diff__sign"> </span>
+                    <pre>) AS per_molecule</pre>
+                  </div>
+                </div>
+                <p class="loss__why">
+                  <strong>Rule:</strong> the evidence defines '-' as a single
+                  bond, and the answer filters on a value it never uses.
+                </p>
+              </div>
+              <div class="loss__right loss__results">
+                <div>
+                  <p class="result-caption">
+                    <strong>Reference result</strong><span>1 row</span>
+                  </p>
+                  <table class="result">
+                    <thead>
+                      <tr>
+                        <th>AVG(single_bond_count)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>20.25</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div>
+                  <p class="result-caption">
+                    <strong>Bantam SQL's result</strong><span>1 row</span>
+                  </p>
+                  <table class="result">
+                    <thead>
+                      <tr>
+                        <th>AVG(single_bond_count)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr class="row--extra">
+                        <td><span class="result__null">NULL</span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="loss" aria-labelledby="l4">
+            <div class="loss__head">
+              <span class="loss__category">Ordering or limit</span>
+              <span class="mono">california_schools · q4 · simple</span>
+              <a href="#" class="mono">prediction mini-dev/4</a>
+              <span class="loss__other status"
+                ><svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M3 8.5l3 3 7-7" /></svg
+                >Claude Opus 5.6 got it right</span
+              >
+            </div>
+            <div class="loss__body">
+              <div class="loss__left">
+                <p class="loss__question" id="l4">
+                  What are the mailing street address and name of the school
+                  with the seventh-highest recorded average mathematics score?
+                </p>
+                <div
+                  class="diff"
+                  role="figure"
+                  aria-label="Reference SQL against Bantam SQL's SQL"
+                >
+                  <div class="diff__line">
+                    <span class="diff__sign"> </span>
+                    <pre>SELECT sc.MailStreet, sc.School</pre>
+                  </div>
+                  <div class="diff__line">
+                    <span class="diff__sign"> </span>
+                    <pre>FROM satscores AS sat</pre>
+                  </div>
+                  <div class="diff__line">
+                    <span class="diff__sign"> </span>
+                    <pre>JOIN schools AS sc ON sc.CDSCode = sat.cds</pre>
+                  </div>
+                  <div class="diff__line">
+                    <span class="diff__sign"> </span>
+                    <pre>WHERE sat.rtype = 'S'</pre>
+                  </div>
+                  <div class="diff__line diff__line--ref">
+                    <span class="diff__sign">−</span>
+                    <pre>  <mark>AND sat.AvgScrMath IS NOT NULL</mark></pre>
+                  </div>
+                  <div class="diff__line diff__line--ref">
+                    <span class="diff__sign">−</span>
+                    <pre>ORDER BY sat.AvgScrMath DESC<mark>, sat.cds</mark></pre>
+                  </div>
+                  <div class="diff__line diff__line--ref">
+                    <span class="diff__sign">−</span>
+                    <pre>LIMIT 1 OFFSET <mark>6</mark></pre>
+                  </div>
+                  <div class="diff__line diff__line--pred">
+                    <span class="diff__sign">+</span>
+                    <pre>ORDER BY sat.AvgScrMath DESC</pre>
+                  </div>
+                  <div class="diff__line diff__line--pred">
+                    <span class="diff__sign">+</span>
+                    <pre>LIMIT 1 OFFSET <mark>7</mark></pre>
+                  </div>
+                </div>
+                <p class="loss__why">
+                  <strong>Rule:</strong> same filter and sort, different OFFSET.
+                  Skipping seven rows returns the eighth-highest score.
+                </p>
+              </div>
+              <div class="loss__right loss__results">
+                <div>
+                  <p class="result-caption">
+                    <strong>Reference result</strong><span>1 row</span>
+                  </p>
+                  <table class="result">
+                    <thead>
+                      <tr>
+                        <th>MailStreet</th>
+                        <th>School</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr class="row--missing">
+                        <td>5172 Orange Avenue</td>
+                        <td>Oxford Academy</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div>
+                  <p class="result-caption">
+                    <strong>Bantam SQL's result</strong><span>1 row</span>
+                  </p>
+                  <table class="result">
+                    <thead>
+                      <tr>
+                        <th>MailStreet</th>
+                        <th>School</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr class="row--extra">
+                        <td>4771 Campus Drive</td>
+                        <td>University High</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="loss" aria-labelledby="l474">
+            <div class="loss__head">
+              <span class="loss__category">Unknown table or column</span>
+              <span class="mono">toxicology · q474 · moderate</span>
+              <a href="#" class="mono">prediction mini-dev/474</a>
+              <span class="loss__other status"
+                ><svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M3 8.5l3 3 7-7" /></svg
+                >Claude Opus 5.6 got it right</span
+              >
+            </div>
+            <div class="loss__body">
+              <div class="loss__left">
+                <p class="loss__question" id="l474">
+                  What are the bonds that have phosphorus and nitrogen as their
+                  atom elements?
+                </p>
+                <div
+                  class="diff"
+                  role="figure"
+                  aria-label="Reference SQL against Bantam SQL's SQL"
+                >
+                  <div class="diff__line diff__line--ref">
+                    <span class="diff__sign">−</span>
+                    <pre>SELECT <mark>T2</mark>.bond_id</pre>
+                  </div>
+                  <div class="diff__line diff__line--ref">
+                    <span class="diff__sign">−</span>
+                    <pre>FROM <mark>atom AS T1</mark></pre>
+                  </div>
+                  <div class="diff__line diff__line--ref">
+                    <span class="diff__sign">−</span>
+                    <pre><mark>INNER JOIN connected AS T2 ON T1.atom_id = T2.atom_id</mark></pre>
+                  </div>
+                  <div class="diff__line diff__line--ref">
+                    <span class="diff__sign">−</span>
+                    <pre>WHERE <mark>T2.bond_id IN (</mark></pre>
+                  </div>
+                  <div class="diff__line diff__line--ref">
+                    <span class="diff__sign">−</span>
+                    <pre><mark>  SELECT T3.bond_id FROM connected AS T3</mark></pre>
+                  </div>
+                  <div class="diff__line diff__line--ref">
+                    <span class="diff__sign">−</span>
+                    <pre><mark>  INNER JOIN atom AS T4 ON T3.atom_id = T4.atom_id</mark></pre>
+                  </div>
+                  <div class="diff__line diff__line--ref">
+                    <span class="diff__sign">−</span>
+                    <pre><mark>  WHERE T4.element = 'p'</mark></pre>
+                  </div>
+                  <div class="diff__line diff__line--ref">
+                    <span class="diff__sign">−</span>
+                    <pre><mark>) AND T1.element = 'n'</mark></pre>
+                  </div>
+                  <div class="diff__line diff__line--pred">
+                    <span class="diff__sign">+</span>
+                    <pre>SELECT <mark>b</mark>.bond_id</pre>
+                  </div>
+                  <div class="diff__line diff__line--pred">
+                    <span class="diff__sign">+</span>
+                    <pre>FROM <mark>bond AS b</mark></pre>
+                  </div>
+                  <div class="diff__line diff__line--pred">
+                    <span class="diff__sign">+</span>
+                    <pre><mark>JOIN atom AS a ON a.bond_id = b.bond_id</mark></pre>
+                  </div>
+                  <div class="diff__line diff__line--pred">
+                    <span class="diff__sign">+</span>
+                    <pre>WHERE <mark>a.element IN ('p', 'n')</mark></pre>
+                  </div>
+                </div>
+                <p class="loss__why">
+                  <strong>Rule:</strong> atom has no bond_id column. Atoms reach
+                  bonds only through the connected table.
+                </p>
+              </div>
+              <div class="loss__right loss__results">
+                <div>
+                  <p class="result-caption">
+                    <strong>Reference result</strong><span>6 rows</span>
+                  </p>
+                  <table class="result">
+                    <thead>
+                      <tr>
+                        <th>bond_id</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>TR032_2_3</td>
+                      </tr>
+                      <tr>
+                        <td>TR032_3_5</td>
+                      </tr>
+                      <tr>
+                        <td>TR058_1_3</td>
+                      </tr>
+                      <tr>
+                        <td>TR058_1_4</td>
+                      </tr>
+                      <tr>
+                        <td>TR058_1_5</td>
+                      </tr>
+                      <tr>
+                        <td>TR298_1_5</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div>
+                  <p class="result-caption">
+                    <strong>Bantam SQL's result</strong><span>did not run</span>
+                  </p>
+                  <div class="result-error">
+                    <strong>SQLite stopped this query</strong>
+                    <code>no such column: a.bond_id</code>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="loss" aria-labelledby="l247">
+            <div class="loss__head">
+              <span class="loss__category">Extra or missing columns</span>
+              <span class="mono">formula_1 · q247 · challenging</span>
+              <a href="#" class="mono">prediction mini-dev/247</a>
+              <span class="loss__other status"
+                ><svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M3 8.5l3 3 7-7" /></svg
+                >Claude Opus 5.6 got it right</span
+              >
+            </div>
+            <div class="loss__body">
+              <div class="loss__left">
+                <p class="loss__question" id="l247">
+                  Which constructor scored most points from Monaco Grand Prix
+                  between 1980 and 2010? List the score, name and nationality of
+                  this team.
+                </p>
+                <div
+                  class="diff"
+                  role="figure"
+                  aria-label="Reference SQL against Bantam SQL's SQL"
+                >
+                  <div class="diff__line diff__line--ref">
+                    <span class="diff__sign">−</span>
+                    <pre>SELECT <mark>SUM(T1.points), </mark>T2.name<mark>, T2.nationality</mark></pre>
+                  </div>
+                  <div class="diff__line diff__line--pred">
+                    <span class="diff__sign">+</span>
+                    <pre>SELECT T2.name</pre>
+                  </div>
+                  <div class="diff__line">
+                    <span class="diff__sign"> </span>
+                    <pre>FROM constructorResults AS T1</pre>
+                  </div>
+                  <div class="diff__line">
+                    <span class="diff__sign"> </span>
+                    <pre>
+INNER JOIN constructors AS T2 ON T1.constructorId = T2.constructorId</pre>
+                  </div>
+                  <div class="diff__line">
+                    <span class="diff__sign"> </span>
+                    <pre>INNER JOIN races AS T3 ON T3.raceId = T1.raceId</pre>
+                  </div>
+                  <div class="diff__line">
+                    <span class="diff__sign"> </span>
+                    <pre>WHERE T3.name = 'Monaco Grand Prix'</pre>
+                  </div>
+                  <div class="diff__line">
+                    <span class="diff__sign"> </span>
+                    <pre>  AND T3.year BETWEEN 1980 AND 2010</pre>
+                  </div>
+                  <div class="diff__line">
+                    <span class="diff__sign"> </span>
+                    <pre>GROUP BY T2.name</pre>
+                  </div>
+                  <div class="diff__line">
+                    <span class="diff__sign"> </span>
+                    <pre>ORDER BY SUM(T1.points) DESC</pre>
+                  </div>
+                  <div class="diff__line">
+                    <span class="diff__sign"> </span>
+                    <pre>LIMIT 1</pre>
+                  </div>
+                </div>
+                <p class="loss__why">
+                  <strong>Rule:</strong> the right team, but one column where
+                  the question asks for three. The scorer compares whole rows.
+                </p>
+              </div>
+              <div class="loss__right loss__results">
+                <div>
+                  <p class="result-caption">
+                    <strong>Reference result</strong><span>1 row</span>
+                  </p>
+                  <table class="result">
+                    <thead>
+                      <tr>
+                        <th>SUM(T1.points)</th>
+                        <th>name</th>
+                        <th>nationality</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr class="row--missing">
+                        <td>218.5</td>
+                        <td>McLaren</td>
+                        <td>British</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div>
+                  <p class="result-caption">
+                    <strong>Bantam SQL's result</strong><span>1 row</span>
+                  </p>
+                  <table class="result">
+                    <thead>
+                      <tr>
+                        <th>name</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr class="row--extra">
+                        <td>McLaren</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer" id="method">
+      <div class="site-footer__inner">
+        <p>
+          Questions q4, q247, q336, q469 and q474, their evidence, reference SQL
+          and databases: BIRD mini-dev, by the BIRD team, CC BY-SA 4.0. The SQL
+          was reformatted for display; result rows come from running it.
+        </p>
+        <p>Code under the MIT licence · Design mock-up, plan entry 3</p>
+      </div>
+    </footer>
+  </body>
+</html>
