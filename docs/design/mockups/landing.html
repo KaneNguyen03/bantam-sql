@@ -31,7 +31,10 @@
           <a href="where-it-loses.html">Where it loses</a>
           <a href="#method">Method</a>
         </nav>
-        <span class="site-header__meta">Results of 14 Feb 2027 · 3e1a9c4</span>
+        <span class="site-header__meta"
+          ><span class="illustrative">Illustrative</span>run of 14 Feb 2027 ·
+          commit 3e1a9c4</span
+        >
       </div>
     </header>
 
@@ -46,11 +49,11 @@
           <dl class="facts">
             <div>
               <dt>Small model</dt>
-              <dd>Qwen3.5-4B with a LoRA, as a 2.7 GB Q4_K_M GGUF</dd>
+              <dd>Qwen3.5-4B with a LoRA, served as a Q4_K_M GGUF</dd>
             </div>
             <div>
               <dt>Runs on</dt>
-              <dd>2 CPU threads, a stand-in for the free host</dd>
+              <dd>2 CPU threads, a stand-in for the host chosen at entry 19</dd>
             </div>
             <div>
               <dt>Against</dt>
@@ -83,7 +86,10 @@
           aria-labelledby="verdicts-title"
         >
           <div class="verdicts__head">
-            <p class="eyebrow">Fresh set · 300 questions</p>
+            <p class="eyebrow">
+              <span class="illustrative">Illustrative</span> Fresh set · 300
+              questions
+            </p>
             <h2 class="card-title" id="verdicts-title">
               Bantam SQL against each model
             </h2>
@@ -212,7 +218,7 @@
           </div>
 
           <p class="source">
-            <span class="source__illustrative">Illustrative</span>
+            <span class="illustrative">Illustrative</span>
             <span
               >From <code>docs/results/fresh/</code> · run 14 Feb 2027 · commit
               <code>3e1a9c4</code></span
@@ -230,318 +236,334 @@
           </p>
         </div>
         <div class="card card--pad">
-          <table class="data data--stack">
-            <thead>
-              <tr>
-                <th scope="col">Model</th>
-                <th scope="col" class="num data__group">
-                  Fresh set, 300<br />accuracy [95% CI]
-                </th>
-                <th scope="col">Verdict</th>
-                <th scope="col" class="num data__group">
-                  Mini-dev, 500<br />accuracy [95% CI]
-                </th>
-                <th scope="col">Verdict</th>
-                <th scope="col" class="num data__group">Median<br />latency</th>
-                <th scope="col" class="num">Cost per<br />1,000 requests</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="data__row--self">
-                <td>
-                  <span class="model"
-                    ><span class="swatch swatch--small"></span
-                    ><span
-                      >Bantam SQL<span class="model__detail"
-                        >Qwen3.5-4B + LoRA, Q4_K_M</span
+          <div class="table-scroll">
+            <table class="data data--stack data--wide">
+              <caption>
+                <span class="illustrative">Illustrative</span
+                >Accuracy with its interval, the verdict against Bantam SQL,
+                median latency and cost, for each model
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Model</th>
+                  <th scope="col" class="num data__group">
+                    Fresh set, 300<br />accuracy [95% CI]
+                  </th>
+                  <th scope="col">Verdict</th>
+                  <th scope="col" class="num data__group">
+                    Mini-dev, 500<br />accuracy [95% CI]
+                  </th>
+                  <th scope="col">Verdict</th>
+                  <th scope="col" class="num data__group">
+                    Median<br />latency
+                  </th>
+                  <th scope="col" class="num">Cost per<br />1,000 requests</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="data__row--self">
+                  <td>
+                    <span class="model"
+                      ><span class="swatch swatch--small"></span
+                      ><span
+                        >Bantam SQL<span class="model__detail"
+                          >Qwen3.5-4B + LoRA, Q4_K_M</span
+                        ></span
                       ></span
-                    ></span
-                  >
-                </td>
-                <td class="num data__group" data-label="Fresh set">
-                  <span class="cell">
-                    <span class="ex traceable"
-                      ><span class="ex__value">56.7%</span>
-                      <span class="ex__ci">[51.1, 62.3]</span></span
-                    ></span
-                  >
-                </td>
-                <td data-label="Verdict">
-                  <span class="cell">
-                    <span class="verdict verdict--none"
-                      >this project</span
-                    ></span
-                  >
-                </td>
-                <td class="num data__group" data-label="Mini-dev">
-                  <span class="cell">
-                    <span class="ex traceable"
-                      ><span class="ex__value">52.4%</span>
-                      <span class="ex__ci">[48.0, 56.8]</span></span
-                    ></span
-                  >
-                </td>
-                <td data-label="Verdict">
-                  <span class="cell">
-                    <span class="verdict verdict--none"
-                      >this project</span
-                    ></span
-                  >
-                </td>
-                <td class="num data__group" data-label="Median latency">
-                  <span class="cell">
-                    <span class="traceable">3.1 s</span>
-                    <span class="model__detail">2 CPU threads</span></span
-                  >
-                </td>
-                <td class="num" data-label="Cost per 1,000">
-                  <span class="cell">
-                    <span class="traceable">$0.026</span>
-                    <span class="model__detail">at $0.03 an hour</span></span
-                  >
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <span class="model"
-                    ><span class="swatch swatch--frontier"></span
-                    ><span
-                      >Claude Opus 5.6<span class="model__detail"
-                        >zero-shot</span
+                    >
+                    <span class="illustrative stack-only">Illustrative</span>
+                  </td>
+                  <td class="num data__group" data-label="Fresh set">
+                    <span class="cell">
+                      <span class="ex traceable"
+                        ><span class="ex__value">56.7%</span>
+                        <span class="ex__ci">[51.1, 62.3]</span></span
                       ></span
-                    ></span
-                  >
-                </td>
-                <td class="num data__group" data-label="Fresh set">
-                  <span class="cell">
-                    <span class="ex traceable"
-                      ><span class="ex__value">79.3%</span>
-                      <span class="ex__ci">[74.7, 83.9]</span></span
-                    ></span
-                  >
-                </td>
-                <td data-label="Verdict">
-                  <span class="cell">
-                    <span class="verdict verdict--decided">trails</span>
-                    <span class="delta model__detail"
-                      >−22.6 [−28.4, −16.8]</span
-                    ></span
-                  >
-                </td>
-                <td class="num data__group" data-label="Mini-dev">
-                  <span class="cell">
-                    <span class="ex traceable"
-                      ><span class="ex__value">88.6%</span>
-                      <span class="ex__ci">[85.8, 91.4]</span></span
-                    ></span
-                  >
-                </td>
-                <td data-label="Verdict">
-                  <span class="cell">
-                    <span class="verdict verdict--decided">trails</span>
-                    <span class="delta model__detail"
-                      >−36.2 [−40.6, −31.8]</span
-                    ></span
-                  >
-                </td>
-                <td class="num data__group" data-label="Median latency">
-                  <span class="cell">
-                    <span class="traceable">4.6 s</span>
-                    <span class="model__detail"
-                      >API, network included</span
-                    ></span
-                  >
-                </td>
-                <td class="num" data-label="Cost per 1,000">
-                  <span class="cell">
-                    <span class="traceable">$12.72</span>
-                    <span class="model__detail">list price</span></span
-                  >
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <span class="model"
-                    ><span class="swatch swatch--frontier"></span
-                    ><span
-                      >gpt-6.3-astra<span class="model__detail"
-                        >zero-shot</span
+                    >
+                  </td>
+                  <td data-label="Verdict">
+                    <span class="cell">
+                      <span class="verdict verdict--none"
+                        >this project</span
                       ></span
-                    ></span
-                  >
-                </td>
-                <td class="num data__group" data-label="Fresh set">
-                  <span class="cell">
-                    <span class="ex traceable"
-                      ><span class="ex__value">77.0%</span>
-                      <span class="ex__ci">[72.2, 81.8]</span></span
-                    ></span
-                  >
-                </td>
-                <td data-label="Verdict">
-                  <span class="cell">
-                    <span class="verdict verdict--decided">trails</span>
-                    <span class="delta model__detail"
-                      >−20.3 [−26.1, −14.5]</span
-                    ></span
-                  >
-                </td>
-                <td class="num data__group" data-label="Mini-dev">
-                  <span class="cell">
-                    <span class="ex traceable"
-                      ><span class="ex__value">86.8%</span>
-                      <span class="ex__ci">[83.8, 89.8]</span></span
-                    ></span
-                  >
-                </td>
-                <td data-label="Verdict">
-                  <span class="cell">
-                    <span class="verdict verdict--decided">trails</span>
-                    <span class="delta model__detail"
-                      >−34.4 [−38.9, −29.9]</span
-                    ></span
-                  >
-                </td>
-                <td class="num data__group" data-label="Median latency">
-                  <span class="cell">
-                    <span class="traceable">5.9 s</span>
-                    <span class="model__detail"
-                      >API, network included</span
-                    ></span
-                  >
-                </td>
-                <td class="num" data-label="Cost per 1,000">
-                  <span class="cell">
-                    <span class="traceable">$25.44</span>
-                    <span class="model__detail">list price</span></span
-                  >
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <span class="model"
-                    ><span class="swatch swatch--frontier"></span
-                    ><span
-                      >Claude Haiku 5.5<span class="model__detail"
-                        >zero-shot</span
+                    >
+                  </td>
+                  <td class="num data__group" data-label="Mini-dev">
+                    <span class="cell">
+                      <span class="ex traceable"
+                        ><span class="ex__value">52.4%</span>
+                        <span class="ex__ci">[48.0, 56.8]</span></span
                       ></span
-                    ></span
-                  >
-                </td>
-                <td class="num data__group" data-label="Fresh set">
-                  <span class="cell">
-                    <span class="ex traceable"
-                      ><span class="ex__value">55.7%</span>
-                      <span class="ex__ci">[50.1, 61.3]</span></span
-                    ></span
-                  >
-                </td>
-                <td data-label="Verdict">
-                  <span class="cell">
-                    <span class="verdict verdict--open">inconclusive</span>
-                    <span class="delta model__detail"
-                      >+1.0 [−4.1, +6.1]</span
-                    ></span
-                  >
-                </td>
-                <td class="num data__group" data-label="Mini-dev">
-                  <span class="cell">
-                    <span class="ex traceable"
-                      ><span class="ex__value">57.0%</span>
-                      <span class="ex__ci">[52.7, 61.3]</span></span
-                    ></span
-                  >
-                </td>
-                <td data-label="Verdict">
-                  <span class="cell">
-                    <span class="verdict verdict--decided">trails</span>
-                    <span class="delta model__detail"
-                      >−4.6 [−8.5, −0.7]</span
-                    ></span
-                  >
-                </td>
-                <td class="num data__group" data-label="Median latency">
-                  <span class="cell">
-                    <span class="traceable">1.2 s</span>
-                    <span class="model__detail"
-                      >API, network included</span
-                    ></span
-                  >
-                </td>
-                <td class="num" data-label="Cost per 1,000">
-                  <span class="cell">
-                    <span class="traceable">$0.32</span>
-                    <span class="model__detail">list price</span></span
-                  >
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  <span class="model"
-                    ><span class="swatch swatch--base"></span
-                    ><span
-                      >Qwen3.5-4B, untuned<span class="model__detail"
-                        >base model, thinking off</span
+                    >
+                  </td>
+                  <td data-label="Verdict">
+                    <span class="cell">
+                      <span class="verdict verdict--none"
+                        >this project</span
                       ></span
-                    ></span
-                  >
-                </td>
-                <td class="num data__group" data-label="Fresh set">
-                  <span class="cell">
-                    <span class="ex traceable"
-                      ><span class="ex__value">29.0%</span>
-                      <span class="ex__ci">[23.9, 34.1]</span></span
-                    ></span
-                  >
-                </td>
-                <td data-label="Verdict">
-                  <span class="cell">
-                    <span class="verdict verdict--decided">beats</span>
-                    <span class="delta model__detail"
-                      >+27.7 [+22.0, +33.4]</span
-                    ></span
-                  >
-                </td>
-                <td class="num data__group" data-label="Mini-dev">
-                  <span class="cell">
-                    <span class="ex traceable"
-                      ><span class="ex__value">31.2%</span>
-                      <span class="ex__ci">[27.1, 35.3]</span></span
-                    ></span
-                  >
-                </td>
-                <td data-label="Verdict">
-                  <span class="cell">
-                    <span class="verdict verdict--decided">beats</span>
-                    <span class="delta model__detail"
-                      >+21.2 [+16.6, +25.8]</span
-                    ></span
-                  >
-                </td>
-                <td class="num data__group" data-label="Median latency">
-                  <span class="cell">
-                    <span class="traceable">3.3 s</span>
-                    <span class="model__detail">2 CPU threads</span></span
-                  >
-                </td>
-                <td class="num" data-label="Cost per 1,000">
-                  <span class="cell">
-                    <span class="traceable">$0.028</span>
-                    <span class="model__detail">at $0.03 an hour</span></span
-                  >
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                    >
+                  </td>
+                  <td class="num data__group" data-label="Median latency">
+                    <span class="cell">
+                      <span class="traceable">3.1 s</span>
+                      <span class="model__detail">2 CPU threads</span></span
+                    >
+                  </td>
+                  <td class="num" data-label="Cost per 1,000">
+                    <span class="cell">
+                      <span class="traceable">$0.039</span>
+                      <span class="model__detail">at $31 a month</span></span
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="model"
+                      ><span class="swatch swatch--frontier"></span
+                      ><span
+                        >Claude Opus 5.6<span class="model__detail"
+                          >zero-shot</span
+                        ></span
+                      ></span
+                    >
+                    <span class="illustrative stack-only">Illustrative</span>
+                  </td>
+                  <td class="num data__group" data-label="Fresh set">
+                    <span class="cell">
+                      <span class="ex traceable"
+                        ><span class="ex__value">79.3%</span>
+                        <span class="ex__ci">[74.7, 83.9]</span></span
+                      ></span
+                    >
+                  </td>
+                  <td data-label="Verdict">
+                    <span class="cell">
+                      <span class="verdict verdict--decided">trails</span>
+                      <span class="delta model__detail"
+                        >−22.6 [−28.4, −16.8]</span
+                      ></span
+                    >
+                  </td>
+                  <td class="num data__group" data-label="Mini-dev">
+                    <span class="cell">
+                      <span class="ex traceable"
+                        ><span class="ex__value">88.6%</span>
+                        <span class="ex__ci">[85.8, 91.4]</span></span
+                      ></span
+                    >
+                  </td>
+                  <td data-label="Verdict">
+                    <span class="cell">
+                      <span class="verdict verdict--decided">trails</span>
+                      <span class="delta model__detail"
+                        >−36.2 [−41.0, −31.4]</span
+                      ></span
+                    >
+                  </td>
+                  <td class="num data__group" data-label="Median latency">
+                    <span class="cell">
+                      <span class="traceable">4.6 s</span>
+                      <span class="model__detail"
+                        >API, network included</span
+                      ></span
+                    >
+                  </td>
+                  <td class="num" data-label="Cost per 1,000">
+                    <span class="cell">
+                      <span class="traceable">$12.72</span>
+                      <span class="model__detail">list price</span></span
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="model"
+                      ><span class="swatch swatch--frontier"></span
+                      ><span
+                        >gpt-6.3-astra<span class="model__detail"
+                          >zero-shot</span
+                        ></span
+                      ></span
+                    >
+                    <span class="illustrative stack-only">Illustrative</span>
+                  </td>
+                  <td class="num data__group" data-label="Fresh set">
+                    <span class="cell">
+                      <span class="ex traceable"
+                        ><span class="ex__value">77.0%</span>
+                        <span class="ex__ci">[72.2, 81.8]</span></span
+                      ></span
+                    >
+                  </td>
+                  <td data-label="Verdict">
+                    <span class="cell">
+                      <span class="verdict verdict--decided">trails</span>
+                      <span class="delta model__detail"
+                        >−20.3 [−26.1, −14.5]</span
+                      ></span
+                    >
+                  </td>
+                  <td class="num data__group" data-label="Mini-dev">
+                    <span class="cell">
+                      <span class="ex traceable"
+                        ><span class="ex__value">86.8%</span>
+                        <span class="ex__ci">[83.8, 89.8]</span></span
+                      ></span
+                    >
+                  </td>
+                  <td data-label="Verdict">
+                    <span class="cell">
+                      <span class="verdict verdict--decided">trails</span>
+                      <span class="delta model__detail"
+                        >−34.4 [−38.9, −29.9]</span
+                      ></span
+                    >
+                  </td>
+                  <td class="num data__group" data-label="Median latency">
+                    <span class="cell">
+                      <span class="traceable">5.9 s</span>
+                      <span class="model__detail"
+                        >API, network included</span
+                      ></span
+                    >
+                  </td>
+                  <td class="num" data-label="Cost per 1,000">
+                    <span class="cell">
+                      <span class="traceable">$23.60</span>
+                      <span class="model__detail">list price</span></span
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="model"
+                      ><span class="swatch swatch--frontier"></span
+                      ><span
+                        >Claude Haiku 5.5<span class="model__detail"
+                          >zero-shot</span
+                        ></span
+                      ></span
+                    >
+                    <span class="illustrative stack-only">Illustrative</span>
+                  </td>
+                  <td class="num data__group" data-label="Fresh set">
+                    <span class="cell">
+                      <span class="ex traceable"
+                        ><span class="ex__value">55.7%</span>
+                        <span class="ex__ci">[50.1, 61.3]</span></span
+                      ></span
+                    >
+                  </td>
+                  <td data-label="Verdict">
+                    <span class="cell">
+                      <span class="verdict verdict--open">inconclusive</span>
+                      <span class="delta model__detail"
+                        >+1.0 [−4.1, +6.1]</span
+                      ></span
+                    >
+                  </td>
+                  <td class="num data__group" data-label="Mini-dev">
+                    <span class="cell">
+                      <span class="ex traceable"
+                        ><span class="ex__value">57.0%</span>
+                        <span class="ex__ci">[52.7, 61.3]</span></span
+                      ></span
+                    >
+                  </td>
+                  <td data-label="Verdict">
+                    <span class="cell">
+                      <span class="verdict verdict--decided">trails</span>
+                      <span class="delta model__detail"
+                        >−4.6 [−8.5, −0.7]</span
+                      ></span
+                    >
+                  </td>
+                  <td class="num data__group" data-label="Median latency">
+                    <span class="cell">
+                      <span class="traceable">1.2 s</span>
+                      <span class="model__detail"
+                        >API, network included</span
+                      ></span
+                    >
+                  </td>
+                  <td class="num" data-label="Cost per 1,000">
+                    <span class="cell">
+                      <span class="traceable">$0.32</span>
+                      <span class="model__detail">list price</span></span
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="model"
+                      ><span class="swatch swatch--base"></span
+                      ><span
+                        >Qwen3.5-4B, untuned<span class="model__detail"
+                          >base model, thinking off</span
+                        ></span
+                      ></span
+                    >
+                    <span class="illustrative stack-only">Illustrative</span>
+                  </td>
+                  <td class="num data__group" data-label="Fresh set">
+                    <span class="cell">
+                      <span class="ex traceable"
+                        ><span class="ex__value">29.0%</span>
+                        <span class="ex__ci">[23.9, 34.1]</span></span
+                      ></span
+                    >
+                  </td>
+                  <td data-label="Verdict">
+                    <span class="cell">
+                      <span class="verdict verdict--decided">beats</span>
+                      <span class="delta model__detail"
+                        >+27.7 [+22.0, +33.4]</span
+                      ></span
+                    >
+                  </td>
+                  <td class="num data__group" data-label="Mini-dev">
+                    <span class="cell">
+                      <span class="ex traceable"
+                        ><span class="ex__value">31.2%</span>
+                        <span class="ex__ci">[27.1, 35.3]</span></span
+                      ></span
+                    >
+                  </td>
+                  <td data-label="Verdict">
+                    <span class="cell">
+                      <span class="verdict verdict--decided">beats</span>
+                      <span class="delta model__detail"
+                        >+21.2 [+16.6, +25.8]</span
+                      ></span
+                    >
+                  </td>
+                  <td class="num data__group" data-label="Median latency">
+                    <span class="cell">
+                      <span class="traceable">3.3 s</span>
+                      <span class="model__detail">2 CPU threads</span></span
+                    >
+                  </td>
+                  <td class="num" data-label="Cost per 1,000">
+                    <span class="cell">
+                      <span class="traceable">$0.041</span>
+                      <span class="model__detail">at $31 a month</span></span
+                    >
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
           <p class="source">
-            <span class="source__illustrative">Illustrative</span>
+            <span class="illustrative">Illustrative</span>
             <span
               >Every number links to its stored predictions:
               <code>docs/results/</code> · run 14 Feb 2027 · commit
-              <code>3e1a9c4</code> · small models on 2 CPU threads, frontier
-              from one client in one region · cost is tokens × list price on the
-              run date; small models as rent for a $0.03-an-hour host at full
-              use</span
+              <code>3e1a9c4</code> · latency: one request at a time, small
+              models on 2 CPU threads, frontier from one client in one region,
+              network included · cost: frontier is each vendor's own token
+              counts × list price on the run date; small models are a
+              $31-a-month host (the plan's HF PRO with CPU Upgrade) ÷ requests
+              per hour at full use</span
             >
           </p>
         </div>
@@ -553,22 +575,24 @@
         </div>
         <div class="ways">
           <a class="card card--pad way" href="playground.html">
-            <p class="eyebrow">Playground</p>
+            <p class="eyebrow">
+              <span class="illustrative">Illustrative</span> Playground
+            </p>
             <h3 class="card-title">Ask a BIRD database, see both answers</h3>
             <div class="way__visual">
               <span class="mono"
-                >formula_1 · q260 · who was knocked out in Q2 at the 2017
-                Italian Grand Prix</span
+                >toxicology · q499 · bonded atoms per element in molecule
+                TR397</span
               >
               <span class="way__line"
                 ><span class="swatch swatch--small"></span>Bantam SQL
                 <span class="muted"
-                  >· 9 rows · differs from reference</span
+                  >· 5 rows · differs from reference</span
                 ></span
               >
               <span class="way__line"
                 ><span class="swatch swatch--frontier"></span>Claude Opus 5.6
-                <span class="muted">· 5 rows · matches reference</span></span
+                <span class="muted">· 6 rows · matches reference</span></span
               >
             </div>
             <span class="way__more"
@@ -593,7 +617,9 @@
             ></span>
           </a>
           <a class="card card--pad way" href="where-it-loses.html">
-            <p class="eyebrow">Where it loses</p>
+            <p class="eyebrow">
+              <span class="illustrative">Illustrative</span> Where it loses
+            </p>
             <h3 class="card-title">238 wrong answers, sorted by cause</h3>
             <div class="way__visual bar-list">
               <div class="bar-list__row">
@@ -633,12 +659,24 @@
     <footer class="site-footer" id="method">
       <div class="site-footer__inner">
         <p>
-          Questions, schemas and databases: BIRD mini-dev, by the BIRD team, CC
-          BY-SA 4.0, reformatted for display. The fresh set stays private until
-          every frontier run is done. Never claimed: state of the art, skill
-          beyond SQLite and these schemas, or speed on hardware not measured.
+          Data:
+          <a href="https://huggingface.co/datasets/birdsql/bird_mini_dev"
+            >BIRD Mini-Dev</a
+          >
+          by the BIRD team (Jinyang Li, Binyuan Hui, Ge Qu and others), licensed
+          under
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/"
+            >CC BY-SA 4.0</a
+          >. Shown here: the size of the mini-dev set and question q499.
+          Changes: SQL re-broken into lines for display, result rows produced by
+          running each query, and the models' SQL and every number marked
+          Illustrative invented for the design. Full credits:
+          <a href="CREDITS.md">CREDITS.md</a>.
         </p>
-        <p>Code under the MIT licence · Design mock-up, plan entry 3</p>
+        <p>
+          Code under the MIT licence; the BIRD material and these changes under
+          CC BY-SA 4.0 · Design mock-up, plan entry 3
+        </p>
       </div>
     </footer>
   </body>

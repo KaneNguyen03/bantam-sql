@@ -38,25 +38,28 @@ Measured for [the design brief](brief.md) on 25 December 2026 with the WCAG 2.2 
 
 ## Borders, marks and focus, 3:1
 
-| Foreground on background | Used for                                           | Light   | Dark    |
-| ------------------------ | -------------------------------------------------- | ------- | ------- |
-| line-strong on page      | control and chip borders, dashed inconclusive chip | 3.51:1  | 4.06:1  |
-| line-strong on surface   | control borders in cards                           | 3.76:1  | 3.70:1  |
-| ink on page              | focus outline                                      | 15.56:1 | 14.93:1 |
-| ink on surface           | focus outline in cards                             | 16.68:1 | 13.60:1 |
-| small on page            | Bantam marks: swatch, dots, column rule            | 4.49:1  | 5.84:1  |
-| small on surface         | Bantam marks in cards                              | 4.82:1  | 5.32:1  |
-| frontier on page         | frontier marks: swatch, dots, column rule          | 5.35:1  | 6.21:1  |
-| frontier on surface      | frontier marks in cards                            | 5.74:1  | 5.66:1  |
-| ink on zone              | interval bar over the matches zone                 | 13.09:1 | 11.51:1 |
-| ink-muted on surface     | hatched inconclusive bar, axis ticks               | 6.91:1  | 6.57:1  |
-| ink-muted on zone        | hatched inconclusive bar over the zone             | 5.42:1  | 5.56:1  |
-| highlight-edge on page   | banner edge                                        | 15.56:1 | 9.42:1  |
-| pass on pass-tint        | pass icon on its tint                              | 5.37:1  | 6.67:1  |
-| fail on fail-tint        | fail icon on its tint                              | 5.76:1  | 6.09:1  |
+| Foreground on background  | Used for                                           | Light   | Dark    |
+| ------------------------- | -------------------------------------------------- | ------- | ------- |
+| line-strong on page       | control and chip borders, dashed inconclusive chip | 3.51:1  | 4.06:1  |
+| line-strong on surface    | control borders in cards                           | 3.76:1  | 3.70:1  |
+| ink on page               | focus outline                                      | 15.56:1 | 14.93:1 |
+| ink on surface            | focus outline in cards                             | 16.68:1 | 13.60:1 |
+| small on page             | Bantam marks: swatch, dots, column rule            | 4.49:1  | 5.84:1  |
+| small on surface          | Bantam marks in cards                              | 4.82:1  | 5.32:1  |
+| frontier on page          | frontier marks: swatch, dots, column rule          | 5.35:1  | 6.21:1  |
+| frontier on surface       | frontier marks in cards                            | 5.74:1  | 5.66:1  |
+| ink on zone               | interval bar over the matches zone                 | 13.09:1 | 11.51:1 |
+| ink-muted on surface      | hatched inconclusive bar, axis ticks               | 6.91:1  | 6.57:1  |
+| ink-muted on zone         | hatched inconclusive bar over the zone             | 5.42:1  | 5.56:1  |
+| highlight-edge on page    | banner edge                                        | 15.56:1 | 9.42:1  |
+| pass on pass-tint         | pass icon on its tint                              | 5.37:1  | 6.67:1  |
+| fail on fail-tint         | fail icon on its tint                              | 5.76:1  | 6.09:1  |
+| small on small-tint       | Bantam marks on its tinted row and column head     | 4.15:1  | 4.72:1  |
+| small on sunken           | Bantam bars on the bar track                       | 4.11:1  | 6.09:1  |
+| frontier on frontier-tint | frontier swatch on its column head                 | 4.90:1  | 5.08:1  |
 
 ## Translucent and decorative fills
 
 - The latency dots are drawn at 85% opacity with a hairline ring in the card colour, so overlapping dots stay apart. Composited over the card they measure 3.73:1 (Bantam SQL) and 4.21:1 (frontier) in light, 4.23:1 and 4.47:1 in dark.
-- The matches band (1.27:1 light, 1.18:1 dark), the skeleton bars (1.25:1, 1.14:1) and hairline dividers (1.39:1, 1.33:1) carry no meaning alone: the band is labelled under every strip, loading is announced in words, and no divider is the only sign of a control.
+- The matches band (1.27:1 light, 1.18:1 dark), the skeleton bars (1.25:1, 1.14:1) and hairline dividers (1.39:1, 1.33:1) carry no meaning alone: the band is labelled under the landing's strips and explained by the scorecard's verdict key, loading is announced in words, and no divider is the only sign of a control.
 - The illustrative banner (1.20:1 light, 1.46:1 dark against the page) is bounded by its edge line, 15.56:1 and 9.42:1; its text is 12.99:1 and 10.52:1.

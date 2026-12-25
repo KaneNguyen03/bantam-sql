@@ -32,7 +32,10 @@
           <a href="where-it-loses.html" aria-current="page">Where it loses</a>
           <a href="#method">Method</a>
         </nav>
-        <span class="site-header__meta">Results of 14 Feb 2027 · 3e1a9c4</span>
+        <span class="site-header__meta"
+          ><span class="illustrative">Illustrative</span>run of 14 Feb 2027 ·
+          commit 3e1a9c4</span
+        >
       </div>
     </header>
 
@@ -49,7 +52,10 @@
 
       <section class="card card--pad loss-summary" aria-label="Summary">
         <div class="loss-total">
-          <p class="eyebrow">Mini-dev · 500 questions</p>
+          <p class="eyebrow">
+            <span class="illustrative">Illustrative</span> Mini-dev · 500
+            questions
+          </p>
           <p class="loss-total__number traceable">238 wrong</p>
           <p class="muted">
             47.6% of the set. Claude Opus 5.6 got 41 of these wrong too.
@@ -120,7 +126,7 @@
             <span class="bar-list__value">18</span>
           </div>
           <p class="source">
-            <span class="source__illustrative">Illustrative</span>
+            <span class="illustrative">Illustrative</span>
             <span
               >From <code>docs/results/mini-dev/bantam-q4_k_m.jsonl</code> ·
               categories by sqlglot rules · run 14 Feb 2027</span
@@ -142,6 +148,7 @@
           <article class="loss" aria-labelledby="l336">
             <div class="loss__head">
               <span class="loss__category">Filter value</span>
+              <span class="illustrative">Illustrative</span>
               <span class="mono">superhero · q336 · moderate</span>
               <a href="#" class="mono">prediction mini-dev/336</a>
               <span class="loss__other status"
@@ -206,23 +213,53 @@ INNER JOIN colour AS T2 ON T1.eye_colour_id = T2.id</pre>
                       </tr>
                     </thead>
                     <tbody>
-                      <tr>
-                        <td>Chuck Norris</td>
+                      <tr class="row--missing">
+                        <td>
+                          <span class="row-sign" aria-hidden="true">−</span
+                          ><span class="visually-hidden"
+                            >Only in the reference: </span
+                          >Chuck Norris
+                        </td>
                       </tr>
-                      <tr>
-                        <td>Destroyer</td>
+                      <tr class="row--missing">
+                        <td>
+                          <span class="row-sign" aria-hidden="true">−</span
+                          ><span class="visually-hidden"
+                            >Only in the reference: </span
+                          >Destroyer
+                        </td>
                       </tr>
-                      <tr>
-                        <td>Flash III</td>
+                      <tr class="row--missing">
+                        <td>
+                          <span class="row-sign" aria-hidden="true">−</span
+                          ><span class="visually-hidden"
+                            >Only in the reference: </span
+                          >Flash III
+                        </td>
                       </tr>
-                      <tr>
-                        <td>Goku</td>
+                      <tr class="row--missing">
+                        <td>
+                          <span class="row-sign" aria-hidden="true">−</span
+                          ><span class="visually-hidden"
+                            >Only in the reference: </span
+                          >Goku
+                        </td>
                       </tr>
-                      <tr>
-                        <td>Green Goblin III</td>
+                      <tr class="row--missing">
+                        <td>
+                          <span class="row-sign" aria-hidden="true">−</span
+                          ><span class="visually-hidden"
+                            >Only in the reference: </span
+                          >Green Goblin III
+                        </td>
                       </tr>
-                      <tr>
-                        <td>Indiana Jones</td>
+                      <tr class="row--missing">
+                        <td>
+                          <span class="row-sign" aria-hidden="true">−</span
+                          ><span class="visually-hidden"
+                            >Only in the reference: </span
+                          >Indiana Jones
+                        </td>
                       </tr>
                     </tbody>
                   </table>
@@ -243,6 +280,7 @@ INNER JOIN colour AS T2 ON T1.eye_colour_id = T2.id</pre>
           <article class="loss" aria-labelledby="l469">
             <div class="loss__head">
               <span class="loss__category">Unused evidence</span>
+              <span class="illustrative">Illustrative</span>
               <span class="mono">toxicology · q469 · challenging</span>
               <a href="#" class="mono">prediction mini-dev/469</a>
               <span class="loss__other status"
@@ -323,8 +361,13 @@ INNER JOIN colour AS T2 ON T1.eye_colour_id = T2.id</pre>
                       </tr>
                     </thead>
                     <tbody>
-                      <tr>
-                        <td>20.25</td>
+                      <tr class="row--missing">
+                        <td>
+                          <span class="row-sign" aria-hidden="true">−</span
+                          ><span class="visually-hidden"
+                            >Only in the reference: </span
+                          >20.25
+                        </td>
                       </tr>
                     </tbody>
                   </table>
@@ -341,7 +384,12 @@ INNER JOIN colour AS T2 ON T1.eye_colour_id = T2.id</pre>
                     </thead>
                     <tbody>
                       <tr class="row--extra">
-                        <td><span class="result__null">NULL</span></td>
+                        <td>
+                          <span class="row-sign" aria-hidden="true">+</span
+                          ><span class="visually-hidden"
+                            >Only in this answer: </span
+                          ><span class="result__null">NULL</span>
+                        </td>
                       </tr>
                     </tbody>
                   </table>
@@ -353,6 +401,7 @@ INNER JOIN colour AS T2 ON T1.eye_colour_id = T2.id</pre>
           <article class="loss" aria-labelledby="l4">
             <div class="loss__head">
               <span class="loss__category">Ordering or limit</span>
+              <span class="illustrative">Illustrative</span>
               <span class="mono">california_schools · q4 · simple</span>
               <a href="#" class="mono">prediction mini-dev/4</a>
               <span class="loss__other status"
@@ -410,8 +459,9 @@ INNER JOIN colour AS T2 ON T1.eye_colour_id = T2.id</pre>
                   </div>
                 </div>
                 <p class="loss__why">
-                  <strong>Rule:</strong> same filter and sort, different OFFSET.
-                  Skipping seven rows returns the eighth-highest score.
+                  <strong>Rule:</strong> OFFSET 7 where the reference has 6
+                  returns the eighth-highest score; the answer also drops the
+                  NULL filter and the cds tie-break.
                 </p>
               </div>
               <div class="loss__right loss__results">
@@ -428,7 +478,12 @@ INNER JOIN colour AS T2 ON T1.eye_colour_id = T2.id</pre>
                     </thead>
                     <tbody>
                       <tr class="row--missing">
-                        <td>5172 Orange Avenue</td>
+                        <td>
+                          <span class="row-sign" aria-hidden="true">−</span
+                          ><span class="visually-hidden"
+                            >Only in the reference: </span
+                          >5172 Orange Avenue
+                        </td>
                         <td>Oxford Academy</td>
                       </tr>
                     </tbody>
@@ -447,7 +502,12 @@ INNER JOIN colour AS T2 ON T1.eye_colour_id = T2.id</pre>
                     </thead>
                     <tbody>
                       <tr class="row--extra">
-                        <td>4771 Campus Drive</td>
+                        <td>
+                          <span class="row-sign" aria-hidden="true">+</span
+                          ><span class="visually-hidden"
+                            >Only in this answer: </span
+                          >4771 Campus Drive
+                        </td>
                         <td>University High</td>
                       </tr>
                     </tbody>
@@ -460,6 +520,7 @@ INNER JOIN colour AS T2 ON T1.eye_colour_id = T2.id</pre>
           <article class="loss" aria-labelledby="l474">
             <div class="loss__head">
               <span class="loss__category">Unknown table or column</span>
+              <span class="illustrative">Illustrative</span>
               <span class="mono">toxicology · q474 · moderate</span>
               <a href="#" class="mono">prediction mini-dev/474</a>
               <span class="loss__other status"
@@ -545,23 +606,53 @@ INNER JOIN colour AS T2 ON T1.eye_colour_id = T2.id</pre>
                       </tr>
                     </thead>
                     <tbody>
-                      <tr>
-                        <td>TR032_2_3</td>
+                      <tr class="row--missing">
+                        <td>
+                          <span class="row-sign" aria-hidden="true">−</span
+                          ><span class="visually-hidden"
+                            >Only in the reference: </span
+                          >TR032_2_3
+                        </td>
                       </tr>
-                      <tr>
-                        <td>TR032_3_5</td>
+                      <tr class="row--missing">
+                        <td>
+                          <span class="row-sign" aria-hidden="true">−</span
+                          ><span class="visually-hidden"
+                            >Only in the reference: </span
+                          >TR032_3_5
+                        </td>
                       </tr>
-                      <tr>
-                        <td>TR058_1_3</td>
+                      <tr class="row--missing">
+                        <td>
+                          <span class="row-sign" aria-hidden="true">−</span
+                          ><span class="visually-hidden"
+                            >Only in the reference: </span
+                          >TR058_1_3
+                        </td>
                       </tr>
-                      <tr>
-                        <td>TR058_1_4</td>
+                      <tr class="row--missing">
+                        <td>
+                          <span class="row-sign" aria-hidden="true">−</span
+                          ><span class="visually-hidden"
+                            >Only in the reference: </span
+                          >TR058_1_4
+                        </td>
                       </tr>
-                      <tr>
-                        <td>TR058_1_5</td>
+                      <tr class="row--missing">
+                        <td>
+                          <span class="row-sign" aria-hidden="true">−</span
+                          ><span class="visually-hidden"
+                            >Only in the reference: </span
+                          >TR058_1_5
+                        </td>
                       </tr>
-                      <tr>
-                        <td>TR298_1_5</td>
+                      <tr class="row--missing">
+                        <td>
+                          <span class="row-sign" aria-hidden="true">−</span
+                          ><span class="visually-hidden"
+                            >Only in the reference: </span
+                          >TR298_1_5
+                        </td>
                       </tr>
                     </tbody>
                   </table>
@@ -582,6 +673,7 @@ INNER JOIN colour AS T2 ON T1.eye_colour_id = T2.id</pre>
           <article class="loss" aria-labelledby="l247">
             <div class="loss__head">
               <span class="loss__category">Extra or missing columns</span>
+              <span class="illustrative">Illustrative</span>
               <span class="mono">formula_1 · q247 · challenging</span>
               <a href="#" class="mono">prediction mini-dev/247</a>
               <span class="loss__other status"
@@ -664,7 +756,12 @@ INNER JOIN constructors AS T2 ON T1.constructorId = T2.constructorId</pre>
                     </thead>
                     <tbody>
                       <tr class="row--missing">
-                        <td>218.5</td>
+                        <td>
+                          <span class="row-sign" aria-hidden="true">−</span
+                          ><span class="visually-hidden"
+                            >Only in the reference: </span
+                          >218.5
+                        </td>
                         <td>McLaren</td>
                         <td>British</td>
                       </tr>
@@ -683,7 +780,12 @@ INNER JOIN constructors AS T2 ON T1.constructorId = T2.constructorId</pre>
                     </thead>
                     <tbody>
                       <tr class="row--extra">
-                        <td>McLaren</td>
+                        <td>
+                          <span class="row-sign" aria-hidden="true">+</span
+                          ><span class="visually-hidden"
+                            >Only in this answer: </span
+                          >McLaren
+                        </td>
                       </tr>
                     </tbody>
                   </table>
@@ -698,11 +800,25 @@ INNER JOIN constructors AS T2 ON T1.constructorId = T2.constructorId</pre>
     <footer class="site-footer" id="method">
       <div class="site-footer__inner">
         <p>
-          Questions q4, q247, q336, q469 and q474, their evidence, reference SQL
-          and databases: BIRD mini-dev, by the BIRD team, CC BY-SA 4.0. The SQL
-          was reformatted for display; result rows come from running it.
+          Data:
+          <a href="https://huggingface.co/datasets/birdsql/bird_mini_dev"
+            >BIRD Mini-Dev</a
+          >
+          by the BIRD team (Jinyang Li, Binyuan Hui, Ge Qu and others), licensed
+          under
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/"
+            >CC BY-SA 4.0</a
+          >. Shown here: questions q4, q247, q336, q469 and q474 with their
+          evidence and reference SQL, and rows from their databases. Changes:
+          SQL re-broken into lines for display, result rows produced by running
+          each query, and the models' SQL and every number marked Illustrative
+          invented for the design. Full credits:
+          <a href="CREDITS.md">CREDITS.md</a>.
         </p>
-        <p>Code under the MIT licence · Design mock-up, plan entry 3</p>
+        <p>
+          Code under the MIT licence; the BIRD material and these changes under
+          CC BY-SA 4.0 · Design mock-up, plan entry 3
+        </p>
       </div>
     </footer>
   </body>

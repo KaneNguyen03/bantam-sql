@@ -32,7 +32,10 @@
           <a href="where-it-loses.html">Where it loses</a>
           <a href="#method">Method</a>
         </nav>
-        <span class="site-header__meta">Results of 14 Feb 2027 · 3e1a9c4</span>
+        <span class="site-header__meta"
+          ><span class="illustrative">Illustrative</span>run of 14 Feb 2027 ·
+          commit 3e1a9c4</span
+        >
       </div>
     </header>
 
@@ -132,7 +135,12 @@
         </div>
         <div class="card card--pad">
           <div class="table-scroll">
-            <table class="data data--stack data--fixed">
+            <table class="data data--stack data--fixed data--wide">
+              <caption>
+                <span class="illustrative">Illustrative</span
+                >Execution accuracy on the fresh set, and each model's
+                difference from Bantam SQL
+              </caption>
               <colgroup>
                 <col style="width: 23%" />
                 <col style="width: 17%" />
@@ -160,6 +168,7 @@
                         ></span
                       ></span
                     >
+                    <span class="illustrative stack-only">Illustrative</span>
                   </td>
                   <td class="num" data-label="Accuracy">
                     <span class="cell"
@@ -189,7 +198,10 @@
                 <tr class="trace-row">
                   <td colspan="5">
                     <div class="trace__card">
-                      <strong>56.7% is 170 of 300 correct</strong>
+                      <strong
+                        ><span class="illustrative">Illustrative</span> 56.7% is
+                        170 of 300 correct</strong
+                      >
                       <dl>
                         <dt>Predictions</dt>
                         <dd>
@@ -219,6 +231,7 @@
                         ></span
                       ></span
                     >
+                    <span class="illustrative stack-only">Illustrative</span>
                   </td>
                   <td class="num" data-label="Accuracy">
                     <span class="ex traceable"
@@ -266,6 +279,7 @@
                         ></span
                       ></span
                     >
+                    <span class="illustrative stack-only">Illustrative</span>
                   </td>
                   <td class="num" data-label="Accuracy">
                     <span class="ex traceable"
@@ -313,6 +327,7 @@
                         ></span
                       ></span
                     >
+                    <span class="illustrative stack-only">Illustrative</span>
                   </td>
                   <td class="num" data-label="Accuracy">
                     <span class="ex traceable"
@@ -360,6 +375,7 @@
                         ></span
                       ></span
                     >
+                    <span class="illustrative stack-only">Illustrative</span>
                   </td>
                   <td class="num" data-label="Accuracy">
                     <span class="ex traceable"
@@ -407,6 +423,7 @@
                         ></span
                       ></span
                     >
+                    <span class="illustrative stack-only">Illustrative</span>
                   </td>
                   <td class="num" data-label="Accuracy">
                     <span class="ex traceable"
@@ -454,6 +471,7 @@
                         ></span
                       ></span
                     >
+                    <span class="illustrative stack-only">Illustrative</span>
                   </td>
                   <td class="num" data-label="Accuracy">
                     <span class="ex traceable"
@@ -495,7 +513,7 @@
             </table>
           </div>
           <p class="source">
-            <span class="source__illustrative">Illustrative</span>
+            <span class="illustrative">Illustrative</span>
             <span
               >Strip scale −45 to +45 points, shaded band ±3 · from
               <code>docs/results/fresh/*.jsonl</code> · run 14 Feb 2027 · commit
@@ -511,13 +529,18 @@
           <h2 class="section-title" id="diff-title">By difficulty</h2>
           <p>
             Mini-dev only: BIRD labels its questions, the fresh set does not.
-            Against Claude Opus 5.6, zero-shot. Eight simple questions cannot
-            decide anything, and the page says so.
+            Against Claude Opus 5.6, zero-shot. In this illustrative run the
+            eight simple questions give an interval too wide to decide.
           </p>
         </div>
         <div class="card card--pad">
           <div class="table-scroll">
-            <table class="data data--stack">
+            <table class="data data--stack data--wide">
+              <caption>
+                <span class="illustrative">Illustrative</span
+                >Mini-dev accuracy by BIRD difficulty, Bantam SQL against Claude
+                Opus 5.6
+              </caption>
               <thead>
                 <tr>
                   <th scope="col">Difficulty</th>
@@ -530,7 +553,10 @@
               </thead>
               <tbody>
                 <tr>
-                  <td><strong>Simple</strong></td>
+                  <td>
+                    <strong>Simple</strong>
+                    <span class="illustrative stack-only">Illustrative</span>
+                  </td>
                   <td class="num" data-label="Questions">8</td>
                   <td class="num" data-label="Bantam SQL">
                     <span class="ex traceable"
@@ -565,7 +591,10 @@
                   </td>
                 </tr>
                 <tr>
-                  <td><strong>Moderate</strong></td>
+                  <td>
+                    <strong>Moderate</strong>
+                    <span class="illustrative stack-only">Illustrative</span>
+                  </td>
                   <td class="num" data-label="Questions">32</td>
                   <td class="num" data-label="Bantam SQL">
                     <span class="ex traceable"
@@ -600,7 +629,10 @@
                   </td>
                 </tr>
                 <tr>
-                  <td><strong>Challenging</strong></td>
+                  <td>
+                    <strong>Challenging</strong>
+                    <span class="illustrative stack-only">Illustrative</span>
+                  </td>
                   <td class="num" data-label="Questions">460</td>
                   <td class="num" data-label="Bantam SQL">
                     <span class="ex traceable"
@@ -617,7 +649,7 @@
                   <td class="data__strip" data-label="Difference">
                     <div
                       class="strip"
-                      style="--lo: 3.333%; --hi: 13.556%; --pt: 8.444%"
+                      style="--lo: 2.889%; --hi: 14%; --pt: 8.444%"
                       aria-hidden="true"
                     >
                       <span class="strip__zone"></span
@@ -627,7 +659,7 @@
                     </div>
                     <span class="delta"
                       ><span class="delta__point">−37.4</span>
-                      <span class="delta__ci">[−42.0, −32.8]</span></span
+                      <span class="delta__ci">[−42.4, −32.4]</span></span
                     >
                   </td>
                   <td data-label="Verdict">
@@ -638,7 +670,7 @@
             </table>
           </div>
           <p class="source">
-            <span class="source__illustrative">Illustrative</span>
+            <span class="illustrative">Illustrative</span>
             <span
               >From <code>docs/results/mini-dev/*.jsonl</code> · mini-dev
               revision of 28 Oct 2026 · question counts are BIRD's</span
@@ -657,6 +689,7 @@
         </div>
         <div class="card card--pad latency">
           <div class="latency__legend">
+            <span class="illustrative">Illustrative</span>
             <span><span class="swatch swatch--small"></span>Bantam SQL</span>
             <span
               ><span class="swatch swatch--frontier"></span>Frontier API</span
@@ -940,7 +973,7 @@
             </div>
           </div>
           <p class="source">
-            <span class="source__illustrative">Illustrative</span>
+            <span class="illustrative">Illustrative</span>
             <span
               >Cold includes loading the 2.7 GB model; cache miss re-reads the
               schema; warm reuses it · frontier from one client in one region,
@@ -959,13 +992,19 @@
             </h2>
           </div>
           <div class="card card--pad latency">
+            <p class="quant__title">
+              <span class="illustrative">Illustrative</span> Mean cost of one
+              fresh-set request, times 1,000
+            </p>
             <div class="bar-list">
               <div class="bar-list__row">
                 <span class="bar-list__label"
                   ><span class="model"
                     ><span class="swatch swatch--frontier"></span
                     >gpt-6.3-astra</span
-                  ><span class="muted">$8 / $40 per M tokens</span></span
+                  ><span class="muted"
+                    >2,310 in · 128 out · $8 / $40 per M</span
+                  ></span
                 >
                 <span class="bar-list__track"
                   ><span
@@ -973,19 +1012,21 @@
                     style="--w: 100%"
                   ></span
                 ></span>
-                <span class="bar-list__value traceable">$25.44</span>
+                <span class="bar-list__value traceable">$23.60</span>
               </div>
               <div class="bar-list__row">
                 <span class="bar-list__label"
                   ><span class="model"
                     ><span class="swatch swatch--frontier"></span>Claude Opus
                     5.6</span
-                  ><span class="muted">$4 / $20 per M tokens</span></span
+                  ><span class="muted"
+                    >2,480 in · 140 out · $4 / $20 per M</span
+                  ></span
                 >
                 <span class="bar-list__track"
                   ><span
                     class="bar-list__fill bar-list__fill--frontier"
-                    style="--w: 50%"
+                    style="--w: 53.9%"
                   ></span
                 ></span>
                 <span class="bar-list__value traceable">$12.72</span>
@@ -995,12 +1036,14 @@
                   ><span class="model"
                     ><span class="swatch swatch--frontier"></span>Claude Haiku
                     5.5</span
-                  ><span class="muted">$0.10 / $0.50 per M tokens</span></span
+                  ><span class="muted"
+                    >2,480 in · 152 out · $0.10 / $0.50 per M</span
+                  ></span
                 >
                 <span class="bar-list__track"
                   ><span
                     class="bar-list__fill bar-list__fill--frontier"
-                    style="--w: 1.26%"
+                    style="--w: 1.37%"
                   ></span
                 ></span>
                 <span class="bar-list__value traceable">$0.32</span>
@@ -1010,23 +1053,27 @@
                   ><span class="model"
                     ><span class="swatch swatch--small"></span>Bantam SQL</span
                   ><span class="muted"
-                    >rent at $0.03 an hour, 3.1 s each</span
+                    >$31 a month ÷ 1,090 requests an hour</span
                   ></span
                 >
                 <span class="bar-list__track"
-                  ><span class="bar-list__fill" style="--w: 0.1%"></span
+                  ><span class="bar-list__fill" style="--w: 0.165%"></span
                 ></span>
-                <span class="bar-list__value traceable">$0.026</span>
+                <span class="bar-list__value traceable">$0.039</span>
               </div>
             </div>
             <p class="cost-note">
-              Tokens used × list price on the run date: 2,480 in and 140 out on
-              average. Bars under 1% are drawn at the thinnest visible width.
-              Bantam SQL on the owned RTX 4070 is listed with no price. Training
-              electricity and engineering time are not counted.
+              Frontier: mean tokens per request on the fresh set, counted by
+              each vendor's own tokenizer, × list price on the run date. Bantam
+              SQL: the plan's HF PRO host with CPU Upgrade, about $31 a month
+              ($0.042 an hour), ÷ 1,090 requests an hour at full use, measured
+              one request at a time on 2 CPU threads. Bars under 1% are drawn at
+              the thinnest visible width. Bantam SQL on the owned RTX 4070 is
+              listed with no price. Training electricity and engineering time
+              are not counted.
             </p>
             <p class="source">
-              <span class="source__illustrative">Illustrative</span>
+              <span class="illustrative">Illustrative</span>
               <span
                 >Prices as published on 14 Feb 2027 · token counts from
                 <code>docs/results/fresh/*.jsonl</code></span
@@ -1045,8 +1092,9 @@
             <div class="quant-layout">
               <div>
                 <p class="quant__title">
-                  Accuracy drop against the unquantised model, points, with its
-                  95% paired interval · fresh set
+                  <span class="illustrative">Illustrative</span> Accuracy drop
+                  against the unquantised model, points, with its 95% paired
+                  interval · fresh set
                 </p>
                 <div class="quant" aria-hidden="true">
                   <span class="quant__grid" style="--at: 80%"></span>
@@ -1100,6 +1148,10 @@
                 </div>
               </div>
               <table class="data data--stack">
+                <caption>
+                  <span class="illustrative">Illustrative</span
+                  >Each build's size and its accuracy drop against bf16
+                </caption>
                 <thead>
                   <tr>
                     <th scope="col">Build</th>
@@ -1111,14 +1163,20 @@
                 </thead>
                 <tbody>
                   <tr>
-                    <td>bf16</td>
+                    <td>
+                      bf16
+                      <span class="illustrative stack-only">Illustrative</span>
+                    </td>
                     <td class="num" data-label="File">8.4 GB</td>
                     <td class="num" data-label="RAM">9.6 GB</td>
                     <td class="num muted" data-label="Drop">reference</td>
                     <td data-label="Verdict"></td>
                   </tr>
                   <tr>
-                    <td>Q8_0</td>
+                    <td>
+                      Q8_0
+                      <span class="illustrative stack-only">Illustrative</span>
+                    </td>
                     <td class="num" data-label="File">4.5 GB</td>
                     <td class="num" data-label="RAM">5.3 GB</td>
                     <td class="num" data-label="Drop">0.0 [−0.9, +0.9]</td>
@@ -1127,7 +1185,10 @@
                     </td>
                   </tr>
                   <tr>
-                    <td>Q5_K_M</td>
+                    <td>
+                      Q5_K_M
+                      <span class="illustrative stack-only">Illustrative</span>
+                    </td>
                     <td class="num" data-label="File">3.2 GB</td>
                     <td class="num" data-label="RAM">4.0 GB</td>
                     <td class="num" data-label="Drop">−0.3 [−1.6, +1.0]</td>
@@ -1138,6 +1199,7 @@
                   <tr class="data__row--self">
                     <td>
                       <strong>Q4_K_M</strong> <span class="tag">served</span>
+                      <span class="illustrative stack-only">Illustrative</span>
                     </td>
                     <td class="num" data-label="File">2.7 GB</td>
                     <td class="num" data-label="RAM">3.5 GB</td>
@@ -1150,7 +1212,7 @@
               </table>
             </div>
             <p class="source">
-              <span class="source__illustrative">Illustrative</span>
+              <span class="illustrative">Illustrative</span>
               <span
                 >Served: the smallest build whose whole interval stays within 2
                 points · from <code>docs/results/quant/</code></span
@@ -1176,11 +1238,24 @@
     <footer class="site-footer" id="method">
       <div class="site-footer__inner">
         <p>
-          Mini-dev questions and difficulty labels: BIRD mini-dev, by the BIRD
-          team, CC BY-SA 4.0. The fresh set stays private until every frontier
-          run is done; later runs on it are labelled possibly contaminated.
+          Data:
+          <a href="https://huggingface.co/datasets/birdsql/bird_mini_dev"
+            >BIRD Mini-Dev</a
+          >
+          by the BIRD team (Jinyang Li, Binyuan Hui, Ge Qu and others), licensed
+          under
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/"
+            >CC BY-SA 4.0</a
+          >. Shown here: the number of mini-dev questions at each difficulty.
+          Changes: SQL re-broken into lines for display, result rows produced by
+          running each query, and the models' SQL and every number marked
+          Illustrative invented for the design. Full credits:
+          <a href="CREDITS.md">CREDITS.md</a>.
         </p>
-        <p>Code under the MIT licence · Design mock-up, plan entry 3</p>
+        <p>
+          Code under the MIT licence; the BIRD material and these changes under
+          CC BY-SA 4.0 · Design mock-up, plan entry 3
+        </p>
       </div>
     </footer>
   </body>
