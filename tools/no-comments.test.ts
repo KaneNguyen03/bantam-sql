@@ -2,6 +2,8 @@ import { ESLint } from "eslint";
 import { execFileSync } from "node:child_process";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import keptCommentsFile from "./kept-comments.json" with { type: "json" };
+import { readKeptComments } from "./no-comments.ts";
 
 const noCommentsPass = new ESLint({
   overrideConfigFile: "eslint.no-comments.config.js",
@@ -514,6 +516,31 @@ describe("local/no-comments", () => {
     ],
   ])("keeps %s", async (_, filePath, code) => {
     expect(await refusedLines(filePath, code)).toEqual([]);
+  });
+});
+
+describe("the keep list file", () => {
+  it.each([
+    ["documentationHosts", undefined],
+    ["repositoryLink", undefined],
+    ["documentationHosts", "docs.python.org"],
+    ["copyrightHolders", [""]],
+    ["rfcLink", 1],
+    ["repositoryLink", ""],
+    ["rfcLink", ""],
+  ])("refuses %s set to %j and names the key", (key, value) => {
+    const broken: Record<string, unknown> = Object.fromEntries(
+      Object.entries(keptCommentsFile).filter(([name]) => name !== key),
+    );
+    if (value !== undefined) {
+      broken[key] = value;
+    }
+
+    expect(() => readKeptComments(broken)).toThrow(`"${key}"`);
+  });
+
+  it("accepts the committed file", () => {
+    expect(readKeptComments(keptCommentsFile)).toEqual(keptCommentsFile);
   });
 });
 

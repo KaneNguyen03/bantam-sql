@@ -1,7 +1,49 @@
 import type { AST, Rule, SourceCode } from "eslint";
-import keptComments from "./kept-comments.json" with { type: "json" };
+import keptCommentsFile from "./kept-comments.json" with { type: "json" };
 
 type Comment = ReturnType<SourceCode["getAllComments"]>[number];
+
+type KeptComments = {
+  readonly spdxIdentifiers: readonly string[];
+  readonly copyrightHolders: readonly string[];
+  readonly documentationHosts: readonly string[];
+  readonly repositoryLink: string;
+  readonly rfcLink: string;
+};
+
+const listKeys = [
+  "spdxIdentifiers",
+  "copyrightHolders",
+  "documentationHosts",
+] as const;
+const patternKeys = ["repositoryLink", "rfcLink"] as const;
+
+export const readKeptComments = (value: unknown): KeptComments => {
+  const record: Record<string, unknown> =
+    typeof value === "object" && value !== null ? { ...value } : {};
+  for (const key of listKeys) {
+    const list = record[key];
+    if (
+      !Array.isArray(list) ||
+      !list.every((item) => typeof item === "string" && item !== "")
+    ) {
+      throw new Error(
+        `tools/kept-comments.json: "${key}" must be a list of non-empty strings`,
+      );
+    }
+  }
+  for (const key of patternKeys) {
+    const pattern = record[key];
+    if (typeof pattern !== "string" || pattern === "") {
+      throw new Error(
+        `tools/kept-comments.json: "${key}" must be a non-empty pattern`,
+      );
+    }
+  }
+  return record as KeptComments;
+};
+
+const keptComments = readKeptComments(keptCommentsFile);
 
 const documentationHosts = new Set(keptComments.documentationHosts);
 const { spdxIdentifiers, copyrightHolders } = keptComments;

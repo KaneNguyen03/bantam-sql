@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tokenize
 from pathlib import Path
+from typing import Any
 
 MESSAGE = (
     "Remove this comment and let names, types and structure say it. "
@@ -16,10 +17,38 @@ NOTEBOOK_MESSAGE = (
     "Notebooks are refused in this repository. AGENTS.md rule 2 lists the checked "
     "file types."
 )
+UNREADABLE_MESSAGE = (
+    "Cannot check this file: save it as UTF-8 without a byte order mark, "
+    "with valid syntax."
+)
 checked_suffixes = (".py", ".pyi", ".html", ".css", ".ipynb")
+list_keys = ("spdxIdentifiers", "copyrightHolders", "documentationHosts")
+pattern_keys = ("repositoryLink", "rfcLink")
 
-kept_comments = json.loads(
-    (Path(__file__).parent / "kept-comments.json").read_text(encoding="utf-8")
+
+def read_kept_comments(value: object) -> dict[str, Any]:
+    record: dict[str, Any] = value if isinstance(value, dict) else {}
+    for key in list_keys:
+        items = record.get(key)
+        if not isinstance(items, list) or not all(
+            isinstance(item, str) and item for item in items
+        ):
+            raise ValueError(
+                f'tools/kept-comments.json: "{key}" must be a list of non-empty strings'
+            )
+    for key in pattern_keys:
+        pattern = record.get(key)
+        if not isinstance(pattern, str) or not pattern:
+            raise ValueError(
+                f'tools/kept-comments.json: "{key}" must be a non-empty pattern'
+            )
+    return record
+
+
+kept_comments = read_kept_comments(
+    json.loads(
+        (Path(__file__).parent / "kept-comments.json").read_text(encoding="utf-8")
+    )
 )
 documentation_hosts: set[str] = set(kept_comments["documentationHosts"])
 spdx_identifiers: list[str] = kept_comments["spdxIdentifiers"]
@@ -30,14 +59,17 @@ link_on_host = re.compile(r"^https://([a-z0-9.-]+)/\S+$")
 copyright_line = re.compile(r"^Copyright (?:\(c\) )?\d{4}(?:-\d{4})? (.+)$")
 licence_start = re.compile(r"^(?:SPDX-License-Identifier|Copyright)")
 python_pragma = re.compile(
-    r"type\s*:|noqa|ruff\s*:|fmt\s*:|mypy\s*:|pragma\s*:", re.IGNORECASE
+    r"type\s*:|noqa|ruff\s*:|fmt\s*:|mypy\s*:|pragma\s*:|ty\s*:|pyrefly\s*:"
+    r"|basedpyright\s*:|pyright\s*:|pylint\s*:|yapf\s*:|\w+\s*:\s*ignore",
+    re.IGNORECASE,
 )
 rule_codes = r"[A-Z]+\d+(?:, [A-Z]+\d+)*"
 allowed_pragma = re.compile(
     rf"^# (?:noqa: {rule_codes}|ruff: (?:ignore|disable)\[{rule_codes}\]"
-    r"|type: ignore\[[a-z-]+(?:, [a-z-]+)*\])  # \S.*$"
+    r"|type: ignore\[[a-z-]+(?:, [a-z-]+)*\])  # (?P<reason>\S.*)$"
     rf"|^# ruff: enable\[{rule_codes}\]$"
 )
+directive_in_reason = re.compile(r"#|\w:|noqa|nosec|pragma|pyre-", re.IGNORECASE)
 
 html_comment = re.compile(r"<!--(?P<comment>.*?)-->", re.DOTALL)
 css_string_or_comment = re.compile(
@@ -80,7 +112,13 @@ def is_kept_comment(text: str, start: tuple[int, int], leading: bool) -> bool:
     if start == (1, 0) and text.startswith("#!"):
         return True
     if python_pragma.search(text):
-        return allowed_pragma.match(text) is not None
+        allowed = allowed_pragma.match(text)
+        reason = (allowed.group("reason") if allowed else None) or ""
+        return (
+            allowed is not None
+            and not directive_in_reason.search(reason)
+            and not python_pragma.search(reason)
+        )
     return is_kept_plain(text, leading)
 
 
@@ -179,11 +217,11 @@ def checked_files_in_repository() -> list[Path]:
 def findings_for(path: Path) -> list[str]:
     if path.suffix == ".ipynb":
         return [f"{path}:1:1: {NOTEBOOK_MESSAGE}"]
-    source = path.read_text(encoding="utf-8")
-    return [
-        f"{path}:{line}:{column + 1}: {MESSAGE}"
-        for line, column in find_forbidden(source, str(path))
-    ]
+    try:
+        forbidden = find_forbidden(path.read_text(encoding="utf-8"), str(path))
+    except (OSError, ValueError, SyntaxError, tokenize.TokenError) as error:
+        return [f"{path}:1:1: {UNREADABLE_MESSAGE} {error}"]
+    return [f"{path}:{line}:{column + 1}: {MESSAGE}" for line, column in forbidden]
 
 
 def main(arguments: list[str]) -> int:
