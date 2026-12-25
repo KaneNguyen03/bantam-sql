@@ -1,0 +1,419 @@
+# Bantam SQL: a small text-to-SQL model against the big ones on one job
+
+Status: approved by Kane on 25 December 2026, with these choices: training runs natively on Windows on Kane's home computer; variant A of the spike's package table (section 7.2) is approved, variant B is not; the frontier budget is decided at entry 17 and the demo host at entry 19; pull requests are merged by the coordinator bot after an independent review passes, and `main` requires green CI and a `qa-review` status.
+
+Bantam SQL shows when not to use a large frontier model. An open-weights model of about 4B parameters is fine-tuned with LoRA for one narrow task: writing SQLite queries from English questions. It is quantised to GGUF and served on a CPU-only host behind a clean endpoint. The site compares it with large frontier models on accuracy, latency and cost, using the same questions, and says "beats", "matches", "trails" or "inconclusive" only as the statistics allow.
+
+Every link in this plan was read on 2026-12-25. Prices, limits and versions are as published on that date. Section 10 lists what could not be confirmed.
+
+Rules carried from the first entry: a design track with real data and early screenshots; a golden dataset, guardrails, CI and independent QA behind every quality claim; test logs in `docs/qa/`; all documents in `docs/`, indexed in `docs/README.md`; no code comments; free tiers or self-hosting by default. Anything that spends the owner's money, publishes under the owner's name, opens the site to the public or cannot be undone is an **Owner** step.
+
+## Changes since the first draft
+
+An independent review found the first draft sound after corrections. Kane then decided three things: the review comes before any building (done); the frontier budget is decided when that step arrives; the demo host is decided once a model exists. This version builds all of that in.
+
+- **The Windows spike is now entry 2,** before any data work. It has new checks and pass and fail rules, and one approval table (section 7.2).
+- **The Windows status is corrected.** No working native-Windows Qwen3.5 training run has been found. Unsloth 2026.12.16 needs `torch<2.15` and `transformers<=5.18.0`, so it gets its own environment.
+- **Versions changed.** The plain stack moves to torch 2.15.0, because triton-windows guarantees 2.15 with Triton 3.9 and does not list 2.16.
+- **The fallback ladder is corrected.** Qwen3.5-2B is not a fallback (same hybrid layers). Granite 4.1-3B is the only fallback without custom kernels.
+- **The memory arithmetic is corrected.** 4B bf16 LoRA is tight at 2,048 tokens and needs a chunked loss.
+- **Model facts are corrected.** Qwen publishes no quantised 4B; the GGUFs are third-party. Qwen3.5-4B thinks by default. The spike chooses between the post-trained and `-Base` variants and fixes the thinking mode.
+- **Entries are split.** Nothing before entry 17 needs the frontier budget, and nothing before entry 19 needs the demo host.
+- **The verdict gains "inconclusive",** with an interval table; site wording follows it. The two test sets are reported separately, and the headline "650 unseen questions" is gone.
+- **Reference queries are checked by a person** (Owner decision 7). The drafting model family is recorded per item, and the fresh set stays private until every frontier run is done.
+- **Later corrections are applied at their entries:** pinned mini-dev revision, stricter scoring variants, zero-shot frontier runs, latency split into cold, cache miss and warm, a llama.cpp build tag, edge rate-limit keys, and a legal read before the licence choice.
+
+## 1. What a visitor can do and see
+
+The demo in two minutes:
+1. **0:00, landing.** One sentence and the headline numbers, generated from stored results. The fresh-set and mini-dev results are shown separately, each as accuracy with its 95% interval, beside median latency and cost per 1,000 requests, with the hardware named. Frontier columns read "pending" until entries 17 and 18 run. The page is static and never waits for the endpoint.
+2. **0:20, playground.** Pick a demo database (real BIRD data), then a test question or your own. A schema browser shows the tables.
+3. **0:40, side by side.** Two columns show the SQL, the result table, a check against the reference, the latency and the cost. Precomputed answers are the main path. Live answers from the small model arrive in entry 22, behind a timeout, a health check and a status banner. SQL runs in the visitor's browser on a read-only copy.
+4. **1:20, scorecard.** Accuracy by difficulty with intervals and verdict words; latency at p50 and p95 for cold, cache-miss and warm requests; cost per 1,000 requests; quantisation size against accuracy. Every number links to its stored predictions, date and commit.
+5. **1:40, error gallery.** Failures by category, each with the question, the reference SQL, the predicted SQL as a diff, and both result tables.
+
+Four things prove the skill: a held-out set the base model cannot have seen, a fair cost and latency method, the quantisation trade-off, and an honest "where it loses" page.
+
+## 2. Architecture, with reasons and what was rejected
+
+### 2.1 The task
+
+| | Text-to-SQL (SQLite) | Medical triage | Strict JSON extraction |
+|---|---|---|---|
+| Data and licence | [BIRD](https://bird-bench.github.io/), CC BY-SA 4.0: BIRD23-train-filtered keeps 6,601 of 9,428 pairs. The [mini-dev](https://huggingface.co/datasets/birdsql/bird_mini_dev) set has 500 SQLite items over 11 databases (update of 28 Oct 2026). [SynSQL-2.5M](https://huggingface.co/datasets/seeklhy/SynSQL-2.5M) is Apache 2.0 and synthetic. | Real data is credentialed, and [PhysioNet](https://physionet.org/news/post/llm-responsible-use/) bars sending it to third-party LLMs without zero retention. The open [KTAS set](https://api.figshare.com/v2/articles/9779267) is CC BY 4.0, small and from 2019. | Easy to build synthetically. |
+| Metric | Execution accuracy (EX). | Macro-F1 against expert labels. | Exact match on fields. |
+| Small model can compete? | A 3B RL-tuned model reports up to 67.73% on BIRD ([FINER-SQL](https://arxiv.org/abs/2605.03465)). BIRD's single-model track reaches 80.04 on test. | Unknown. | Yes. |
+| Collision | None. | None. | **Collides** with another planned portfolio project. |
+
+**Recommendation: text-to-SQL.** It has open data, an objective metric, no overlap with Contact Sheet or another planned portfolio project, and no duty of care.
+
+Triage was rejected because its duty of care is too much for a portfolio demo. It would need clinician labels, clinical review of errors, a bias audit, an analysis under the FDA's [Clinical Decision Support guidance](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/clinical-decision-support-software) (final, January 2026), no patient text sent to APIs, and crisis routing for public input.
+
+### 2.2 The base model
+
+| Model | Facts read today | Fits 12 GB? |
+|---|---|---|
+| [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B) (and `-Base`) | Apache 2.0. Hybrid: 24 Gated DeltaNet and 8 attention layers, plus a vision encoder ([config](https://huggingface.co/Qwen/Qwen3.5-4B/raw/main/config.json)). Thinks by default. Training-data cutoff not stated. | Tight with bf16 LoRA (2.3). Unsloth calls QLoRA "not recommended" ([guide](https://unsloth.ai/docs/models/qwen3.5/fine-tune)). |
+| [Qwen3.5-2B](https://huggingface.co/Qwen/Qwen3.5-2B) | Apache 2.0. Same hybrid layout, "6 × (3 × (Gated DeltaNet → FFN) → 1 × (Gated Attention → FFN))". Non-thinking by default. | Yes, but it carries the same kernel risk. |
+| [Granite 4.1-3B](https://huggingface.co/ibm-granite/granite-4.1-3b) | Apache 2.0. Released 29 Apr 2026. "Decoder-only dense transformer", 128K context. | Yes; no custom kernels. |
+
+Rejected, from the first draft's reading: Gemma 4 E4B (LoRA needs 17 GB); Llama 3.2 3B (naming and "Built with Llama" terms); Ministral 3 3B and Phi-4-mini (older, no advantage).
+
+Qwen publishes FP8 and GPTQ builds only for 27B and larger, and no quantised 4B or 2B model ([Hub listing](https://huggingface.co/api/models?author=Qwen&search=Qwen3.5&limit=100)). The GGUFs are third-party: [unsloth](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF) Q4_K_M is 2.74 GB, and ggml-org's is 3.03 GB. Bantam SQL makes its own GGUF from its own merged weights.
+
+**Recommendation: Qwen3.5-4B if entry 2 passes; Granite 4.1-3B if it fails.**
+
+Variant and thinking mode are settled in entry 2, and the choice is fixed before entry 4 writes the training format. The default is the post-trained model with `enable_thinking=False`, emitting SQL only. Entry 2 tests it against `-Base` on 20 prompts and switches if think blocks leak or the format drifts. Entry 9 reports the untuned model with thinking off as the baseline, and thinking on as a labelled extra row, because thinking is its default.
+
+### 2.3 The training stack on native Windows (no Linux subsystem)
+
+**Status: unknown for Qwen3.5.** No primary or secondary report of a working native-Windows Qwen3.5 training run has been found. The facts:
+- **Unsloth.** Its [Windows page](https://unsloth.ai/docs/get-started/install/windows-installation) offers Conda, Docker or WSL. Docker GPU needs the WSL 2 backend ([Docker](https://docs.docker.com/desktop/features/gpu/)), which Kane ruled out. That leaves a plain environment. The page's only Windows log is Gemma 3 270M in 4-bit.
+- **Unsloth's pins.** Resolving Unsloth 2026.12.16 today shows it needs `torch<2.15.0`, `transformers<=5.18.0` and `datasets<5` ([PyPI](https://pypi.org/pypi/unsloth/2026.12.16/json)). So it gets its own environment (variant B).
+- **Kernels.** `causal-conv1d` 1.7.0 ships only a source tarball ([PyPI](https://pypi.org/pypi/causal-conv1d/json)), and a "failed to build" report sits in [Unsloth #4688](https://github.com/unslothai/unsloth/issues/4688), so the plan never installs it. `flash-linear-attention` 0.6.2 is a pure-Python wheel; its Windows status is unknown.
+- **The fallback path.** Transformers 5.27.1 has pure-PyTorch versions of `chunk_gated_delta_rule` and `causal_conv1d_fn`, used when no Hub kernel replaces them ([modeling_qwen3_5.py](https://raw.githubusercontent.com/huggingface/transformers/v5.27.1/src/transformers/models/qwen3_5/modeling_qwen3_5.py)). So Qwen3.5 can probably run, at an unknown speed.
+- **Watch list.** [fla #2074](https://github.com/fla-org/flash-linear-attention/issues/2074) (open, 10 Dec 2026) reports silent divergence of the fla backward pass under gradient checkpointing. [Unsloth #12737](https://github.com/unslothai/unsloth/issues/12737) (NaN loss, closed) and [#4188](https://github.com/unslothai/unsloth/issues/4188) (memory, closed) also concern Qwen3.5.
+- **Triton.** [triton-windows](https://github.com/triton-lang/triton-windows) pairs torch 2.15 with Triton 3.9 and torch 2.14 with 3.8, and does not list 2.16. It bundles TinyCC and a minimal CUDA toolchain, and needs the MSVC runtime (vcredist).
+
+**Memory for Qwen3.5-4B bf16 LoRA.** The review's estimate, checked against the config: hidden size 2560, 32 layers, FFN 9216, vocabulary 248,320, tied embeddings.
+- Text weights are about 4.2B parameters, about 8.4 GB in bf16. The vision tower (about 0.3B) is left out by loading text-only.
+- LoRA at rank 16 on all linear layers is about 30M parameters; with AdamW states, about 0.5 GB.
+- Checkpointed hidden states are about 0.34 GB at 2,048 tokens.
+- Logits at 2,048 tokens are 1.0 GB in bf16 and 2.0 GB in fp32 before their gradient, rising to 4.1 GB at 4,096 tokens.
+- The CUDA context plus the Windows desktop add perhaps 1 to 1.5 GB.
+
+So the run is tight at 2k tokens even with a chunked loss, and over 12 GB without one. Unsloth's "4B: 10GB" states no sequence length. Entry 2 measures prompt lengths with the real template and sets `max_seq_length` from them.
+
+**Fallback ladder,** taking the first rung that passes entry 2:
+1. The Unsloth stack in its own environment (variant B; it has a chunked loss built in).
+2. Transformers + PEFT on the PyTorch Gated DeltaNet path, with a chunked loss written in the training code (variant A).
+3. Granite 4.1-3B.
+4. Colab or a paid cloud GPU, by Owner decision.
+
+Plain bitsandbytes does not help here: an 8-bit optimiser saves almost nothing on about 30M LoRA parameters.
+
+**The shared machine.**
+- Every run happens only in a slot granted by the machine's queue.
+- Everything lives under one folder: the environment, caches and outputs.
+- `train --max-minutes N` saves a checkpoint about every 15 minutes, sized from step times measured in entry 2.
+- A stop file is checked at `on_substep_end`, after each micro-batch ([callbacks](https://huggingface.co/docs/transformers/main/en/main_classes/callback)). On a stop, the trainer sets `should_save` and `should_training_stop`.
+- A hard kill resumes from the last periodic checkpoint, because the computer can be needed for something else before the stop file is seen.
+- Each run writes a manifest: seed, commit, lock hash, driver, CUDA version, tokens per second, and peak dedicated memory.
+
+**Estimated hours per run** (an estimate, not a measurement):
+- 6 × 4.2B parameters × 19.8M tokens (6,601 examples × about 1,500 tokens × 2 epochs) ≈ 5.0 × 10¹⁷ FLOPs.
+- NVIDIA lists the RTX 4070 at 466 "AI TOPS" ([NVIDIA](https://www.nvidia.com/en-us/geforce/graphics-cards/40-series/rtx-4070-family/)). The Ada whitepaper's RTX 4090 ratio of FP8 sparse to dense BF16 with FP32 accumulation is 1,321.2 to 165.2, a factor of 8 ([whitepaper](https://images.nvidia.com/aem-dam/Solutions/geforce/ada/nvidia-ada-gpu-architecture.pdf)). That gives about 58.3 TFLOPS for the 4070, if the same rule holds for it.
+- At 25 to 45% utilisation, a run takes **5.3 to 9.5 hours**.
+- The PyTorch fallback path could cut throughput several times over. Entry 2's measured tokens per second replace this estimate.
+
+### 2.4 Quantisation and serving
+
+**Format and runtime.** Merge the adapter, convert it with llama.cpp's `convert_hf_to_gguf.py`, and quantise with [`llama-quantize`](https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md) to Q8_0, Q5_K_M and Q4_K_M. Keep the smallest quantisation whose paired interval of the drop stays within 2 EX points.
+
+Serve with `llama serve` ([README](https://github.com/ggml-org/llama.cpp)), which exposes an OpenAI-compatible API. GitHub marks v1.2.0 (16 Dec) as the latest release, but it carries only a tag file. Binaries ship on build tags such as b13710 (25 Dec) ([releases](https://github.com/ggml-org/llama.cpp/releases)), so pin a build tag.
+
+**Prompt caching on a hybrid model.** With a hybrid model, "a prompt that differs before the end can only be reused from a checkpoint". `--checkpoint-min-step` defaults to 8192 tokens ([server README](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md)). So the schema goes first and the question in the last user message, with the spacing lowered and the server log checked for full re-processing.
+
+**Host: decided at entry 19, once a model exists** (Owner decision 5). The options as read today:
+- **Oracle Always Free A1:** 2 OCPU, 12 GB, 10 TB a month of outbound data. Idle instances are reclaimed only if p95 CPU, network and memory are all below 20% over 7 days. A card is needed at sign-up for identity checks ([limits](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm), [FAQ](https://www.oracle.com/cloud/free/faq/)).
+- **Hugging Face:** Docker and Gradio Spaces need PRO at $9 a month. Free hardware is 2 vCPU and 16 GB, and "will go to sleep" when unused. CPU Upgrade is 8 vCPU and 32 GB for $0.03 an hour ($22 a month) ([overview](https://huggingface.co/docs/hub/spaces-overview), [pricing](https://huggingface.co/pricing)).
+- **Rejected:** ZeroGPU (Gradio and PyTorch only; per-visitor quotas of 2 to 5 minutes a day); in-browser wllama (a 2.7 GB download per visitor); Workers AI LoRA (only `mistral`, `gemma` or `llama` bases) ([ZeroGPU](https://huggingface.co/docs/hub/spaces-zerogpu), [Workers AI](https://developers.cloudflare.com/workers-ai/features/fine-tunes/loras/)).
+
+**Speed is unmeasured.** The only third-party figure is generation speed for Qwen2.5-3B Q4_K_M: 10.57 tokens per second on a 4-core A1 ([benchmark](https://tiffena.me/blog/ai-infrastructure/benchmark-cpu-only-llm-inference-oracle-ampere-a1-llama.cpp-ollama-docker/), Nov 2025). Prefill is unmeasured: a cold 2,500-token prompt is about 2.1 × 10¹³ FLOPs on 2 cores. Entry 11 measures a 2-thread proxy at home before the host decision.
+
+**Edge and site.** A Cloudflare Worker (`/api/sql`) handles [Turnstile](https://developers.cloudflare.com/turnstile/plans/) (free, unlimited challenges), rate limits and size caps. The [rate-limit binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) counts per location and calls IP keys "not recommended", so keys are Turnstile-verified session IDs.
+
+The 100,000 requests a day are per account, but static assets are free and unlimited ([limits](https://developers.cloudflare.com/workers/platform/limits/), [assets](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)), so only `/api/*` uses the quota. Demo databases must be 25 MiB or less and run in [sql.js](https://www.npmjs.com/package/sql.js) 1.17.0 (MIT); [sqlglot](https://pypi.org/project/sqlglot/) 30.41.0 (MIT) parses SQL for checks.
+
+## 3. Where it runs and what it costs
+
+| Part | Where | Free limit (source) | Is free enough? |
+|---|---|---|---|
+| Training, spike, baselines, local latency | Home RTX 4070, queue slots | $0 | Yes. Electricity is not counted. |
+| CI | GitHub runners | Free for public repositories; 4 CPU, 16 GB, 14 GB SSD, no GPU ([docs](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)) | Yes, with a CPU smoke model. |
+| Site and edge Worker | Cloudflare Workers | Assets unlimited; 100,000 `/api` requests a day; 10 ms CPU | Yes. Deployment waits for Owner decision 11. |
+| Model endpoint | Decided at entry 19 | Oracle A1 is $0; HF is $9 a month, or $31 with CPU Upgrade, for always-on | Unknown until entry 11's proxy is measured. |
+| Weights | Hugging Face Hub | Public storage "best-effort" ([limits](https://huggingface.co/docs/hub/storage-limits)) | Yes, at about 10 to 20 GB. |
+| Frontier comparison | Vendor APIs, decided at entry 17 | No free tier ([Claude](https://platform.claude.com/docs/en/about-claude/pricing) needs a $5 minimum purchase) | **No.** About $15 to $170 one-off at today's prices. |
+| Fresh-set checking | A person | Kane's time, or a paid annotator | See Owner decision 7. |
+
+**Frontier prices today,** per million tokens, input / output; the Batch API halves them. All are re-read at entry 17.
+- [Claude](https://platform.claude.com/docs/en/about-claude/pricing): Opus 5.6 $4 / $20, Haiku 5.5 $0.10 / $0.50.
+- [OpenAI](https://developers.openai.com/api/docs/pricing): gpt-6.3-astra $8 / $40.
+- [Gemini](https://aistudio.google.com/docs/pricing): Carbon $4 / $20.
+
+**Estimate** for one run over 650 to 800 items, at about 2,500 input and 150 output tokens each: Opus 5.6 about $8.45 to $10.40; gpt-6.3-astra about $16.90 to $20.80; Haiku 5.5 under $0.30. Zero-shot plus 3-shot doubles this, reasoning output multiplies it, and the latency subset adds under $10.
+
+## 4. Evaluation
+
+**Datasets.**
+- **Train:** BIRD23-train-filtered. A verified sample of BIRD train needed corrections in 61% of instances ([ReViSQL](https://arxiv.org/abs/2603.20004)). Optionally a SynSQL subset (Owner decision 3a).
+- **Mini-dev:** the 500-item SQLite set, pinned to the 28 Oct 2026 revision. Expert review found errors in 52.8% of the original mini-dev ([Jin et al.](https://arxiv.org/abs/2601.08778)), so older results are not comparable and errors remain possible.
+- **Fresh set:** 300 questions (150 at minimum) on 3 new SQLite databases built from open data published after February 2026. It is the headline evidence. It stays private until entries 17 and 18 finish; later re-runs are labelled "possibly contaminated".
+- **Guardrail set:** 50 off-topic questions and 30 injection prompts, each expecting `-- CANNOT_ANSWER`.
+
+**How the fresh set is made.**
+- Both model families draft questions, half each, and each writes reference SQL for every question without seeing the other's.
+- The drafters are the build agents (Claude family) and a local open model from a family not in the comparison, run in a home slot; for example Gemma 4 12B, whose Q4_0 weights take 6.7 GB ([Google](https://gemma.ai/models/gemma-4/)).
+- Each item records the question drafter, both SQL drafters and the adjudication.
+- Every reference returns a non-empty result that tells answers apart.
+- A person checks meaning as Owner decision 7 sets. Results are also reported by question drafter.
+
+**Contamination.**
+- Zero train/test overlap (exact and normalised SQL, near-duplicate questions); CI fails on any.
+- A memorisation probe: the model gets the question plus the first 30% of the reference SQL, and exact completions are counted. It runs on the base model (entry 9) and on the frontier models (entry 17), on mini-dev against the fresh set.
+
+**Scoring (entry 6).**
+- The official BIRD EX is `set(predicted) == set(reference)`, with a 30 s timeout, and every error scores 0 ([evaluation_ex.py](https://raw.githubusercontent.com/bird-bench/mini_dev/main/evaluation/evaluation_ex.py)). It is kept for agreement with the official scorer.
+- Added: a strict variant (multiset comparison, order-sensitive when the reference has `ORDER BY`); EX with empty-reference items excluded; Soft-F1; valid-SQL rate; refusal accuracy; and a "suspected reference error" adjudication queue.
+- The SQLite version is pinned, and `sqlite_version()` is recorded in CI and in sql.js, because the browser's 5 s limit can disagree with the scorer's 30 s.
+- Error categories by sqlglot rules: syntax, unknown table or column, join, aggregation or GROUP BY, filter value, unused evidence, extra or missing columns, ordering or limit, timeout.
+
+**Statistics and the verdict.** Δ is small-model EX minus frontier EX, with a paired bootstrap 95% interval [L, U] (10,000 resamples, fixed seed). The bootstrap is primary; McNemar's test is secondary.
+
+| Verdict | Rule |
+|---|---|
+| beats | L > 0 |
+| trails | U < 0 |
+| matches | −3 ≤ L and U ≤ +3, and not "beats" or "trails" |
+| inconclusive | anything else: the interval spans 0 and reaches beyond ±3 points |
+
+95% half-widths in EX points. The single-model column is at p = 0.6. The paired columns are at zero difference, where d is the share of items on which the two models disagree. My calculations, matching the review's.
+
+| n | single model | paired, d=10% | d=20% | d=30% |
+|---|---|---|---|---|
+| 150 | ±7.8 | ±5.1 | ±7.2 | ±8.8 |
+| 300 | ±5.5 | ±3.6 | ±5.1 | ±6.2 |
+| 500 | ±4.3 | ±2.8 | ±3.9 | ±4.8 |
+| 650 | ±3.8 | ±2.4 | ±3.4 | ±4.2 |
+
+"Matches" is out of reach on the fresh set unless the models disagree on few items. The site therefore always prints the interval beside the word, and the generator emits "inconclusive" whenever the rules give nothing else. At 80% power, 150 items detect gaps of about 7 to 12.5 points.
+
+**Fair comparison.**
+- Every model sees the same schema, evidence and question. The tuned model runs zero-shot; frontier models run zero-shot and 3-shot (fixed train examples), and both are reported.
+- Reasoning settings, temperature and model IDs are fixed and stored.
+- Latency is split into cold (process and model load), schema-cache miss and warm, at concurrency 1. Repeats of one item are labelled exact cache hits.
+- Frontier latency comes from one client in one region, network included. Small-model latency comes from the RTX 4070 and the 2-thread proxy (entry 11), then from the real host (entry 20), each labelled.
+- Cost is the tokens used × the list price on the run date. The small model's paid-equivalent cost is the measured host's published price ÷ requests per hour, assuming 100% utilisation; owned hardware is labelled with no price.
+
+**Never claimed:** state of the art; SQL skill beyond SQLite and these schemas; frontier models being "worse" in general; "faster" on hardware not measured. Training electricity and engineering time are excluded from the cost, and the page says so.
+
+**CI thresholds** (no GPU in CI):
+- The scorer agrees 100% with BIRD's script on fixtures, and the published numbers equal those recomputed from stored predictions.
+- Every word on the site and in the README equals the generator's verdict, and train/test overlap is zero.
+- The quantisation drop's paired interval stays within 2 points.
+- The deployed model has a valid-SQL rate of at least 97% and refusal accuracy of at least 90%.
+- A tiny GGUF runs 10 items end to end on the CPU runner.
+
+CI cannot prove that the stored predictions came from the published GGUF; the QA in entry 25 re-runs 20 items live.
+
+## 5. Safety, abuse and privacy
+
+- Visitors ask only about fixed demo databases; input is capped at 300 characters and output at 256 tokens. Turnstile and per-session limits apply, and the endpoint key stays a Worker secret.
+- SQL runs only in the visitor's browser, read-only, in a Web Worker stopped after 5 s, with a row limit. Only a single `SELECT` or `WITH` is accepted.
+- Output is shown as code text, never as HTML. The model has no tools and no secrets; the guardrail set measures refusals.
+- No IP addresses or question text are logged by default (Owner decision 10). Frontier keys sit behind spend caps. BIRD's CC BY-SA attribution appears on the site and the data card.
+
+## 6. Design
+
+**The look.** A data lab notebook: warm off-white paper with dark ink, plus a dark theme. A serif for headings, a sans-serif for text, monospace for SQL and tables. Two accents, distinct for colour-blind viewers: one for the small model, one for frontier models. Real tables, no illustrations.
+
+**The screens.** Landing; playground (database picker, schema browser, two columns); scorecard (intervals, verdict words, latency strip plots, quantisation chart); error gallery; method page (data card, model card, what is never claimed).
+
+**Real data from the start.** Entry 3's mock-ups use real BIRD rows and reference SQL. Screens switch to stored predictions as soon as they exist. Phone (390 px) and desktop screenshots go to the owner at entry 3 and again at entries 14 to 16. All site entries before entry 25 are built and screenshotted in CI, not deployed.
+
+## 7. Pull-request plan
+
+### 7.1 Entries
+
+Each entry is one pull request, reviewed independently and merged after QA.
+
+**Phase A: foundations and the go/no-go**
+1. **Scaffold and CI.** A Python (uv) workspace; a TypeScript site and Worker; CI jobs `lint`, `types`, `test`; a no-comments check; the `docs/` index; `docs/qa/`.
+   - Verifiable: all three jobs pass on main. Depends on: none.
+2. **Windows training spike** (7.2). It chooses the base model, the variant, the thinking mode and `max_seq_length`. **Owner** approves the table and grants the slot.
+   - Verifiable: a `docs/qa/` report with dedicated VRAM, tokens per second, stop latency, the resume curve, the kernel-path comparison and the decision. Depends on: 1, Owner decision 12.
+3. **Design brief and mock-ups** with real BIRD rows; screenshots to the owner. **Owner** approves.
+   - Verifiable: screenshots in `docs/design/` and the approval recorded. Depends on: 1.
+4. **Dataset builder and data card.** BIRD23-train-filtered; mini-dev pinned to 28 Oct 2026; SynSQL subset if chosen; SHA-256 manifest; prompt-length statistics; demo-database sizes against 25 MiB.
+   - Verifiable: a rebuild reproduces the hashes, and the overlap test passes. Depends on: 2, Owner decision 3a.
+5. **Fresh held-out set** (private), drafted, checked and adjudicated as in section 4. **Owner** (checking, home slot).
+   - Verifiable: every reference runs and returns a non-empty result, and the adjudication log is in `docs/qa/`. Depends on: 4, Owner decision 7.
+
+**Phase B: evaluation before what it judges**
+
+6. **Scorer, statistics and verdict generator,** including "inconclusive".
+   - Verifiable: 100% agreement with BIRD's script on fixtures, and verdict fixtures for all four words. Depends on: 4.
+7. **Guardrail set and refusal scorer.**
+   - Verifiable: the fixtures pass. Depends on: 6.
+8. **Frontier runner and cost calculator, with no key.** Tested on recorded API responses; zero-shot and 3-shot templates; a reasoning-settings field.
+   - Verifiable: recorded fixtures produce the expected predictions and costs. Depends on: 6.
+9. **Base-model baseline and contamination probe** on both test sets. **Owner** (slot).
+   - Verifiable: stored predictions and a probe report in `docs/results/`. Depends on: 2, 5, 6.
+10. **CI smoke model.** `ggml-org/Qwen3.5-0.8B-GGUF`, which the llama.cpp README lists, or a Granite equivalent if entry 2 fails.
+    - Verifiable: the CI job passes in under 10 minutes, which is unmeasured until then. Depends on: 2, 6.
+11. **Results schema and local latency harness.** RTX 4070, plus llama.cpp held to 2 CPU threads as a labelled host proxy; cold, miss and warm. **Owner** (slot).
+    - Verifiable: tables are rebuilt from stored JSON in CI. Depends on: 2, 6.
+
+**Phase C: training**
+
+12. **Full fine-tuning run.** Config, seeds, checkpoints, adapter, stored predictions, draft model card. **Owner** (slots).
+    - Verifiable: CI scores the stored predictions. Depends on: 2, 4, 6, 9, Owner decision 9.
+13. **Quantisation sweep:** predictions, size and RAM for each quantisation.
+    - Verifiable: CI checks the paired interval of the drop. Depends on: 11, 12.
+
+**Phase D: the site, built in CI only (no host, no budget)**
+
+14. **Site shell and scorecard,** static, with frontier columns "pending".
+    - Verifiable: CI fails when wording and verdicts disagree, and screenshots go to the owner. Depends on: 3, 9, 11.
+15. **Playground** with precomputed answers from the small and base models; SQL runs in sql.js.
+    - Verifiable: an end-to-end test and screenshots. Depends on: 13, 14.
+16. **Error gallery and method page.**
+    - Verifiable: each card links to a prediction ID, and the accessibility check passes. Depends on: 13, 14.
+
+**Phase E: frontier comparison, gated on the budget**
+
+17. **Paid frontier run.** Prices and data terms re-read; zero-shot and 3-shot; reasoning fixed; memorisation probe. **Owner.** First entry that needs the budget.
+    - Verifiable: predictions for every item, and cost within 5% of the console. Depends on: 5, 7, 8, Owner decision 4.
+18. **Frontier latency,** filling the frontier columns and regenerating the wording. **Owner** (small spend).
+    - Verifiable: tables are rebuilt in CI. Depends on: 11, 17.
+
+**Phase F: serving, gated on the host**
+
+19. **Inference endpoint** on the chosen host: pinned build tag, cache-friendly prompt layout, health check. **Owner.** First entry that needs the host.
+    - Verifiable: entry 11's harness runs against the public URL. Depends on: 13, Owner decision 5.
+20. **Host latency,** replacing the proxy figures, with a paid-equivalent price.
+    - Verifiable: labelled tables in CI. Depends on: 11, 19.
+21. **Edge Worker:** Turnstile, session-keyed limits, size caps, CORS, no text logs.
+    - Verifiable: a test for each limit and an abuse log in `docs/qa/`. Depends on: 7, 19.
+22. **Live small-model path:** timeout, health check, status banner, fall back to the precomputed answer.
+    - Verifiable: an end-to-end test with the endpoint down shows the fallback. Depends on: 15, 20, 21, Owner decision 10.
+23. **Live frontier column** under a monthly cap (optional). **Owner.**
+    - Verifiable: the cap is enforced and the quota card shows. Depends on: 17, 22, Owner decision 6.
+
+**Phase G: release**
+
+24. **Legal read, then publish the adapter, the GGUF and both cards.** **Owner** (published under the owner's name).
+    - Verifiable: the card numbers equal `docs/results/`. Depends on: 13, 16, Owner decisions 3b and 8.
+25. **Publish the fresh set, independent QA, deploy and launch.** **Owner.**
+    - Verifiable: the QA rebuild matches, 20 live items pass, and zero blockers are open. Depends on: 17, 18 and all earlier entries, Owner decision 11.
+
+### 7.2 Entry 2 in detail: the Windows spike
+
+**Where it runs.** On the home computer, natively on Windows, only in a slot granted by the machine's queue. Everything sits in one folder: the environment, the Python, the caches and the outputs. It installs nothing outside that folder. Specifically:
+- uv comes as a zip unpacked into the folder, not through an installer.
+- These variables point inside the folder: `UV_PYTHON_INSTALL_DIR`, `UV_CACHE_DIR`, `HF_HOME`, `TRITON_HOME`, `TEMP` and `TMP`.
+- `UV_PYTHON_INSTALL_BIN=0` and `UV_PYTHON_INSTALL_REGISTRY=0` stop uv from placing executables elsewhere or writing to the registry ([uv variables](https://docs.astral.sh/uv/reference/environment/)).
+- If the MSVC runtime is missing, the three DLLs are copied into the folder's Python, as the triton-windows README allows, rather than installed.
+- The driver must be 546.01 or later for the setting below. A driver update is not part of this entry.
+
+**The one system setting it changes.** In NVIDIA Control Panel → Manage 3D settings → Program Settings, add the folder's `python.exe` and set "CUDA - Sysmem Fallback Policy" to "Prefer No Sysmem Fallback" ([NVIDIA](https://nvidia.custhelp.com/app/answers/detail/a_id/5490/~/system-memory-fallback-for-stable-diffusion)). It applies to that `python.exe` only, never to other programs. **Undo:** in the same place, set that program back to "Driver Default", or remove it, then click Apply.
+
+**Approval table** (versions resolved for Windows and Python 3.12 today; licences as declared on PyPI):
+
+| Package | Version | Licence | What it is for |
+|---|---|---|---|
+| uv (Windows x86-64 zip) | 0.14.0 | MIT or Apache-2.0 | Creates the Python and the environments inside the folder |
+| CPython (python-build-standalone 20261215) | 3.12.16 | PSF-2.0; build scripts MPL-2.0 | The interpreter, stored in the folder |
+| **Variant A: plain stack (57 packages)** | | | |
+| torch (CUDA 13.2 wheel, PyTorch index) | 2.15.0+cu132 | BSD/Apache/MIT components per PyPI; bundles NVIDIA CUDA libraries under NVIDIA's terms | Training on the GPU |
+| triton-windows | 3.9.0.post30 | MIT | GPU kernel compiler; the pair guaranteed for torch 2.15 |
+| transformers | 5.27.1 | Apache-2.0 | Model code, including the PyTorch Gated DeltaNet path |
+| peft · trl · accelerate | 0.22.0 · 1.20.0 · 1.16.0 | Apache-2.0 | LoRA, the SFT trainer, device handling |
+| datasets | 5.2.0 | Apache-2.0 | Loads the 200 sample prompts |
+| flash-linear-attention · fla-core | 0.6.2 · 0.6.2 | MIT | Triton Gated DeltaNet kernels, compared against the PyTorch path |
+| kernels | 0.19.3 | Apache-2.0 | Pulled in by Transformers; may fetch compiled kernels from the Hub into `HF_HOME`; the spike records whether it does |
+| 47 supporting libraries | numpy 2.5.5, safetensors 0.8.0, tokenizers 0.23.3, huggingface-hub 2.8.0, hf-xet 1.8.2, pyarrow 27.0.0, pandas 3.1.2, pydantic 2.14.4, regex 2026.12.23, psutil 7.2.2, sympy 1.14.0, networkx 3.7, jinja2 3.1.6, fsspec 2026.9.0, rich 15.0.0, typer 0.29.5, tqdm 4.70.2 and 30 smaller ones (full lock in the pull request) | MIT, BSD, Apache-2.0, ISC, PSF-2.0; tqdm MPL-2.0 and MIT | Their dependencies |
+| **Variant B: Unsloth stack, separate folder (90 packages)** | | | |
+| unsloth · unsloth-zoo | 2026.12.16 · 2026.12.13 | Apache-2.0 · LGPL-3.0-or-later | Fast LoRA with a chunked loss |
+| torch · triton-windows | 2.14.1+cu130 · 3.8.0.post29 | as above | The pair Unsloth allows (`torch<2.15`) |
+| transformers · datasets · huggingface-hub | 5.18.0 · 4.8.5 · 1.33.0 | Apache-2.0 | The versions Unsloth allows |
+| xformers · bitsandbytes · torchvision · diffusers | 0.0.36 · 0.51.0 · 0.29.2 · 0.43.0 | BSD · MIT · BSD · Apache-2.0 | Unsloth's required dependencies |
+| torchao · cut-cross-entropy · hf-transfer · mslk | 0.18.0 · 25.1.1 · 0.1.9 · 1.3.0+cu130 | **Not stated on PyPI** (mslk comes from the PyTorch index; its purpose is unknown) | Unsloth's dependencies. **Check before approving variant B.** |
+| 28 more supporting libraries | aiohttp 3.14.5, requests 2.34.2, pillow 13.0.0, protobuf 7.37.1, sentencepiece 0.2.3, certifi 2026.11.20 and others; fsspec 2026.2.0 and typer 0.28.0 replace A's versions (full lock in the pull request) | MIT, MIT-CMU, BSD, Apache-2.0, PSF-2.0; certifi MPL-2.0 | Their dependencies |
+
+Never installed: `causal-conv1d` (source only, needs a compiler), Docker, WSL, Conda. Conda is replaced by uv so that nothing is installed outside the folder; Unsloth's Windows page says `pip install unsloth` can be enough once PyTorch works.
+
+**Steps.**
+1. Write both lock files with hashes; install variant A into the folder.
+2. Load Qwen3.5-4B text-only in bf16, both the post-trained model with `enable_thinking=False` and `-Base`. Generate 20 zero-shot answers each and record think-block leaks and SQL validity. Choose the variant.
+3. Tokenise 200 BIRD train prompts with the real template. Record p50, p95 and the maximum, and set `max_seq_length`.
+4. Train with LoRA r=16 on all linear layers, batch 1, gradient checkpointing and a chunked loss: 30 steps at p50 length and 30 at p95. Log peak dedicated VRAM, tokens per second, and the Gated DeltaNet path that ran (fla Triton or PyTorch).
+5. Compare the loss and gradients on one fixed batch between the fla path and the PyTorch path.
+6. Drop the stop file at step 15 and time how long the GPU takes to free. Kill the process at step 20. Resume from the last checkpoint and check that the loss curve continues.
+7. Only if variant B is approved: repeat steps 4 to 6 in its own folder.
+8. Control: repeat steps 3 to 6 with Granite 4.1-3B in the passing variant.
+
+**Pass:**
+- No spill and no out-of-memory error at p95 length, with peak dedicated VRAM of 11.5 GB or less.
+- The stop lands within one micro-batch.
+- The resume continues the loss curve.
+- The two kernel paths agree.
+
+If it passes, the measured tokens per second replace the estimate in 2.3. **Fail:** switch to Granite 4.1-3B before entry 4 writes the prompt format; Qwen3.5-2B does not avoid the kernel risk.
+
+Raw outputs stay on the training computer. The report in `docs/qa/` names no machine or path.
+
+## 8. Owner decisions
+
+1. **Task** (now). Options: text-to-SQL, triage, JSON extraction.
+   - Recommended: **text-to-SQL.** Open data, an objective metric, no overlap.
+2. **Base model** (end of entry 2). Options: Qwen3.5-4B, or Granite 4.1-3B.
+   - Recommended: **whichever passes entry 2, Qwen first.** The spike's evidence decides, not opinion.
+3a. **Training data** (entry 4). Options: BIRD23-train-filtered plus a SynSQL subset; filtered BIRD only; SynSQL only.
+   - Recommended: **BIRD plus SynSQL.** It is in-distribution, and the choice is reversible by retraining.
+3b. **Licence of the weights** (entry 24, after a legal read). The read covers whether trained weights are "Adapted Material" ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode.en)), serving BIRD databases to browsers, the fresh set's source-data licences, and keeping Qwen's Apache 2.0 notice. Options: CC BY-SA 4.0 or Apache 2.0.
+   - Recommended: **CC BY-SA 4.0** unless the read says otherwise. It is the cautious choice.
+4. **Frontier models and budget** (entry 17). Options: Opus 5.6 + gpt-6.3-astra + Haiku 5.5; Claude only; add Gemini Carbon.
+   - Recommended: **the first, capped at about $60,** re-priced then. Two vendors' largest models make the claim credible, and a cheap model keeps it honest.
+5. **Endpoint host** (entry 19). Options: Oracle A1 ($0); HF PRO ($9 a month, sleeps); HF PRO + CPU Upgrade (about $31 a month).
+   - Recommended: **Oracle,** if entry 11's 2-thread proxy shows a warm answer within 10 s. It is the only free always-on option.
+6. **Live frontier answers** (entry 23). Options: precomputed only, or live under a monthly cap such as $10.
+   - Recommended: **precomputed first.** It costs nothing, and the playground stays complete.
+7. **Checking the fresh set's reference queries** (entry 5). Hours are my estimate: about 4 minutes to check one reference.
+
+   | Option | 150 items | 300 items |
+   |---|---|---|
+   | (a) Kane checks the meaning of every reference | about 10 h, $0 | about 20 h, $0 |
+   | (b) Paid annotator checks every reference (median advertised SQL rate $35/h, [Upwork Insights](https://www.upworkinsights.com/rates), index of 25 Dec 2026; fees not checked; needs a confidentiality agreement) | about $350 | about $700 |
+   | (c) Two independent drafters; Kane resolves every disagreement (assumed 30%, 5 minutes each) and checks 30 agreed items (zero errors bounds the agreed-item error rate at ≤9.5%, 95%) | about 6 h + one GPU slot, $0 | about 12 h, $0 |
+
+   - Recommended: **(c) with 300 items.** A person still sees every disputed reference, the drafter families are recorded, and it halves Kane's hours against (a). With 150 items, the claim is stated only as an interval.
+8. **Publishing on Hugging Face and launching** (entries 24 and 25).
+   - Recommended: **yes, after entry 25's QA.** It cannot be undone.
+9. **Training runs in the queue** (entry 12). Options: a queue job, or manual starts.
+   - Recommended: **queue job,** so there is one heavy job at a time.
+10. **Logging visitor questions** (entry 22). Options: counts only, or text kept 30 days.
+    - Recommended: **counts only.** No personal data.
+11. **Site deployment and address** (entry 25). Options: a path under the personal site, or its own subdomain on Cloudflare Workers.
+    - Recommended: **its own subdomain.** Separate traffic and limits.
+12. **Approval of entry 2's table and setting** (before entry 2). Options: variant A only; A and B.
+    - Recommended: **A now; B only after its four packages with unstated licences are checked.** It keeps the approval clean.
+
+## 9. Risks
+
+- **Wrong reference answers dominate the result.** At 150 items, a few wrong references move EX more than the gap being claimed. Owner decision 7 and the adjudication queue address it.
+- **The data cannot support "matches" or a small "beats".** The verdict reads "inconclusive", and the interval is always printed.
+- **Silent spill to system memory** can turn a 6-hour run into days with no error. The NVIDIA setting and the dedicated-VRAM check guard against it.
+- **The Windows stack fails for Qwen3.5.** Entry 2 runs the ladder; Granite 4.1-3B is the tested control.
+- **Unsloth's version caps** (`torch<2.15`, `transformers<=5.18.0`) lag the plain stack and may block variant B.
+- **Slow prefill on a free host.** A schema-cache miss may take tens of seconds. Entry 11 measures the proxy first, and precomputed answers stay the main path.
+- **Self-preference bias** in Claude-drafted items scored against Claude. The second drafter family, per-drafter results and adjudication address it.
+- **Contamination after publication.** The set is published only after entry 18, and later runs carry a label.
+- **Thinking defaults and price changes** (some Gemini prices double on 1 Jan 2027) inflate cost and latency. Reasoning settings are fixed and reported for every model; prices and data terms are re-read at entry 17.
+- **The home computer is often off.** Slots, 15-minute checkpoints, and resume after a kill.
+
+## 10. Not verified
+
+- Any native-Windows Qwen3.5 training run with these pins, successful or not. Whether fla's kernels run under triton-windows, and whether the `kernels` package fetches Windows builds, or how to force each path.
+- That torch 2.15.0+cu132 bundles the CUDA libraries. I inferred this from its having no NVIDIA package dependencies on PyPI.
+- Whether `TRITON_HOME` and `TORCHINDUCTOR_CACHE_DIR` keep every cache inside the folder on Windows. The triton-windows README names the default folders but no variable.
+- The licences and the purpose of torchao, cut-cross-entropy, hf-transfer and mslk.
+- The training time: 58.3 TFLOPS assumes the 4070 follows the 4090's ratio; utilisation and tokens per example are guesses.
+- Prefill speed on 2 OCPU A1, and the cache hit rate for the planned prompt layout.
+- BIRD prompt lengths with the real template; the demo databases' sizes against 25 MiB; whether the mini-dev databases are disjoint from the training databases; the error rate left after the 28 Oct 2026 mini-dev update.
+- The time to check one reference (4 minutes) and the disagreement rate (30%): both are my estimates, measured in entry 5. Upwork platform fees and annotator availability.
+- Whether the Workers rate-limit binding is on the Free plan.
+- Frontier model names, prices, cutoffs and data terms at the time of entry 17.
+- The legal status of weights trained on CC BY-SA data; that needs a lawyer, not this plan.
+- That the 10-minute CI smoke limit holds; FINER-SQL's BIRD split; the ggml-org GGUF size.

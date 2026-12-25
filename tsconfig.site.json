@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.site.tsbuildinfo",
+    "lib": ["ES2023", "DOM"]
+  },
+  "include": ["site/src"]
+}

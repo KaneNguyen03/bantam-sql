@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "bantam-sql",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-12-17",
+  "send_metrics": false,
+  "assets": {
+    "directory": "./site/dist",
+    "run_worker_first": ["/api/*"],
+  },
+}
