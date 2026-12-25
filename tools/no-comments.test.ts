@@ -132,3 +132,86 @@ describe("inline configuration cannot switch local/no-comments off", () => {
     },
   );
 });
+
+describe("the keep list matches whole forms only", () => {
+  it.each([
+    [
+      "documentation host without a page",
+      "// slow, rewrite later https://developer.mozilla.org/\nexport const total = 1;\n",
+    ],
+    [
+      "listed host inside an unlisted URL",
+      "// see https://example.com/?u=https://docs.python.org/3/\nexport const total = 1;\n",
+    ],
+    [
+      "listed host not at a token start",
+      "// see(https://docs.python.org/3/library/)\nexport const total = 1;\n",
+    ],
+    [
+      "another repository's issue",
+      "// TODO fix later https://github.com/someone/else/issues/1\nexport const total = 1;\n",
+    ],
+    [
+      "licence after code",
+      "export const total = 1;\n// Copyright 2026 Kane Nguyen\n",
+    ],
+    [
+      "Copyright as a word",
+      "// Copyright aside, this loop is slow\nexport const total = 1;\n",
+    ],
+    [
+      "eslint-enable with narration",
+      "// eslint-enable the loop below is slow\nexport const total = 1;\n",
+    ],
+    [
+      "eslint-enable with a description and no rule",
+      "// eslint-enable -- narration\nexport const total = 1;\n",
+    ],
+    [
+      "triple-slash narration",
+      "/// <reference this loop is slow\nexport const total = 1;\n",
+    ],
+    [
+      "triple-slash reference after code",
+      'export const total = 1;\n/// <reference types="vite/client" />\n',
+    ],
+    ["doc comment before export {}", "/** narration */\nexport {};\n"],
+    [
+      "doc comment before a re-export",
+      '/** narration */\nexport { total } from "./total.ts";\n',
+    ],
+  ])("rejects a %s", async (_name, code) => {
+    expect(await noCommentsLines("worker/planted.ts", code)).not.toEqual([]);
+  });
+
+  it("rejects a doc comment on an export in a test file", async () => {
+    const code = "/** narration */\nexport const total = 1;\n";
+
+    expect(await noCommentsLines("worker/planted.test.ts", code)).toEqual([1]);
+  });
+
+  it.each([
+    [
+      "multi-line licence block",
+      "/*\n * Copyright 2026 Kane Nguyen\n * SPDX-License-Identifier: MIT\n */\nexport const total = 1;\n",
+    ],
+    [
+      "triple-slash reference",
+      '/// <reference types="vite/client" />\nexport const total = 1;\n',
+    ],
+    [
+      "block suppression with its eslint-enable",
+      "/* eslint-disable @typescript-eslint/no-explicit-any -- the vendor callback is untyped */\nexport const parse = (input: any) => input;\n/* eslint-enable @typescript-eslint/no-explicit-any */\n",
+    ],
+    [
+      "ts-expect-error with a reason",
+      "// @ts-expect-error the vendor type omits this field\nexport const total: number = 'one';\n",
+    ],
+    [
+      "doc comment on a default export",
+      "/** The Worker. */\nexport default { total: 1 };\n",
+    ],
+  ])("accepts a %s", async (_name, code) => {
+    expect(await gateErrors("worker/planted.ts", code)).toEqual([]);
+  });
+});

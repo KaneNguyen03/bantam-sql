@@ -1,0 +1,27 @@
+{
+  "licencePatterns": [
+    "^SPDX-License-Identifier: \\S",
+    "^Copyright (?:\\(c\\) )?\\d{4} \\S"
+  ],
+  "linkPrefixes": [
+    "https://developers.cloudflare.com/",
+    "https://developer.mozilla.org/",
+    "https://nodejs.org/",
+    "https://vite.dev/",
+    "https://vitest.dev/",
+    "https://eslint.org/",
+    "https://typescript-eslint.io/",
+    "https://www.typescriptlang.org/",
+    "https://prettier.io/",
+    "https://docs.python.org/",
+    "https://peps.python.org/",
+    "https://docs.astral.sh/",
+    "https://mypy.readthedocs.io/",
+    "https://docs.pytest.org/",
+    "https://docs.github.com/",
+    "https://github.com/KaneNguyen03/bantam-sql/issues/",
+    "https://github.com/KaneNguyen03/bantam-sql/pull/",
+    "https://www.rfc-editor.org/rfc/",
+    "https://datatracker.ietf.org/doc/html/"
+  ]
+}

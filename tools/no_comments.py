@@ -12,19 +12,11 @@ MESSAGE = (
     "AGENTS.md lists the comments that may stay."
 )
 
-documentation_hosts: list[str] = json.loads(
-    (Path(__file__).parent / "documentation-hosts.json").read_text(encoding="utf-8")
+kept_comments = json.loads(
+    (Path(__file__).parent / "kept-comments.json").read_text(encoding="utf-8")
 )
-documentation_link = re.compile(
-    "https://(?:" + "|".join(map(re.escape, documentation_hosts)) + ")/"
-)
-issue_or_pull_request_link = re.compile(
-    r"https://github\.com/[\w.-]+/[\w.-]+/(?:issues|pull)/\d+"
-)
-rfc_link = re.compile(
-    r"https://(?:www\.rfc-editor\.org/rfc/rfc|datatracker\.ietf\.org/doc/html/rfc)\d+"
-)
-licence_header = re.compile(r"^#\s*(?:SPDX-License-Identifier:|Copyright\b)")
+licence_patterns = [re.compile(pattern) for pattern in kept_comments["licencePatterns"]]
+link_prefixes: list[str] = kept_comments["linkPrefixes"]
 justified_suppression = re.compile(
     r"^#\s*(?:noqa:\s*[A-Z]+\d+(?:[\s,]+[A-Z]+\d+)*"
     r"|ruff:\s*(?:ignore|disable)\[[A-Z\d, ]+\]"
@@ -33,21 +25,33 @@ justified_suppression = re.compile(
 )
 range_suppression_end = re.compile(r"^#\s*ruff:\s*enable\[[A-Z\d, ]+\]\s*$")
 
-kept_comment_patterns = (
-    licence_header,
-    justified_suppression,
-    range_suppression_end,
-    documentation_link,
-    issue_or_pull_request_link,
-    rfc_link,
-)
-
 Definition = ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef
 
 
-def is_kept_comment(text: str, start: tuple[int, int]) -> bool:
+def is_licence(text: str) -> bool:
+    body = re.sub(r"^[\s#*!]+", "", text)
+    return any(pattern.search(body) for pattern in licence_patterns)
+
+
+def has_kept_link(text: str) -> bool:
+    return any(
+        token.startswith(prefix) and len(token) > len(prefix)
+        for token in text.split()
+        for prefix in link_prefixes
+    )
+
+
+def is_kept_comment(text: str, start: tuple[int, int], leading: bool) -> bool:
     is_shebang = start == (1, 0) and text.startswith("#!")
-    return is_shebang or any(pattern.search(text) for pattern in kept_comment_patterns)
+    is_suppression = justified_suppression.search(text) or range_suppression_end.search(
+        text
+    )
+    return (
+        is_shebang
+        or (leading and is_licence(text))
+        or has_kept_link(text)
+        or is_suppression is not None
+    )
 
 
 def is_test_module(filename: str) -> bool:
@@ -65,18 +69,13 @@ def docstring_of(node: Definition) -> ast.stmt | None:
 
 
 def public_api_docstrings(tree: ast.Module) -> set[ast.stmt]:
-    public: list[Definition] = []
-    for node in tree.body:
-        if isinstance(node, Definition) and not node.name.startswith("_"):
-            public.append(node)
-            if isinstance(node, ast.ClassDef):
-                public.extend(
-                    member
-                    for member in node.body
-                    if isinstance(member, ast.FunctionDef | ast.AsyncFunctionDef)
-                    and not member.name.startswith("_")
-                )
-    return {doc for node in public if (doc := docstring_of(node)) is not None}
+    return {
+        doc
+        for node in tree.body
+        if isinstance(node, Definition)
+        and not node.name.startswith("_")
+        and (doc := docstring_of(node)) is not None
+    }
 
 
 def find_forbidden(source: str, filename: str) -> list[tuple[int, int]]:
@@ -90,12 +89,14 @@ def find_forbidden(source: str, filename: str) -> list[tuple[int, int]]:
         and isinstance(node.value.value, str)
         and node not in allowed
     ]
-    comments = [
-        token.start
-        for token in tokenize.generate_tokens(io.StringIO(source).readline)
-        if token.type == tokenize.COMMENT
-        and not is_kept_comment(token.string, token.start)
-    ]
+    comments = []
+    leading = True
+    for token in tokenize.generate_tokens(io.StringIO(source).readline):
+        if token.type == tokenize.COMMENT:
+            if not is_kept_comment(token.string, token.start, leading):
+                comments.append(token.start)
+        elif token.type not in (tokenize.NL, tokenize.NEWLINE):
+            leading = False
     return sorted(strings + comments)
 
 

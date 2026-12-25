@@ -30,6 +30,26 @@ rejected = {
         "def add(n: int) -> int:\n    n += 1\n    '''explain'''\n    return n\n"
     ),
     "shebang after line one": "total = 1\n#!/usr/bin/env python\n",
+    "public method docstring": (
+        "class Total:\n"
+        "    def add(self, n: int) -> int:\n"
+        '        """Add a count."""\n'
+        "        return n\n"
+    ),
+    "documentation host without a page": (
+        "# slow, rewrite later https://docs.python.org/\ntotal = 1\n"
+    ),
+    "listed host inside an unlisted URL": (
+        "# see https://example.com/?u=https://docs.python.org/3/\ntotal = 1\n"
+    ),
+    "listed host not at a token start": (
+        "# see(https://docs.python.org/3/library/)\ntotal = 1\n"
+    ),
+    "another repository's issue": (
+        "# TODO fix later https://github.com/someone/else/issues/1\ntotal = 1\n"
+    ),
+    "licence after code": "total = 1\n# Copyright 2026 Kane Nguyen\n",
+    "Copyright as a word": "# Copyright aside, this loop is slow\ntotal = 1\n",
 }
 
 accepted = {
@@ -54,12 +74,9 @@ accepted = {
     "public function docstring": (
         'def add(n: int) -> int:\n    """Add one."""\n    return n\n'
     ),
-    "public class and method docstrings": (
-        "class Total:\n"
-        '    """A running total."""\n'
-        "    def add(self, n: int) -> int:\n"
-        '        """Add a count."""\n'
-        "        return n\n"
+    "public class docstring": 'class Total:\n    """A running total."""\n',
+    "licence after a shebang": (
+        "#!/usr/bin/env python\n# SPDX-License-Identifier: MIT\ntotal = 1\n"
     ),
     "hash inside a string": "pattern = '# not a comment'\n",
     "string expression assigned": "text = 'one'\n",

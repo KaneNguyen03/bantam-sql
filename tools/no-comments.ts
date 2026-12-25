@@ -1,24 +1,38 @@
-import type { Rule } from "eslint";
-import documentationHosts from "./documentation-hosts.json" with { type: "json" };
+import type { AST, Rule, SourceCode } from "eslint";
+import keptComments from "./kept-comments.json" with { type: "json" };
 
-const documentationLink = new RegExp(
-  `https://(?:${documentationHosts.map((host) => host.replaceAll(".", "\\.")).join("|")})/`,
+type Comment = ReturnType<SourceCode["getAllComments"]>[number];
+
+const licencePatterns = keptComments.licencePatterns.map(
+  (pattern) => new RegExp(pattern),
 );
-const issueOrPullRequestLink =
-  /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:issues|pull)\/\d+/;
-const rfcLink =
-  /https:\/\/(?:www\.rfc-editor\.org\/rfc\/rfc|datatracker\.ietf\.org\/doc\/html\/rfc)\d+/;
+const ruleNames = String.raw`[@\w][\w@/-]*(?:\s*,\s*[@\w][\w@/-]*)*`;
+const disableWithReason = new RegExp(
+  String.raw`^\s*eslint-disable(?:-next-line|-line)?\s+(${ruleNames})\s+--\s+\S`,
+);
+const enableOfRules = new RegExp(
+  String.raw`^\s*eslint-enable\s+(${ruleNames})\s*$`,
+);
+const expectErrorWithReason = /^\s*@ts-expect-error\s+\S/;
+const tripleSlashReference =
+  /^\/\s*<reference\s+(?:path|types|lib|no-default-lib)="[^"]+"\s*\/>\s*$/;
+const testFile = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 
-const keptCommentPatterns: readonly RegExp[] = [
-  /^[\s*]*(?:SPDX-License-Identifier:|Copyright\b)/,
-  documentationLink,
-  issueOrPullRequestLink,
-  rfcLink,
-  /^\s*eslint-disable(?:-next-line|-line)?\s+(?!.*local\/no-comments)\S.*\s--\s+\S/,
-  /^\s*eslint-enable\b/,
-  /^\s*@ts-expect-error\s+\S/,
-  /^\/\s*<reference\s/,
-];
+const hasKeptLink = (text: string) =>
+  text
+    .split(/\s+/)
+    .some((token) =>
+      keptComments.linkPrefixes.some(
+        (prefix) => token.startsWith(prefix) && token.length > prefix.length,
+      ),
+    );
+
+const isJustifiedDirective = (text: string) => {
+  const rules = (disableWithReason.exec(text) ?? enableOfRules.exec(text))?.[1];
+  return (
+    rules !== undefined && !rules.split(/\s*,\s*/).includes("local/no-comments")
+  );
+};
 
 const rule: Rule.RuleModule = {
   meta: {
@@ -35,19 +49,44 @@ const rule: Rule.RuleModule = {
   },
   create(context) {
     const { sourceCode } = context;
+    const inTestFile = testFile.test(context.filename);
+
+    const documentsExport = (comment: Comment) => {
+      const next = sourceCode.getTokenAfter(comment, { includeComments: true });
+      if (next?.value !== "export") {
+        return false;
+      }
+      const node = sourceCode.getNodeByRangeIndex((next as AST.Token).range[0]);
+      return (
+        node?.type === "ExportDefaultDeclaration" ||
+        (node?.type === "ExportNamedDeclaration" && node.declaration !== null)
+      );
+    };
+
+    const isKept = (comment: Comment) => {
+      const leading = sourceCode.getTokenBefore(comment) === null;
+      const text = comment.value.replace(/^[\s*!]+/, "");
+
+      return (
+        (leading && licencePatterns.some((pattern) => pattern.test(text))) ||
+        hasKeptLink(comment.value) ||
+        isJustifiedDirective(comment.value) ||
+        (comment.type === "Line" &&
+          expectErrorWithReason.test(comment.value)) ||
+        (leading &&
+          comment.type === "Line" &&
+          tripleSlashReference.test(comment.value)) ||
+        (comment.type === "Block" &&
+          comment.value.startsWith("*") &&
+          !inTestFile &&
+          documentsExport(comment))
+      );
+    };
 
     return {
       Program() {
         for (const comment of sourceCode.getAllComments()) {
-          const documentsPublicApi =
-            comment.type === "Block" &&
-            comment.value.startsWith("*") &&
-            sourceCode.getTokenAfter(comment)?.value === "export";
-          const isKept =
-            documentsPublicApi ||
-            keptCommentPatterns.some((pattern) => pattern.test(comment.value));
-
-          if (!isKept) {
+          if (!isKept(comment)) {
             context.report({
               loc: sourceCode.getLoc(comment),
               messageId: "forbidden",
