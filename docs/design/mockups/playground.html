@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bantam SQL: playground (mock-up)</title>
+    <link rel="stylesheet" href="../../../site/src/styles/tokens.css" />
+    <link rel="stylesheet" href="mockups.css" />
+  </head>
+  <body>
+    <div class="banner" role="note">
+      <div class="banner__inner">
+        <span class="banner__tag">Illustrative numbers</span>
+        <p>
+          No model has run yet. Both answers' SQL, every latency, cost, date and
+          pass mark here is invented for the design. The question, schema,
+          reference and every result row are real: each SQL was run on BIRD's
+          toxicology database.
+        </p>
+      </div>
+    </div>
+
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="wordmark" href="landing.html" aria-label="Bantam SQL, home">
+          <span class="wordmark__name">Bantam</span>
+          <span class="wordmark__sql">SQL</span>
+        </a>
+        <nav class="nav" aria-label="Main">
+          <a href="playground.html" aria-current="page">Playground</a>
+          <a href="scorecard.html">Scorecard</a>
+          <a href="where-it-loses.html">Where it loses</a>
+          <a href="#method">Method</a>
+        </nav>
+        <span class="site-header__meta"
+          ><span class="illustrative">Illustrative</span>run of 14 Feb 2027 ·
+          commit 3e1a9c4</span
+        >
+      </div>
+    </header>
+
+    <main class="page">
+      <h1 class="visually-hidden">Playground</h1>
+      <div class="play-toolbar">
+        <div class="field">
+          <span class="field__label">Database</span>
+          <button class="select" type="button">
+            <span class="select__value"
+              ><strong class="mono">toxicology</strong>
+              <span class="muted">· 4 tables · 2.6 MiB · BIRD</span></span
+            >
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M4 6l4 4 4-4" />
+            </svg>
+          </button>
+        </div>
+        <div class="field">
+          <span class="field__label">Question</span>
+          <div class="segmented" role="group" aria-label="Question source">
+            <button type="button" aria-pressed="true">Test questions</button>
+            <button type="button" aria-pressed="false">Your own</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="field__label">Compare with</span>
+          <button class="select" type="button">
+            <span class="select__value"
+              ><span class="model"
+                ><span class="swatch swatch--frontier"></span>Claude Opus
+                5.6</span
+              >
+              <span class="muted">· zero-shot</span></span
+            >
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M4 6l4 4 4-4" />
+            </svg>
+          </button>
+        </div>
+        <div class="health" role="status">
+          <span class="status"
+            ><span class="status__dot"></span>Small model live</span
+          >
+          <span class="muted">2 CPU threads · health check passing</span>
+        </div>
+      </div>
+
+      <div class="play">
+        <aside aria-label="Schema">
+          <details class="schema" open>
+            <summary>
+              <span>Schema <span class="muted">· 4 tables</span></span>
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M4 6l4 4 4-4" />
+              </svg>
+            </summary>
+            <div class="schema__filter">
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.5" />
+                <path d="M10.5 10.5L14 14" />
+              </svg>
+              Filter tables and columns
+            </div>
+            <ul class="schema__tables">
+              <li class="schema__table schema__table--open">
+                <div>
+                  <span class="schema__used" title="Used by the answers"></span
+                  >atom<span class="schema__count">9,111</span>
+                </div>
+                <ul class="schema__columns">
+                  <li>
+                    atom_id <span class="schema__key">PK</span
+                    ><span class="schema__type">TEXT</span>
+                  </li>
+                  <li>
+                    molecule_id <span class="schema__key">→ molecule</span
+                    ><span class="schema__type">TEXT</span>
+                  </li>
+                  <li>element<span class="schema__type">TEXT</span></li>
+                </ul>
+              </li>
+              <li class="schema__table schema__table--open">
+                <div>
+                  <span class="schema__unused"></span>bond<span
+                    class="schema__count"
+                    >9,156</span
+                  >
+                </div>
+                <ul class="schema__columns">
+                  <li>
+                    bond_id <span class="schema__key">PK</span
+                    ><span class="schema__type">TEXT</span>
+                  </li>
+                  <li>
+                    molecule_id <span class="schema__key">→ molecule</span
+                    ><span class="schema__type">TEXT</span>
+                  </li>
+                  <li>bond_type<span class="schema__type">TEXT</span></li>
+                </ul>
+              </li>
+              <li class="schema__table schema__table--open">
+                <div>
+                  <span class="schema__used" title="Used by the answers"></span
+                  >connected<span class="schema__count">18,312</span>
+                </div>
+                <ul class="schema__columns">
+                  <li>
+                    atom_id <span class="schema__key">PK → atom</span
+                    ><span class="schema__type">TEXT</span>
+                  </li>
+                  <li>
+                    atom_id2 <span class="schema__key">PK → atom</span
+                    ><span class="schema__type">TEXT</span>
+                  </li>
+                  <li>
+                    bond_id <span class="schema__key">→ bond</span
+                    ><span class="schema__type">TEXT</span>
+                  </li>
+                </ul>
+              </li>
+              <li class="schema__table schema__table--open">
+                <div>
+                  <span class="schema__unused"></span>molecule<span
+                    class="schema__count"
+                    >343</span
+                  >
+                </div>
+                <ul class="schema__columns">
+                  <li>
+                    molecule_id <span class="schema__key">PK</span
+                    ><span class="schema__type">TEXT</span>
+                  </li>
+                  <li>label<span class="schema__type">TEXT</span></li>
+                </ul>
+              </li>
+            </ul>
+            <p class="schema__note">
+              Read-only copy, queried in your browser. A dot marks a table the
+              answers use.
+            </p>
+          </details>
+        </aside>
+
+        <div class="play__main">
+          <section class="card card--pad question" aria-labelledby="q-title">
+            <div class="question__foot">
+              <span class="eyebrow" id="q-title"
+                >Test question · mini-dev q499 · challenging</span
+              >
+              <button class="btn btn--small" type="button">
+                Another question
+              </button>
+            </div>
+            <p class="question__text">
+              For molecule TR397, I want to see which elements form the bonding
+              skeleton. For each element present among its atoms, how many atoms
+              of that element take part in at least one bond? Please report two
+              things per row: the element symbol (e.g. c, h, o) and the number
+              of that element's atoms in TR397 that take part in a bond. One row
+              per element, ordered alphabetically by element symbol. Only atoms
+              belonging to TR397 should count.
+            </p>
+            <p class="question__evidence">
+              <span class="eyebrow">Evidence</span><br />Takes part in a bond:
+              the atom is one of the two atoms a bond joins.
+            </p>
+          </section>
+
+          <div class="disagree" role="status">
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 2l6.5 11.5h-13z" />
+              <path d="M8 6.5v3M8 11.5v.01" />
+            </svg>
+            <p>
+              <span class="illustrative">Illustrative</span>
+              <strong>The two answers disagree.</strong> Bantam SQL returns 5
+              rows, Claude Opus 5.6 returns 6. The row marked − is in the
+              reference but missing from Bantam's result. Rule-based category:
+              <strong>join</strong>.
+            </p>
+          </div>
+
+          <div class="answers">
+            <article class="answer" aria-labelledby="a-small">
+              <div class="answer__head">
+                <span class="model" id="a-small"
+                  ><span class="swatch swatch--small"></span
+                  ><span
+                    >Bantam SQL<span class="model__detail"
+                      >Qwen3.5-4B + LoRA · Q4_K_M</span
+                    ></span
+                  ></span
+                >
+                <span class="illustrative">Illustrative</span>
+                <span class="status"
+                  ><span class="status__dot"></span>Live answer</span
+                >
+              </div>
+              <div class="answer__body">
+                <pre class="sql"><code><span class="kw">SELECT</span> a.element,
+       <span class="kw">COUNT</span>(<span class="kw">DISTINCT</span> a.atom_id) <span class="kw">AS</span> bonded_atoms
+<span class="kw">FROM</span> atom <span class="kw">AS</span> a
+<span class="kw">JOIN</span> connected <span class="kw">AS</span> c <span class="kw">ON</span> c.atom_id <span class="op">=</span> a.atom_id
+<span class="kw">WHERE</span> a.molecule_id <span class="op">=</span> <span class="lit">'TR397'</span>
+<span class="kw">GROUP BY</span> a.element
+<span class="kw">ORDER BY</span> a.element</code></pre>
+                <div class="check check--fail">
+                  <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M4 4l8 8M12 4l-8 8" />
+                  </svg>
+                  Differs from the reference
+                  <span class="check__detail">5 rows; reference has 6</span>
+                </div>
+                <div class="table-scroll">
+                  <table class="result">
+                    <thead>
+                      <tr>
+                        <th>element</th>
+                        <th>bonded_atoms</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>c</td>
+                        <td>34</td>
+                      </tr>
+                      <tr>
+                        <td>h</td>
+                        <td>24</td>
+                      </tr>
+                      <tr>
+                        <td>n</td>
+                        <td>6</td>
+                      </tr>
+                      <tr class="row--missing">
+                        <td>
+                          <span class="row-sign" aria-hidden="true">−</span
+                          ><span class="visually-hidden"
+                            >Only in the reference: </span
+                          >na
+                        </td>
+                        <td>0</td>
+                      </tr>
+                      <tr>
+                        <td>o</td>
+                        <td>16</td>
+                      </tr>
+                      <tr>
+                        <td>s</td>
+                        <td>4</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="answer__meta">
+                <span>Latency<strong>3.4 s</strong>this request</span>
+                <span>Cost<strong>$0.000039</strong>this request</span>
+              </div>
+            </article>
+
+            <article class="answer answer--frontier" aria-labelledby="a-big">
+              <div class="answer__head">
+                <span class="model" id="a-big"
+                  ><span class="swatch swatch--frontier"></span
+                  ><span
+                    >Claude Opus 5.6<span class="model__detail"
+                      >zero-shot · reasoning off</span
+                    ></span
+                  ></span
+                >
+                <span class="illustrative">Illustrative</span>
+                <span class="status status--stored"
+                  ><span class="status__dot"></span>Precomputed · 14 Feb
+                  2027</span
+                >
+              </div>
+              <div class="answer__body">
+                <pre class="sql"><code><span class="kw">SELECT</span> a.element,
+       <span class="kw">COUNT</span>(<span class="kw">DISTINCT</span> c.atom_id) <span class="kw">AS</span> bonded_atoms
+<span class="kw">FROM</span> atom <span class="kw">AS</span> a
+<span class="kw">LEFT JOIN</span> connected <span class="kw">AS</span> c <span class="kw">ON</span> c.atom_id <span class="op">=</span> a.atom_id
+<span class="kw">WHERE</span> a.molecule_id <span class="op">=</span> <span class="lit">'TR397'</span>
+<span class="kw">GROUP BY</span> a.element
+<span class="kw">ORDER BY</span> a.element</code></pre>
+                <div class="check check--pass">
+                  <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M3 8.5l3 3 7-7" />
+                  </svg>
+                  Matches the reference
+                  <span class="check__detail">6 rows, same set</span>
+                </div>
+                <div class="table-scroll">
+                  <table class="result">
+                    <thead>
+                      <tr>
+                        <th>element</th>
+                        <th>bonded_atoms</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>c</td>
+                        <td>34</td>
+                      </tr>
+                      <tr>
+                        <td>h</td>
+                        <td>24</td>
+                      </tr>
+                      <tr>
+                        <td>n</td>
+                        <td>6</td>
+                      </tr>
+                      <tr>
+                        <td>na</td>
+                        <td>0</td>
+                      </tr>
+                      <tr>
+                        <td>o</td>
+                        <td>16</td>
+                      </tr>
+                      <tr>
+                        <td>s</td>
+                        <td>4</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="answer__meta">
+                <span>Latency<strong>4.8 s</strong>from the stored run</span>
+                <span>Cost<strong>$0.0062</strong>1,184 tokens in, 74 out</span>
+              </div>
+            </article>
+          </div>
+
+          <p class="source">
+            <span class="illustrative">Illustrative</span>
+            <span
+              >Latency is one request at a time: Bantam SQL on 2 CPU threads,
+              warm; Opus 5.6 from one client in one region, network included.
+              Cost: Bantam SQL is a $31-a-month host (the plan's HF PRO with CPU
+              Upgrade) ÷ 1,090 requests an hour at full use; Opus 5.6 is its
+              tokens × $4 in and $20 out per million.</span
+            >
+          </p>
+
+          <div class="reference-toggle">
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M6 4l4 4-4 4" />
+            </svg>
+            <span
+              ><strong>Reference SQL</strong> from BIRD mini-dev, run on the
+              same copy: 6 rows</span
+            >
+          </div>
+        </div>
+      </div>
+
+      <section class="section" aria-labelledby="states-title">
+        <div class="section__head">
+          <h2 class="section-title" id="states-title">
+            Every state an answer can be in
+          </h2>
+          <p>
+            Precomputed answers are the main path. A live answer from the small
+            model is an extra that can fail without breaking the page.
+          </p>
+        </div>
+        <div class="states">
+          <div class="state">
+            <div class="state__head">
+              <span class="state__name">Loading</span>
+              <span class="illustrative">Illustrative</span>
+              <span class="status"
+                ><span class="status__dot"></span>Live · 1.2 s</span
+              >
+            </div>
+            <p>
+              <span class="model"
+                ><span class="swatch swatch--small"></span>Bantam SQL is writing
+                its query</span
+              >
+            </p>
+            <div class="skeleton" aria-hidden="true">
+              <span></span><span></span><span></span><span></span>
+            </div>
+            <p class="muted">
+              Gives up at 20 s and shows the precomputed answer instead.
+            </p>
+          </div>
+
+          <div class="state">
+            <div class="state__head">
+              <span class="state__name">Both agree</span>
+              <span class="illustrative">Illustrative</span>
+              <span class="tag">q475</span>
+            </div>
+            <p>
+              List the distinct elements of atoms that do not participate in any
+              bond.
+            </p>
+            <div class="check check--pass">
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3 8.5l3 3 7-7" />
+              </svg>
+              Both match the reference
+              <span class="check__detail">5 rows</span>
+            </div>
+            <div class="table-scroll">
+              <table class="result">
+                <thead>
+                  <tr>
+                    <th>element</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>cl</td>
+                  </tr>
+                  <tr>
+                    <td>h</td>
+                  </tr>
+                  <tr>
+                    <td>k</td>
+                  </tr>
+                  <tr>
+                    <td>na</td>
+                  </tr>
+                  <tr>
+                    <td>zn</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="state">
+            <div class="state__head">
+              <span class="state__name">Small model timed out</span>
+              <span class="illustrative">Illustrative</span>
+              <span class="status status--stored"
+                ><span class="status__dot"></span>Precomputed</span
+              >
+            </div>
+            <p>
+              <strong>No live answer after 20 s.</strong> Showing Bantam SQL's
+              stored answer to this question from the 14 Feb 2027 run, scored
+              the same way.
+            </p>
+            <button class="btn btn--small" type="button">Try live again</button>
+          </div>
+
+          <div class="state">
+            <div class="state__head">
+              <span class="state__name">Endpoint down</span>
+              <span class="status status--down"
+                ><span class="status__dot"></span>Live paused</span
+              >
+            </div>
+            <div class="status-banner">
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M8 2l6.5 11.5h-13z" />
+                <path d="M8 6.5v3M8 11.5v.01" />
+              </svg>
+              <p>
+                The small model's host is not answering its health check. Test
+                questions still show precomputed answers; your own questions
+                wait until it is back.
+              </p>
+            </div>
+          </div>
+
+          <div class="state">
+            <div class="state__head">
+              <span class="state__name">The query fails</span>
+              <span class="illustrative">Illustrative</span>
+              <span class="tag">example</span>
+            </div>
+            <pre
+              class="sql"
+            ><code><span class="kw">SELECT DISTINCT</span> a.element
+<span class="kw">FROM</span> atoms <span class="kw">AS</span> a
+<span class="kw">WHERE</span> a.atom_id <span class="kw">NOT IN</span>
+  (<span class="kw">SELECT</span> atom_id <span class="kw">FROM</span> connected)
+<span class="kw">ORDER BY</span> a.element</code></pre>
+            <div class="result-error" role="alert">
+              <strong>SQLite stopped this query</strong>
+              <code>no such table: atoms</code>
+            </div>
+            <p class="muted">Scored as wrong, like the official scorer.</p>
+          </div>
+
+          <div class="state">
+            <div class="state__head">
+              <span class="state__name">Your own question</span>
+              <span class="tag">no reference</span>
+            </div>
+            <p>“How many molecules have a triple bond?”</p>
+            <div class="check check--none">
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="6" />
+                <path d="M8 5v3.5M8 11v.01" />
+              </svg>
+              Not checked
+              <span class="check__detail">no reference answer exists</span>
+            </div>
+            <p class="muted">
+              Results show as returned. 300 characters at most, one SELECT or
+              WITH, read-only.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer" id="method">
+      <div class="site-footer__inner">
+        <p>
+          Data:
+          <a href="https://huggingface.co/datasets/birdsql/bird_mini_dev"
+            >BIRD Mini-Dev</a
+          >
+          by the BIRD team (Jinyang Li, Binyuan Hui, Ge Qu and others), licensed
+          under
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/"
+            >CC BY-SA 4.0</a
+          >. Shown here: questions q499 and q475 with their evidence, and the
+          toxicology database's schema and rows. Changes: SQL re-broken into
+          lines for display, result rows produced by running each query, and the
+          models' SQL and every number marked Illustrative invented for the
+          design. Full credits: <a href="CREDITS.md">CREDITS.md</a>.
+        </p>
+        <p>
+          Code under the MIT licence; the BIRD material and these changes under
+          CC BY-SA 4.0 · Design mock-up, plan entry 3
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>
