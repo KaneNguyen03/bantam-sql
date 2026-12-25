@@ -1,4 +1,5 @@
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -58,6 +59,61 @@ rejected = {
     ),
 }
 
+rejected_even_with_a_link = {
+    "type ignore with a link": (
+        "total: int = 'one'  # type: ignore[assignment] https://mypy.readthedocs.io/en/stable/\n"
+    ),
+    "blanket type ignore": (
+        "total: int = 'one'  # type: ignore  # https://mypy.readthedocs.io/en/stable/\n"
+    ),
+    "type ignore in upper case": (
+        "total: int = 'one'  # TYPE: IGNORE[assignment]  # the vendor stub is wrong\n"
+    ),
+    "noqa with a link": "import os  # noqa: F401 https://docs.astral.sh/ruff/linter/\n",
+    "noqa in upper case": "import os  # NOQA: F401  # re-exported for the test\n",
+    "file-level ruff noqa": (
+        "# ruff: noqa: F401  # https://docs.astral.sh/ruff/linter/\nimport os\n"
+    ),
+    "ruff noqa in mixed case": "# Ruff: NoQA  # https://docs.astral.sh/ruff/linter/\n",
+    "fmt off": "# fmt: off  # https://docs.astral.sh/ruff/formatter/\ntotal = 1\n",
+    "fmt skip": "total = 1  # fmt: skip  # https://docs.astral.sh/ruff/formatter/\n",
+    "mypy inline config": (
+        "# mypy: ignore-errors  # https://mypy.readthedocs.io/en/stable/inline_config.html\n"
+        "total = 1\n"
+    ),
+    "mypy in upper case": "# MYPY: ignore-errors\ntotal = 1\n",
+    "coverage pragma": "total = 1  # pragma: no cover  # https://docs.python.org/3/\n",
+    "pragma inside narration": (
+        "# this needs a noqa, see https://docs.astral.sh/ruff/linter/\ntotal = 1\n"
+    ),
+    "copyright with narration": "# Copyright 2026 the retry below waits\ntotal = 1\n",
+    "copyright of another holder": "# Copyright 2026 Someone Else\ntotal = 1\n",
+    "SPDX narration": "# SPDX-License-Identifier: retries-three-times\ntotal = 1\n",
+    "copyright with an allowed link": (
+        "# Copyright 2026 Kane Nguyen https://docs.python.org/3/\ntotal = 1\n"
+    ),
+    "RFC Editor page that is not an RFC": (
+        "# see https://www.rfc-editor.org/about/\ntotal = 1\n"
+    ),
+    "issue link whose fragment is prose": (
+        "# https://github.com/KaneNguyen03/bantam-sql/issues/1#slow-loop\ntotal = 1\n"
+    ),
+}
+
+accepted_forms = {
+    "range suppression": (
+        "# ruff: disable[F401]  # re-exported\nimport os\n# ruff: enable[F401]\n"
+    ),
+    "noqa with two codes": "import os, sys  # noqa: E401, F401  # re-exported\n",
+    "RFC section link": (
+        "# Reserved: https://datatracker.ietf.org/doc/html/rfc2606#section-3\n"
+        "domain = 'example.com'\n"
+    ),
+    "copyright with a range of years": (
+        "# Copyright (c) 2025-2026 Kane Nguyen\ntotal = 1\n"
+    ),
+}
+
 accepted = {
     "licence header": "# SPDX-License-Identifier: MIT\ntotal = 1\n",
     "copyright header": "# Copyright 2026 Kane Nguyen\ntotal = 1\n",
@@ -97,6 +153,45 @@ def test_rejects(source: str) -> None:
 @pytest.mark.parametrize("source", accepted.values(), ids=accepted.keys())
 def test_accepts(source: str) -> None:
     assert find_forbidden(source, "module.py") == []
+
+
+@pytest.mark.parametrize(
+    "source",
+    rejected_even_with_a_link.values(),
+    ids=rejected_even_with_a_link.keys(),
+)
+def test_rejects_pragmas_and_licences_whatever_link_they_carry(source: str) -> None:
+    assert find_forbidden(source, "module.py") != []
+
+
+@pytest.mark.parametrize("source", accepted_forms.values(), ids=accepted_forms.keys())
+def test_accepts_the_exact_forms(source: str) -> None:
+    assert find_forbidden(source, "module.py") == []
+
+
+def test_ruff_reads_every_tracked_python_file() -> None:
+    listing = subprocess.run(
+        ["git", "ls-files", "-z", "--", "*.py", "*.pyi"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    tracked = {name for name in listing.split("\0") if name}
+    shown = subprocess.run(
+        [sys.executable, "-m", "ruff", "check", "--show-files"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    root = Path.cwd().resolve()
+    read = {
+        Path(line).resolve().relative_to(root).as_posix()
+        for line in shown.splitlines()
+        if line
+    }
+
+    assert "tools/no_comments.py" in tracked
+    assert sorted(tracked - read) == []
 
 
 def test_rejects_public_docstrings_in_test_modules() -> None:

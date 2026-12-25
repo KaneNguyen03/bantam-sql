@@ -21,15 +21,23 @@ checked_suffixes = (".py", ".pyi", ".html", ".css", ".ipynb")
 kept_comments = json.loads(
     (Path(__file__).parent / "kept-comments.json").read_text(encoding="utf-8")
 )
-licence_patterns = [re.compile(pattern) for pattern in kept_comments["licencePatterns"]]
-link_prefixes: list[str] = kept_comments["linkPrefixes"]
-justified_suppression = re.compile(
-    r"^#\s*(?:noqa:\s*[A-Z]+\d+(?:[\s,]+[A-Z]+\d+)*"
-    r"|ruff:\s*(?:ignore|disable)\[[A-Z\d, ]+\]"
-    r"|type:\s*ignore\[[\w, -]+\])"
-    r"\s+#\s*\S"
+documentation_hosts: set[str] = set(kept_comments["documentationHosts"])
+spdx_identifiers: list[str] = kept_comments["spdxIdentifiers"]
+copyright_holders: list[str] = kept_comments["copyrightHolders"]
+link_to_this_repository = re.compile(kept_comments["repositoryLink"])
+link_to_an_rfc = re.compile(kept_comments["rfcLink"])
+link_on_host = re.compile(r"^https://([a-z0-9.-]+)/\S+$")
+copyright_line = re.compile(r"^Copyright (?:\(c\) )?\d{4}(?:-\d{4})? (.+)$")
+licence_start = re.compile(r"^(?:SPDX-License-Identifier|Copyright)")
+python_pragma = re.compile(
+    r"type\s*:|noqa|ruff\s*:|fmt\s*:|mypy\s*:|pragma\s*:", re.IGNORECASE
 )
-range_suppression_end = re.compile(r"^#\s*ruff:\s*enable\[[A-Z\d, ]+\]\s*$")
+rule_codes = r"[A-Z]+\d+(?:, [A-Z]+\d+)*"
+allowed_pragma = re.compile(
+    rf"^# (?:noqa: {rule_codes}|ruff: (?:ignore|disable)\[{rule_codes}\]"
+    r"|type: ignore\[[a-z-]+(?:, [a-z-]+)*\])  # \S.*$"
+    rf"|^# ruff: enable\[{rule_codes}\]$"
+)
 
 html_comment = re.compile(r"<!--(?P<comment>.*?)-->", re.DOTALL)
 css_string_or_comment = re.compile(
@@ -40,30 +48,40 @@ css_string_or_comment = re.compile(
 Definition = ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef
 
 
-def is_licence(text: str) -> bool:
-    body = re.sub(r"^[\s#*!]+", "", text)
-    return any(pattern.search(body) for pattern in licence_patterns)
+def lines_of(text: str) -> list[str]:
+    stripped = (re.sub(r"^[\s#*/]*", "", line).rstrip() for line in text.split("\n"))
+    return [line for line in stripped if line]
 
 
-def has_kept_link(text: str) -> bool:
+def is_licence_line(line: str) -> bool:
+    holder = copyright_line.match(line)
     return any(
-        token.startswith(prefix) and len(token) > len(prefix)
-        for token in text.split()
-        for prefix in link_prefixes
+        line == f"SPDX-License-Identifier: {spdx}" for spdx in spdx_identifiers
+    ) or (holder is not None and holder.group(1) in copyright_holders)
+
+
+def is_link_kept(token: str) -> bool:
+    host = link_on_host.match(token)
+    return (
+        link_to_this_repository.match(token) is not None
+        or link_to_an_rfc.match(token) is not None
+        or (host is not None and host.group(1) in documentation_hosts)
     )
+
+
+def is_kept_plain(text: str, leading: bool) -> bool:
+    lines = lines_of(text)
+    if lines and licence_start.match(lines[0]):
+        return leading and all(is_licence_line(line) for line in lines)
+    return any(is_link_kept(token) for token in text.split())
 
 
 def is_kept_comment(text: str, start: tuple[int, int], leading: bool) -> bool:
-    is_shebang = start == (1, 0) and text.startswith("#!")
-    is_suppression = justified_suppression.search(text) or range_suppression_end.search(
-        text
-    )
-    return (
-        is_shebang
-        or (leading and is_licence(text))
-        or has_kept_link(text)
-        or is_suppression is not None
-    )
+    if start == (1, 0) and text.startswith("#!"):
+        return True
+    if python_pragma.search(text):
+        return allowed_pragma.match(text) is not None
+    return is_kept_plain(text, leading)
 
 
 def is_test_module(filename: str) -> bool:
@@ -107,7 +125,7 @@ def find_forbidden_markup(
         previous_end = match.end()
         if comment is None:
             leading = False
-        elif not ((leading and is_licence(comment)) or has_kept_link(comment)):
+        elif not is_kept_plain(comment, leading):
             found.append(position(source, match.start()))
     return found
 
