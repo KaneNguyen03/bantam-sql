@@ -50,6 +50,11 @@ rejected = {
     ),
     "licence after code": "total = 1\n# Copyright 2026 Kane Nguyen\n",
     "Copyright as a word": "# Copyright aside, this loop is slow\ntotal = 1\n",
+    "f-string used as a comment": 'total = 1\nf"narration {total}"\n',
+    "bytes used as a comment": 'b"narration"\ntotal = 1\n',
+    "f-string in a function body": (
+        'def add(n: int) -> int:\n    f"narration {n}"\n    return n\n'
+    ),
 }
 
 accepted = {

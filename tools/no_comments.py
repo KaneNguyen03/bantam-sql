@@ -85,8 +85,13 @@ def find_forbidden(source: str, filename: str) -> list[tuple[int, int]]:
         (node.lineno, node.col_offset)
         for node in ast.walk(tree)
         if isinstance(node, ast.Expr)
-        and isinstance(node.value, ast.Constant)
-        and isinstance(node.value.value, str)
+        and (
+            isinstance(node.value, ast.JoinedStr)
+            or (
+                isinstance(node.value, ast.Constant)
+                and isinstance(node.value.value, str | bytes)
+            )
+        )
         and node not in allowed
     ]
     comments = []
