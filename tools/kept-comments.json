@@ -1,27 +1,23 @@
 {
-  "licencePatterns": [
-    "^SPDX-License-Identifier: \\S",
-    "^Copyright (?:\\(c\\) )?\\d{4} \\S"
+  "spdxIdentifiers": ["MIT", "Apache-2.0"],
+  "copyrightHolders": ["Kane Nguyen"],
+  "documentationHosts": [
+    "developers.cloudflare.com",
+    "developer.mozilla.org",
+    "nodejs.org",
+    "vite.dev",
+    "vitest.dev",
+    "eslint.org",
+    "typescript-eslint.io",
+    "www.typescriptlang.org",
+    "prettier.io",
+    "docs.python.org",
+    "peps.python.org",
+    "docs.astral.sh",
+    "mypy.readthedocs.io",
+    "docs.pytest.org",
+    "docs.github.com"
   ],
-  "linkPrefixes": [
-    "https://developers.cloudflare.com/",
-    "https://developer.mozilla.org/",
-    "https://nodejs.org/",
-    "https://vite.dev/",
-    "https://vitest.dev/",
-    "https://eslint.org/",
-    "https://typescript-eslint.io/",
-    "https://www.typescriptlang.org/",
-    "https://prettier.io/",
-    "https://docs.python.org/",
-    "https://peps.python.org/",
-    "https://docs.astral.sh/",
-    "https://mypy.readthedocs.io/",
-    "https://docs.pytest.org/",
-    "https://docs.github.com/",
-    "https://github.com/KaneNguyen03/bantam-sql/issues/",
-    "https://github.com/KaneNguyen03/bantam-sql/pull/",
-    "https://www.rfc-editor.org/rfc/",
-    "https://datatracker.ietf.org/doc/html/"
-  ]
+  "repositoryLink": "^https://github\\.com/KaneNguyen03/bantam-sql/(?:issues|pull)/\\d+(?:#(?:issuecomment|pullrequestreview)-\\d+)?$",
+  "rfcLink": "^https://(?:www\\.rfc-editor\\.org/rfc/rfc|datatracker\\.ietf\\.org/doc/html/rfc)\\d+(?:#section-\\d+(?:\\.\\d+)*)?$"
 }
