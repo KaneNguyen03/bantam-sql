@@ -1,0 +1,11 @@
+[project]
+name = "bantam-eval"
+version = "0.0.0"
+description = "Scoring, statistics and verdicts for Bantam SQL."
+requires-python = ">=3.12,<3.13"
+license = "MIT"
+dependencies = []
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15"]
+build-backend = "uv_build"

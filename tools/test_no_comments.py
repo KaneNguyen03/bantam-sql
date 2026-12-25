@@ -1,0 +1,98 @@
+from pathlib import Path
+
+import pytest
+from no_comments import find_forbidden, main
+
+rejected = {
+    "narration": "total = 1  # add one\n",
+    "banner": "# ===== helpers =====\ntotal = 1\n",
+    "commented-out code": "# total = 2\ntotal = 1\n",
+    "unjustified noqa": "import os  # noqa: F401\n",
+    "unjustified type ignore": "total: int = 'one'  # type: ignore[assignment]\n",
+    "blanket noqa with reason": "import os  # noqa  # reason\n",
+    "narration with an unlisted link": "# see https://example.com/post\ntotal = 1\n",
+    "commented-out url": "# api = 'https://example.com/v1'\ntotal = 1\n",
+    "module docstring": '"""Totals."""\ntotal = 1\n',
+    "private function docstring": (
+        'def _add(n: int) -> int:\n    """Add."""\n    return n\n'
+    ),
+    "nested function docstring": (
+        "def add(n: int) -> int:\n"
+        "    def inner() -> int:\n"
+        '        """Inner."""\n'
+        "        return n\n"
+        "    return inner()\n"
+    ),
+    "dunder method docstring": (
+        'class Total:\n    def __init__(self) -> None:\n        """Make."""\n'
+    ),
+    "string in a function body": (
+        "def add(n: int) -> int:\n    n += 1\n    '''explain'''\n    return n\n"
+    ),
+    "shebang after line one": "total = 1\n#!/usr/bin/env python\n",
+}
+
+accepted = {
+    "licence header": "# SPDX-License-Identifier: MIT\ntotal = 1\n",
+    "copyright header": "# Copyright 2026 Kane Nguyen\ntotal = 1\n",
+    "documentation link": (
+        "# SQLite counts from 1: https://docs.python.org/3/library/sqlite3.html\n"
+        "first = 1\n"
+    ),
+    "issue link": (
+        "# Tracked in https://github.com/KaneNguyen03/bantam-sql/issues/1\ntotal = 1\n"
+    ),
+    "rfc link": (
+        "# Status codes follow https://www.rfc-editor.org/rfc/rfc9110\nok = 200\n"
+    ),
+    "justified noqa": "import os  # noqa: F401  # re-exported for the test\n",
+    "justified type ignore": (
+        "total: int = 'one'  # type: ignore[assignment]  # the vendor stub is wrong\n"
+    ),
+    "justified ruff ignore": "import os  # ruff: ignore[F401]  # re-exported\n",
+    "shebang": "#!/usr/bin/env python\ntotal = 1\n",
+    "public function docstring": (
+        'def add(n: int) -> int:\n    """Add one."""\n    return n\n'
+    ),
+    "public class and method docstrings": (
+        "class Total:\n"
+        '    """A running total."""\n'
+        "    def add(self, n: int) -> int:\n"
+        '        """Add a count."""\n'
+        "        return n\n"
+    ),
+    "hash inside a string": "pattern = '# not a comment'\n",
+    "string expression assigned": "text = 'one'\n",
+}
+
+
+@pytest.mark.parametrize("source", rejected.values(), ids=rejected.keys())
+def test_rejects(source: str) -> None:
+    assert find_forbidden(source, "module.py") != []
+
+
+@pytest.mark.parametrize("source", accepted.values(), ids=accepted.keys())
+def test_accepts(source: str) -> None:
+    assert find_forbidden(source, "module.py") == []
+
+
+def test_rejects_public_docstrings_in_test_modules() -> None:
+    source = 'def test_adds() -> None:\n    """Adds."""\n'
+    assert find_forbidden(source, "test_total.py") == [(2, 4)]
+
+
+def test_reports_each_planted_comment_and_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    planted = tmp_path / "planted.py"
+    planted.write_text("total = 1\n# add one\n", encoding="utf-8")
+
+    assert main([str(planted)]) == 1
+    assert capsys.readouterr().out.startswith(f"{planted}:2:1: Remove this comment")
+
+
+def test_passes_a_clean_file(tmp_path: Path) -> None:
+    clean = tmp_path / "clean.py"
+    clean.write_text("total = 1\n", encoding="utf-8")
+
+    assert main([str(clean)]) == 0

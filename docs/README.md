@@ -1,0 +1,11 @@
+# Documentation
+
+Every document in this repository is listed here. Add a row when you add a document.
+
+| Document                     | What it holds                                                                                                                   |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| [plan.md](plan.md)           | The approved build plan: task, model, training stack, serving, costs, evaluation, safety, design, the 25 entries and decisions. |
+| [qa/](qa/README.md)          | Test logs and QA reports, one per entry.                                                                                        |
+| [../AGENTS.md](../AGENTS.md) | The layout, the commands and the rules every pull request follows.                                                              |
+| [../README.md](../README.md) | What the project is, its status, how to run the checks and the licences.                                                        |
+| [../LICENSE](../LICENSE)     | The MIT licence of the code.                                                                                                    |
