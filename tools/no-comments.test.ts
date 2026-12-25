@@ -1,12 +1,25 @@
 import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 
-const eslint = new ESLint();
+const mainPass = new ESLint();
+const noCommentsPass = new ESLint({
+  overrideConfigFile: "eslint.no-comments.config.js",
+});
 
-const ruleIdsFor = async (filePath: string, code: string) => {
+const errorsFrom = async (eslint: ESLint, filePath: string, code: string) => {
   const [result] = await eslint.lintText(code, { filePath });
-  return result?.messages.map((message) => message.ruleId) ?? [];
+  return (result?.messages ?? []).filter((message) => message.severity === 2);
 };
+
+const noCommentsLines = async (filePath: string, code: string) =>
+  (await errorsFrom(noCommentsPass, filePath, code))
+    .filter((message) => message.ruleId === "local/no-comments")
+    .map((message) => message.line);
+
+const gateErrors = async (filePath: string, code: string) => [
+  ...(await errorsFrom(mainPass, filePath, code)),
+  ...(await errorsFrom(noCommentsPass, filePath, code)),
+];
 
 describe("local/no-comments", () => {
   it.each([
@@ -33,9 +46,7 @@ describe("local/no-comments", () => {
       '// const api = "https://example.com/v1";\nexport const total = 1;\n',
     ],
   ])("rejects a %s", async (_name, code) => {
-    expect(await ruleIdsFor("worker/planted.ts", code)).toContain(
-      "local/no-comments",
-    );
+    expect(await noCommentsLines("worker/planted.ts", code)).not.toEqual([]);
   });
 
   it.each([
@@ -64,6 +75,60 @@ describe("local/no-comments", () => {
       "/** Adds one to a count. */\nexport const addOne = (n: number) => n + 1;\n",
     ],
   ])("accepts a %s", async (_name, code) => {
-    expect(await ruleIdsFor("worker/planted.ts", code)).toEqual([]);
+    expect(await gateErrors("worker/planted.ts", code)).toEqual([]);
   });
+});
+
+describe("inline configuration cannot switch local/no-comments off", () => {
+  it.each([
+    [
+      "a bare eslint-disable",
+      "/* eslint-disable */\n// narration\nexport const total: any = 1;\n",
+    ],
+    [
+      "an eslint-disable of the rule without a reason",
+      "/* eslint-disable local/no-comments */\n// narration\nexport const total = 1;\n",
+    ],
+    [
+      "an eslint-disable of the rule with a reason",
+      "/* eslint-disable local/no-comments -- a reason */\n// narration\nexport const total = 1;\n",
+    ],
+    [
+      "an inline config turning the rule off",
+      '/* eslint local/no-comments: "off" */\n// narration\nexport const total = 1;\n',
+    ],
+    [
+      "an eslint-disable-next-line above a narration line",
+      "// eslint-disable-next-line local/no-comments -- a reason\n// narration\nexport const total = 1;\n",
+    ],
+  ])(
+    "reports the directive and the narration under %s",
+    async (_name, code) => {
+      expect(await noCommentsLines("worker/planted.ts", code)).toEqual([1, 2]);
+    },
+  );
+
+  it.each([
+    [
+      "a bare eslint-disable",
+      "/* eslint-disable */\nexport const total = 1;\n",
+    ],
+    [
+      "an unused eslint-disable-next-line",
+      "// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a reason\nexport const total = 1;\n",
+    ],
+    [
+      "an eslint-disable of local/no-comments",
+      "/* eslint-disable local/no-comments -- a reason */\nexport const total = 1;\n",
+    ],
+  ])(
+    "fails the main pass on %s that suppresses nothing",
+    async (_name, code) => {
+      const messages = await errorsFrom(mainPass, "worker/planted.ts", code);
+
+      expect(messages.map((message) => message.message)).toEqual([
+        expect.stringMatching(/^Unused eslint-disable directive/),
+      ]);
+    },
+  );
 });

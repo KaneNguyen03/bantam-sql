@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "vite build site",
-    "lint": "eslint . && prettier --check . && uv run ruff check && uv run ruff format --check && uv run python tools/no_comments.py",
+    "lint": "eslint . && eslint --quiet --config eslint.no-comments.config.js . && prettier --check . && uv run ruff check && uv run ruff format --check && uv run python tools/no_comments.py",
     "format": "prettier --write . && uv run ruff format",
     "typecheck": "WRANGLER_SEND_METRICS=false wrangler types --check && tsc -b && uv run mypy",
     "test": "vitest run && uv run pytest"

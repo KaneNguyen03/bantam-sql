@@ -14,7 +14,7 @@ const keptCommentPatterns: readonly RegExp[] = [
   documentationLink,
   issueOrPullRequestLink,
   rfcLink,
-  /^\s*eslint-disable(?:-next-line|-line)?\s+\S.*\s--\s+\S/,
+  /^\s*eslint-disable(?:-next-line|-line)?\s+(?!.*local\/no-comments)\S.*\s--\s+\S/,
   /^\s*eslint-enable\b/,
   /^\s*@ts-expect-error\s+\S/,
   /^\/\s*<reference\s/,
