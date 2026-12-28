@@ -14,12 +14,15 @@ extend-exclude = ["node_modules"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "PGH", "RUF"]
 
+[tool.ruff.lint.per-file-ignores]
+"python/data/src/bantam_data/sources.py" = ["E501"]
+
 [tool.mypy]
 strict = true
 python_version = "3.12"
 files = ["python", "tools", "training"]
 explicit_package_bases = true
-mypy_path = ["python/eval/src", "tools"]
+mypy_path = ["python/eval/src", "python/data/src", "tools"]
 
 [tool.pytest]
 testpaths = ["python", "tools", "training"]

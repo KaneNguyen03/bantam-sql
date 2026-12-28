@@ -1,0 +1,102 @@
+{
+ "notice": "Question ids from BIRD-SQL Dev (2025-11-06) and BIRD Mini-Dev (October 2026), by the BIRD team, CC BY-SA 4.0; the readings are this project's. Fixtures for entry 6. See docs/testsets.md.",
+ "hazards": {
+  "clock": "the reference reads the clock (manifest flag T)",
+  "tie": "rows tie at a top-level ORDER BY ... LIMIT (tie_at_limit)",
+  "order": "the result set changes when unordered scans are reversed (order_set)",
+  "timeout": "the reference takes longer than the time limit (status timeout)",
+  "repeated-column": "two result columns share a name (duplicate_columns)",
+  "duplicates": "the result repeats a row (duplicates)",
+  "float-order": "the result holds a float computed without rounding (floats)",
+  "null-first": "by reading: NULLs sort first in the ordering key",
+  "aggregate-bare": "by reading: an aggregate beside ungrouped columns",
+  "extra-column": "by reading: a column the question does not ask for",
+  "rounding": "by reading: ROUND to two places, where half-cases differ"
+ },
+ "worst": [
+  {
+   "set": "dev-20251106",
+   "id": 178,
+   "hazards": [
+    "clock"
+   ],
+   "scorer": "The answer holds a card's age computed from 'now', so its value changes with the moment the scorer runs: no stored prediction stays right, and the checker's own tie and order flags on it come from the clock. The scorer must freeze the clock or set the item aside, and say which."
+  },
+  {
+   "set": "dev-20251106",
+   "id": 392,
+   "hazards": [
+    "tie"
+   ],
+   "scorer": "LIMIT 3 cuts a tie of hundreds of cards on the same earliest ruling date. A correct query returns another three names and set EX scores it 0; the scorer must accept any rows from the tie, or the item is set aside."
+  },
+  {
+   "set": "dev-20251106",
+   "id": 81,
+   "hazards": [
+    "tie",
+    "null-first"
+   ],
+   "scorer": "ORDER BY latitude ASC puts schools with no latitude first, so LIMIT 1 returns one of many with no coordinate, not the southernmost school. A right answer is scored wrong; the reference needs NULLS LAST or the item is set aside."
+  },
+  {
+   "set": "dev-20251106",
+   "id": 751,
+   "hazards": [
+    "order"
+   ],
+   "scorer": "The question says 'at least five'; the reference takes any five rows with LIMIT 5 and no ORDER BY. Returning all powers, or another five, fails set EX. The scorer must treat 'at least' as containment, or set the item aside."
+  },
+  {
+   "set": "dev-20251106",
+   "id": 1004,
+   "hazards": [
+    "order",
+    "aggregate-bare"
+   ],
+   "scorer": "SUM(wins) without GROUP BY adds up every driver's wins and shows one arbitrary name beside it; the ORDER BY is applied to a single row. A query that answers the question (the oldest driver's wins) scores 0."
+  },
+  {
+   "set": "dev-20251106",
+   "id": 1144,
+   "hazards": [
+    "order",
+    "extra-column"
+   ],
+   "scorer": "LIMIT 1 without ORDER BY picks one of many attribute rows for the heaviest player, after an inner LIMIT 1 over tied weights, and returns an id nobody asked for. The scorer sees an extra column and an arbitrary row."
+  },
+  {
+   "set": "dev-20251106",
+   "id": 900,
+   "hazards": [
+    "repeated-column"
+   ],
+   "scorer": "Two result columns are both named 'name' (circuit and race). A scorer that reads rows as name-to-value maps keeps one and loses the other; it must compare positions, not names."
+  },
+  {
+   "set": "dev-20251106",
+   "id": 1131,
+   "hazards": [
+    "timeout"
+   ],
+   "scorer": "The reference takes longer than the 30 s limit on a GitHub runner, so the official scorer gives every prediction 0. Whether it finishes depends on the hardware; the scorer must record a reference time-out apart from a wrong answer."
+  },
+  {
+   "set": "minidev-2026",
+   "id": 6,
+   "hazards": [
+    "float-order"
+   ],
+   "scorer": "The percentage is count * 100 / enrollment on REAL columns, with no rounding. A correct 100.0 * count / enrollment can differ in the last bit, and exact set EX then scores it 0. The scorer needs a stated float tolerance."
+  },
+  {
+   "set": "minidev-2026",
+   "id": 315,
+   "hazards": [
+    "duplicates",
+    "rounding"
+   ],
+   "scorer": "Two events share a name and must stay separate rows, and each amount is ROUND(..., 2). Set EX collapses the duplicate rows, so a query that merges the two events is scored right; a multiset comparison is needed, and a half-cent rounding difference fails."
+  }
+ ]
+}

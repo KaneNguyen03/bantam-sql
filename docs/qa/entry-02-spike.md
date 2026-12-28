@@ -4,7 +4,7 @@ Plan entry 2 (plan section 7.2). The trial ran on 28 December 2026 on a home com
 
 Three kinds of number appear below, and each is marked:
 
-- **Recomputed.** Every number below that comes from a run, the token statistics or the lock is recomputed by `training/test_spike.py` from the files in `training/results/spike/` and `training/uv.lock`. The test fails when one of these numbers is changed, here or in the plan. Section 15 shows it failing.
+- **Recomputed.** `training/test_spike.py` renders the tables, the arithmetic block of section 7 and a list of sentences (`log_fragments()` and `plan_fragments()`) from the files in `training/results/spike/` and `training/uv.lock`, and fails when a number in one of them is changed, here or in the plan. Section 15 shows it failing. Numbers and number words elsewhere in the prose, such as "more than half the rows", "two do not", "three hours" and the model revision, are not read by it (corrected 29 December 2026, after review).
 - **From the trial's report.** A few numbers come only from the trial's own report or launcher log, which are not in this repository. Each is labelled "report". CI cannot recompute them.
 - **Counted by hand.** The zero-shot counts in section 5, counted from a log that is not published.
 
@@ -189,8 +189,14 @@ Each amendment is marked "Amended 29 December 2026 (entry 2)" with its reason. T
 - **The computer's memory, not the card, ended Qwen's run.** A run needs an empty card (the trainer refused to start with less than 8,192 MiB of the card free) and enough free system memory.
 - **The longest row was never run** (section 6). Entry 12 runs one step at that length before the real run.
 - **`USE_HUB_KERNELS=NO` is needed offline,** or transformers tries to fetch a kernel from the Hub and the run fails at once.
-- **`max_seq_length` is not set.** The trial's author proposes 6,800; it was not run on the card.
+- **`max_seq_length` is not set.** The trial's author proposes 6,800; it was not run on the card. Entry 12 sets it (plan 2.3, amended after review).
 - **The resume was not shown on the card.** Entry 12 tests a kill and a resume before it relies on them.
+
+Limits the review of this entry found, for entry 12 (added 29 December 2026):
+
+- `uv lock --check` does not read artifact URLs: before installing from `training/uv.lock`, check that every artifact comes from `files.pythonhosted.org` or the PyTorch download host.
+- The test does not tie the token file's tokenizer revision and `enable_thinking` flag to the model, and does not check that step times are in order: entry 12's own logs need both checks.
+- The pass-condition words of section 9 are not read by any test: entry 12's log states its own pass and fail words.
 
 ## 13. What is not in the repository, and why
 

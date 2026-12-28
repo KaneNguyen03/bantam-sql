@@ -1,0 +1,694 @@
+{
+ "notice": "Question ids and row positions derived from BIRD-SQL Dev (2025-11-06), BIRD Mini-Dev (October 2026 and 2025-07-04) and BIRD train.json, by the BIRD team, CC BY-SA 4.0. No question or SQL text is included. See docs/testsets.md.",
+ "near_jaccard": 0.7,
+ "train": {
+  "file": "train/train.json",
+  "sha256": "abf17d3def22f56f41b3e139b94bba3fa4a986280abcbf6df2d7f30150695520",
+  "questions": 9428,
+  "databases": 69
+ },
+ "against_train": {
+  "dev-20251106": {
+   "databases": [],
+   "questions": [],
+   "queries": [],
+   "near": [
+    {
+     "id": 663,
+     "with": 1044,
+     "jaccard": 0.75
+    },
+    {
+     "id": 663,
+     "with": 1137,
+     "jaccard": 0.7
+    },
+    {
+     "id": 915,
+     "with": 1792,
+     "jaccard": 0.75
+    },
+    {
+     "id": 1021,
+     "with": 6918,
+     "jaccard": 0.7
+    }
+   ],
+   "counts": {
+    "databases": 0,
+    "questions": 0,
+    "queries": 0,
+    "near": 4
+   }
+  },
+  "minidev-2026": {
+   "databases": [],
+   "questions": [],
+   "queries": [],
+   "near": [],
+   "counts": {
+    "databases": 0,
+    "questions": 0,
+    "queries": 0,
+    "near": 0
+   }
+  }
+ },
+ "between_tests": {
+  "minidev-2026 against dev-20251106": {
+   "databases": [
+    "california_schools",
+    "card_games",
+    "codebase_community",
+    "debit_card_specializing",
+    "european_football_2",
+    "financial",
+    "formula_1",
+    "student_club",
+    "superhero",
+    "thrombosis_prediction",
+    "toxicology"
+   ],
+   "questions": [
+    {
+     "id": 7,
+     "with": [
+      85
+     ]
+    },
+    {
+     "id": 54,
+     "with": [
+      379
+     ]
+    },
+    {
+     "id": 57,
+     "with": [
+      415
+     ]
+    },
+    {
+     "id": 59,
+     "with": [
+      472
+     ]
+    },
+    {
+     "id": 118,
+     "with": [
+      544
+     ]
+    },
+    {
+     "id": 164,
+     "with": [
+      1036
+     ]
+    },
+    {
+     "id": 166,
+     "with": [
+      1042
+     ]
+    },
+    {
+     "id": 247,
+     "with": [
+      994
+     ]
+    },
+    {
+     "id": 300,
+     "with": [
+      1381
+     ]
+    },
+    {
+     "id": 333,
+     "with": [
+      730
+     ]
+    },
+    {
+     "id": 474,
+     "with": [
+      243
+     ]
+    }
+   ],
+   "queries": [
+    {
+     "id": 54,
+     "with": [
+      379
+     ]
+    },
+    {
+     "id": 57,
+     "with": [
+      415
+     ]
+    },
+    {
+     "id": 59,
+     "with": [
+      472
+     ]
+    },
+    {
+     "id": 60,
+     "with": [
+      487
+     ]
+    },
+    {
+     "id": 118,
+     "with": [
+      544
+     ]
+    },
+    {
+     "id": 120,
+     "with": [
+      598
+     ]
+    },
+    {
+     "id": 166,
+     "with": [
+      1042
+     ]
+    },
+    {
+     "id": 168,
+     "with": [
+      1076
+     ]
+    },
+    {
+     "id": 197,
+     "with": [
+      116
+     ]
+    },
+    {
+     "id": 198,
+     "with": [
+      120
+     ]
+    },
+    {
+     "id": 201,
+     "with": [
+      169
+     ]
+    },
+    {
+     "id": 202,
+     "with": [
+      173
+     ]
+    },
+    {
+     "id": 246,
+     "with": [
+      962
+     ]
+    },
+    {
+     "id": 247,
+     "with": [
+      994
+     ]
+    },
+    {
+     "id": 248,
+     "with": [
+      1001
+     ]
+    },
+    {
+     "id": 296,
+     "with": [
+      1340
+     ]
+    },
+    {
+     "id": 297,
+     "with": [
+      1344
+     ]
+    },
+    {
+     "id": 298,
+     "with": [
+      1359
+     ]
+    },
+    {
+     "id": 300,
+     "with": [
+      1381
+     ]
+    },
+    {
+     "id": 301,
+     "with": [
+      1457
+     ]
+    },
+    {
+     "id": 333,
+     "with": [
+      730
+     ]
+    },
+    {
+     "id": 336,
+     "with": [
+      753
+     ]
+    },
+    {
+     "id": 471,
+     "with": [
+      215
+     ]
+    }
+   ],
+   "near": [
+    {
+     "id": 3,
+     "with": 48,
+     "jaccard": 1.0
+    },
+    {
+     "id": 7,
+     "with": 85,
+     "jaccard": 1.0
+    },
+    {
+     "id": 54,
+     "with": 379,
+     "jaccard": 1.0
+    },
+    {
+     "id": 57,
+     "with": 415,
+     "jaccard": 1.0
+    },
+    {
+     "id": 59,
+     "with": 472,
+     "jaccard": 1.0
+    },
+    {
+     "id": 118,
+     "with": 544,
+     "jaccard": 1.0
+    },
+    {
+     "id": 164,
+     "with": 1036,
+     "jaccard": 1.0
+    },
+    {
+     "id": 166,
+     "with": 1042,
+     "jaccard": 1.0
+    },
+    {
+     "id": 247,
+     "with": 994,
+     "jaccard": 1.0
+    },
+    {
+     "id": 300,
+     "with": 1381,
+     "jaccard": 1.0
+    },
+    {
+     "id": 333,
+     "with": 730,
+     "jaccard": 1.0
+    },
+    {
+     "id": 474,
+     "with": 243,
+     "jaccard": 1.0
+    }
+   ],
+   "counts": {
+    "databases": 11,
+    "questions": 11,
+    "queries": 23,
+    "near": 12
+   }
+  },
+  "minidev-2026 against minidev-2025": {
+   "databases": [
+    "california_schools",
+    "card_games",
+    "codebase_community",
+    "debit_card_specializing",
+    "european_football_2",
+    "financial",
+    "formula_1",
+    "student_club",
+    "superhero",
+    "thrombosis_prediction",
+    "toxicology"
+   ],
+   "questions": [
+    {
+     "id": 3,
+     "with": [
+      48
+     ]
+    },
+    {
+     "id": 6,
+     "with": [
+      77
+     ]
+    },
+    {
+     "id": 7,
+     "with": [
+      85
+     ]
+    },
+    {
+     "id": 54,
+     "with": [
+      379
+     ]
+    },
+    {
+     "id": 57,
+     "with": [
+      415
+     ]
+    },
+    {
+     "id": 59,
+     "with": [
+      472
+     ]
+    },
+    {
+     "id": 118,
+     "with": [
+      544
+     ]
+    },
+    {
+     "id": 164,
+     "with": [
+      1036
+     ]
+    },
+    {
+     "id": 166,
+     "with": [
+      1042
+     ]
+    },
+    {
+     "id": 247,
+     "with": [
+      994
+     ]
+    },
+    {
+     "id": 300,
+     "with": [
+      1381
+     ]
+    },
+    {
+     "id": 333,
+     "with": [
+      730
+     ]
+    },
+    {
+     "id": 474,
+     "with": [
+      243
+     ]
+    }
+   ],
+   "queries": [
+    {
+     "id": 3,
+     "with": [
+      48
+     ]
+    },
+    {
+     "id": 5,
+     "with": [
+      62
+     ]
+    },
+    {
+     "id": 6,
+     "with": [
+      77
+     ]
+    },
+    {
+     "id": 7,
+     "with": [
+      85
+     ]
+    },
+    {
+     "id": 54,
+     "with": [
+      379
+     ]
+    },
+    {
+     "id": 57,
+     "with": [
+      415
+     ]
+    },
+    {
+     "id": 59,
+     "with": [
+      472
+     ]
+    },
+    {
+     "id": 60,
+     "with": [
+      487
+     ]
+    },
+    {
+     "id": 118,
+     "with": [
+      544
+     ]
+    },
+    {
+     "id": 120,
+     "with": [
+      598
+     ]
+    },
+    {
+     "id": 164,
+     "with": [
+      1036
+     ]
+    },
+    {
+     "id": 166,
+     "with": [
+      1042
+     ]
+    },
+    {
+     "id": 168,
+     "with": [
+      1076
+     ]
+    },
+    {
+     "id": 197,
+     "with": [
+      116
+     ]
+    },
+    {
+     "id": 198,
+     "with": [
+      120
+     ]
+    },
+    {
+     "id": 201,
+     "with": [
+      169
+     ]
+    },
+    {
+     "id": 202,
+     "with": [
+      173
+     ]
+    },
+    {
+     "id": 246,
+     "with": [
+      962
+     ]
+    },
+    {
+     "id": 247,
+     "with": [
+      994
+     ]
+    },
+    {
+     "id": 248,
+     "with": [
+      1001
+     ]
+    },
+    {
+     "id": 296,
+     "with": [
+      1340
+     ]
+    },
+    {
+     "id": 297,
+     "with": [
+      1344
+     ]
+    },
+    {
+     "id": 298,
+     "with": [
+      1359
+     ]
+    },
+    {
+     "id": 300,
+     "with": [
+      1381
+     ]
+    },
+    {
+     "id": 301,
+     "with": [
+      1457
+     ]
+    },
+    {
+     "id": 333,
+     "with": [
+      730
+     ]
+    },
+    {
+     "id": 336,
+     "with": [
+      753
+     ]
+    },
+    {
+     "id": 471,
+     "with": [
+      215
+     ]
+    },
+    {
+     "id": 478,
+     "with": [
+      282
+     ]
+    }
+   ],
+   "near": [
+    {
+     "id": 3,
+     "with": 48,
+     "jaccard": 1.0
+    },
+    {
+     "id": 6,
+     "with": 77,
+     "jaccard": 1.0
+    },
+    {
+     "id": 7,
+     "with": 85,
+     "jaccard": 1.0
+    },
+    {
+     "id": 54,
+     "with": 379,
+     "jaccard": 1.0
+    },
+    {
+     "id": 57,
+     "with": 415,
+     "jaccard": 1.0
+    },
+    {
+     "id": 59,
+     "with": 472,
+     "jaccard": 1.0
+    },
+    {
+     "id": 118,
+     "with": 544,
+     "jaccard": 1.0
+    },
+    {
+     "id": 164,
+     "with": 1036,
+     "jaccard": 1.0
+    },
+    {
+     "id": 166,
+     "with": 1042,
+     "jaccard": 1.0
+    },
+    {
+     "id": 247,
+     "with": 994,
+     "jaccard": 1.0
+    },
+    {
+     "id": 300,
+     "with": 1381,
+     "jaccard": 1.0
+    },
+    {
+     "id": 333,
+     "with": 730,
+     "jaccard": 1.0
+    },
+    {
+     "id": 474,
+     "with": 243,
+     "jaccard": 1.0
+    }
+   ],
+   "counts": {
+    "databases": 11,
+    "questions": 13,
+    "queries": 29,
+    "near": 13
+   }
+  }
+ }
+}

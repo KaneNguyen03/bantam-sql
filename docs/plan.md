@@ -33,14 +33,27 @@ Entry 2's trial ran on 28 December 2026; its log is [qa/entry-02-spike.md](qa/en
 - **The spike's step logs are in the repository** (7.2), so that CI recomputes the log's numbers.
 - **Risks and "Not verified" lines** that the trial answered are updated (9, 10).
 
+## Changes on 29 December 2026, after the test was checked (entry 4a)
+
+The plan's test did not hold. Section 4 pinned the October 2026 mini-dev as "an update", but it is another exam: 13 of its 500 questions stand in the 2025 one, 460 are "challenging", and 30.0% of its reference queries begin with WITH, where BIRD's training set has none ([qa/entry-04-tests.md](qa/entry-04-tests.md), recomputed from the pinned files). The nearest published case, a tuned 4B model, scores 59.1 on the 2025 set and 9.0 on the October one ([Cero-1 card](https://huggingface.co/konic-labs/cero-1-ttsql), self-reported, read 29 December 2026). On 29 December Kane chose, on his project's item: "Thu hẹp về ba cơ sở dữ liệu, thử trước rồi mới làm tiếp" (narrow to three databases, try it first, then go on). Each change below is marked "Amended 29 December 2026 (entry 4a)" where it stands, and what it replaces stays readable. Links added here were read on 29 December 2026.
+
+- **The job becomes "questions about three known databases"** (1, 2.1, decision 1). The October set stays, shown beside it, as the limit: "hard questions on databases it has never seen" (4).
+- **The order is: the pilot on public questions, which costs Kane no hour; then the decision; then the private questions** (4.1, entries 5, 9, 12).
+- **Training is held** until Kane has Anthropic's written answer, and no text written by a Claude model ever enters training data (4.1, decision 13, `AGENTS.md` rules 8 and 9).
+- **Entries change** as 4.1 lists, with what goes on now, what waits for Anthropic and what waits for Kane.
+- **Risks and "Not verified" lines** follow (9, 10).
+- **After the review of pull request 5,** each change marked "Amended 29 December 2026 (review of pull request 5)": one form of answer for every model, and the prompt less BIRD's two sentences that ask for steps (2.2); no worked example with the same query skeleton, and what version 2 shows (4.1); the rule for going on, whole (4.1, decision 14); one owner for the length limit, and entry 9's worked examples on BIRD dev only (7.1); decision 3a's options.
+
 ## 1. What a visitor can do and see
 
 The demo in two minutes:
 1. **0:00, landing.** One sentence and the headline numbers, generated from stored results. The fresh-set and mini-dev results are shown separately, each as accuracy with its 95% interval, beside median latency and cost per 1,000 requests, with the hardware named. Frontier columns read "pending" until entries 17 and 18 run. The page is static and never waits for the endpoint.
-2. **0:20, playground.** Pick a demo database (real BIRD data), then a test question or your own. A schema browser shows the tables.
+2. **0:20, playground.** Pick a demo database (real BIRD data), then a test question or your own. A schema browser shows the tables. Amended 29 December 2026 (entry 4a): the playground offers the three known databases of entry 5, the ones the small model is trained for.
 3. **0:40, side by side.** Two columns show the SQL, the result table, a check against the reference, the latency and the cost. Precomputed answers are the main path. Live answers from the small model arrive in entry 22, behind a timeout, a health check and a status banner. SQL runs in the visitor's browser on a read-only copy.
 4. **1:20, scorecard.** Accuracy by difficulty with intervals and verdict words; latency at p50 and p95 for cold, cache-miss and warm requests; cost per 1,000 requests; quantisation size against accuracy. Every number links to its stored predictions, date and commit.
 5. **1:40, error gallery.** Failures by category, each with the question, the reference SQL, the predicted SQL as a diff, and both result tables.
+
+Amended 29 December 2026 (entry 4a): the headline is the private questions on the three known databases; the October 2026 mini-dev is shown beside it as the limit, "hard questions on databases it has never seen"; the pilot on public BIRD questions (4.1) gets no verdict word on the site.
 
 Four things prove the skill: a held-out set the base model cannot have seen, a fair cost and latency method, the quantisation trade-off, and an honest "where it loses" page.
 
@@ -56,6 +69,8 @@ Four things prove the skill: a held-out set the base model cannot have seen, a f
 | Collision | None. | None. | **Collides** with another planned portfolio project. |
 
 **Recommendation: text-to-SQL.** It has open data, an objective metric, no overlap with Contact Sheet or another planned portfolio project, and no duty of care.
+
+**Narrowed 29 December 2026 (entry 4a, Owner decision 1):** the job is questions about three known databases, built in entry 5. A small model trained for a fixed set of databases is the case the site's sentence names; the October mini-dev shows where that stops. The pilot (4.1) tests the idea on public questions first.
 
 Triage was rejected because its duty of care is too much for a portfolio demo. It would need clinician labels, clinical review of errors, a bias audit, an analysis under the FDA's [Clinical Decision Support guidance](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/clinical-decision-support-software) (final, January 2026), no patient text sent to APIs, and crisis routing for public input.
 
@@ -75,12 +90,17 @@ Qwen publishes FP8 and GPTQ builds only for 27B and larger, and no quantised 4B 
 
 **Decided: Granite 4.1-3B** (Owner decision 2). Amended 29 December 2026 (entry 2), because the trial showed Granite 4.1-3B training inside the card at the p95 prompt length and left Qwen3.5-4B undecided: Qwen3.5-4B loaded, but its first training step did not end before the computer's memory ran out. The model is the post-trained `ibm-granite/granite-4.1-3b` at revision `c0650403e44e78ec0262dab1c90914c65b196c4e`, the one the trial trained.
 
-Variant and thinking mode are settled in entry 2, and the choice is fixed before entry 4 writes the training format. The default is the post-trained model with `enable_thinking=False`, emitting SQL only. Entry 2 tests it against `-Base` on 20 prompts and switches if think blocks leak or the format drifts. Entry 9 reports the untuned model with thinking off as the baseline, and thinking on as a labelled extra row, because thinking is its default.
+Variant and thinking mode are settled in entry 2, and the choice is fixed before entry 4 writes the training format (Amended 29 December 2026 (review of pull request 5: entry 4b). The default is the post-trained model with `enable_thinking=False`, emitting SQL only. Entry 2 tests it against `-Base` on 20 prompts and switches if think blocks leak or the format drifts. Entry 9 reports the untuned model with thinking off as the baseline, and thinking on as a labelled extra row, because thinking is its default.
 
 Amended 29 December 2026 (entry 2), for Granite 4.1-3B:
 - **The variant** is the post-trained model. `granite-4.1-3b-base` was not tried.
 - **There is no thinking mode to settle.** Granite's chat template at that revision has none. The answer is the SQL and the end token, with nothing before it, and entry 9 has no thinking row.
 - **Granite's zero-shot answers were not tried** in entry 2, which tried only Qwen3.5-4B's. Entry 9 is the first to see whether Granite's untuned answers drift from the format.
+
+Amended 29 December 2026 (review of pull request 5, decided by the planner): **the form of the answer.** One form for every model and every version: the query in one code block and nothing else. The frozen prompt is BIRD's `prompt_template.txt` less its two sentences that ask for steps ("Before generating the final SQL query, please think through the steps of how to write the query." and "Take a deep breath and think step by step to find the correct SQL query."); every word that stays is BIRD's, and a test says exactly that.
+- **Why:** a tuned model answers without steps; some 3,500 replies with steps would not fit one card evening; and two forms would measure the form.
+- **What it costs:** an untuned small model may do better with steps. So entry 9 names one extra row, untuned with BIRD's full template, on the 528 known questions, labelled as that and used in no rule, if the evening allows. And this project's figures on the October set are not laid beside the maintainers' table, whose prompt asks for steps.
+- **Reading the answer:** how the query is read out of a reply is entry 6's rule, fixed before any run.
 
 ### 2.3 The training stack on native Windows (no Linux subsystem)
 
@@ -99,7 +119,7 @@ Amended 29 December 2026 (entry 2), for Granite 4.1-3B:
 - Logits at 2,048 tokens are 1.0 GB in bf16 and 2.0 GB in fp32 before their gradient, rising to 4.1 GB at 4,096 tokens.
 - The CUDA context plus the Windows desktop add perhaps 1 to 1.5 GB.
 
-So the run is tight at 2k tokens even with a chunked loss, and over 12 GB without one. Unsloth's "4B: 10GB" states no sequence length. Entry 2 measures prompt lengths with the real template and sets `max_seq_length` from them.
+So the run is tight at 2k tokens even with a chunked loss, and over 12 GB without one. Unsloth's "4B: 10GB" states no sequence length. Entry 2 measures prompt lengths with the real template and sets `max_seq_length` from them. Amended 29 December 2026 (review of entry 2): entry 2 measured the lengths but did not set `max_seq_length`, and the trial's proposal of 6,800 tokens was not run on the card. Entry 12 sets it, after one step at the longest training example on the card; until then no entry relies on a value.
 
 **Fallback ladder,** taking the first rung that passes entry 2:
 1. The Unsloth stack in its own environment (variant B; it has a chunked loss built in).
@@ -121,7 +141,7 @@ Plain bitsandbytes does not help here: an 8-bit optimiser saves almost nothing o
 
 **Hours per run, measured for Granite 4.1-3B.** Amended 29 December 2026 (entry 2): the measurement replaces the estimate made here before the trial, which was 5.3 to 9.5 hours for two epochs of Qwen3.5-4B, from a FLOP count and an assumed utilisation of 25 to 45%.
 - At batch 1, Granite ran at 1,153 to 1,320 tokens a second, measured at 658 and 6,615 tokens.
-- One epoch over all 9,428 rows of the BIRD train set, as the trial tokenised them, takes about 2.2 to 2.5 hours; two take 4.4 to 5.0 hours. **So one epoch fits an evening of three hours, and two do not, at batch 1.** Entry 4 fixes the training set, and the time scales with its tokens.
+- One epoch over all 9,428 rows of the BIRD train set, as the trial tokenised them, takes about 2.2 to 2.5 hours; two take 4.4 to 5.0 hours. **So one epoch fits an evening of three hours, and two do not, at batch 1.** Entry 4 fixes the training set (Amended 29 December 2026 (review of pull request 5: entry 4b), and the time scales with its tokens.
 - The arithmetic, its two ways of counting and its limits are in the entry 2 log, section 7. Rows shorter than 658 tokens were not timed, and no whole epoch was run.
 
 ### 2.4 Quantisation and serving
@@ -165,9 +185,10 @@ The 100,000 requests a day are per account, but static assets are free and unlim
 ## 4. Evaluation
 
 **Datasets.**
-- **Train:** BIRD23-train-filtered. A verified sample of BIRD train needed corrections in 61% of instances ([ReViSQL](https://arxiv.org/abs/2603.20004)). Optionally a SynSQL subset (Owner decision 3a).
-- **Mini-dev:** the 500-item SQLite set, pinned to the 28 Oct 2026 revision. Expert review found errors in 52.8% of the original mini-dev ([Jin et al.](https://arxiv.org/abs/2601.08778)), so older results are not comparable and errors remain possible.
-- **Fresh set:** 300 questions (150 at minimum) on 3 new SQLite databases built from open data published after February 2026. It is the headline evidence. It stays private until entries 17 and 18 finish; later re-runs are labelled "possibly contaminated".
+- **Train:** BIRD23-train-filtered. A verified sample of BIRD train needed corrections in 61% of instances ([ReViSQL](https://arxiv.org/abs/2603.20004)). Optionally a SynSQL subset (Owner decision 3a). Amended 29 December 2026 (entry 4a): held until Anthropic answers (4.1). Then BIRD's training set trains the general adapter, and pairs for the three known databases from a local open-licence model train the narrow one; no pair is written by Claude.
+- **Mini-dev:** the 500-item SQLite set, pinned to the 28 Oct 2026 revision. Expert review found errors in 52.8% of the original mini-dev ([Jin et al.](https://arxiv.org/abs/2601.08778)), so older results are not comparable and errors remain possible. Amended 29 December 2026 (entry 4a): the October 2026 set (release "Mini-Dev 1024", Hugging Face revision `5b256b5a`) is another exam, not an update of the 2025 one, and it runs on its own October 2026 databases, which differ from the 2024 packages. It is the limit, shown beside the headline as "hard questions on databases it has never seen".
+- **Fresh set:** 300 questions (150 at minimum) on 3 new SQLite databases built from open data published after February 2026. It is the headline evidence. It stays private until entries 17 and 18 finish; later re-runs are labelled "possibly contaminated". Amended 29 December 2026 (entry 4a): the private questions are on the three known databases the model is trained for, written after the pilot's decision and frozen before any training pair for them exists; size, mix and authors are entry 5's decisions (4.1).
+- **Pilot set** (added 29 December 2026, entry 4a): BIRD dev, 2025-11-06 revision, 1,534 questions on 11 databases, for the pilot of 4.1. No verdict word.
 - **Guardrail set:** 50 off-topic questions and 30 injection prompts, each expecting `-- CANNOT_ANSWER`.
 
 **How the fresh set is made.**
@@ -178,7 +199,7 @@ The 100,000 requests a day are per account, but static assets are free and unlim
 - A person checks meaning as Owner decision 7 sets. Results are also reported by question drafter.
 
 **Contamination.**
-- Zero train/test overlap (exact and normalised SQL, near-duplicate questions); CI fails on any.
+- Zero train/test overlap (exact and normalised SQL, near-duplicate questions); CI fails on any. Amended 29 December 2026 (entry 4a): for the public sets against BIRD's published training questions, CI fails on a shared database, an exact normalised question or query, or a near copy on the same database; near copies across databases are listed (entry 4a log).
 - A memorisation probe: the model gets the question plus the first 30% of the reference SQL, and exact completions are counted. It runs on the base model (entry 9) and on the frontier models (entry 17), on mini-dev against the fresh set.
 
 **Scoring (entry 6).**
@@ -225,6 +246,56 @@ The 100,000 requests a day are per account, but static assets are free and unlim
 
 CI cannot prove that the stored predictions came from the published GGUF; the QA in entry 25 re-runs 20 items live.
 
+### 4.1 The pilot, the decision and the private questions
+
+Added 29 December 2026 (entry 4a), after Kane chose to narrow the job and to try it first.
+
+**The training hold (Owner decision 13).** Anthropic's Usage Policy, effective 8 December 2026, lists as prohibited: "Use outputs to train an AI model (e.g., "model scraping" or "model distillation") without prior authorization from Anthropic" ([policy](https://www.anthropic.com/legal/aup)). Kane is asking for that authorization in writing. Until he has the answer: no training run, no builder of training data, no training pair. Whatever the answer, no text written by a Claude model, Claude Code included, ever enters a training prompt or answer: not a question, not a query, not a description of a column. So the frozen prompt of entry 4a uses only BIRD's own wording (`prompt_template.txt`, `schemas/sqlite.json`) and Granite's chat tokens; the descriptions of entry 5's databases come from their publishers or from a person; and training pairs come from a local model with an open licence. These are `AGENTS.md` rules 8 and 9.
+
+**1. The pilot, on public questions; it costs Kane no hour.**
+- **The questions:** BIRD dev as revised on 6 November 2025: 1,534 questions on 11 databases. Three are the "known" databases, `card_games`, `formula_1` and `thrombosis_prediction`, with 528 questions (191, 174 and 163). The other eight are "unknown", with 1,006. The files, their counts and a hash of every prompt are pinned in `testsets/manifest.json`.
+- **Four versions of Granite 4.1-3B:**
+  1. untuned;
+  2. untuned, with three worked examples in its prompt, drawn by the rule entry 4a fixes (other questions of the same database, never the question itself, a question with the same reference query or a near copy);
+     - Amended 29 December 2026 (review of pull request 5): never a question whose reference query has the same skeleton, with string and number literals masked and aliases dropped, which three draws had. The examples are other questions of the same test set, with that set's reference queries, so they can give part of an answer away: 156 questions share a quoted value of four characters or more with one of their examples. Version 2 is a row for comparison, not a claim.
+  3. tuned on BIRD's training set (the general adapter);
+  4. the general adapter, tuned further on pairs for the three known databases (the narrow adapter).
+- **What counts:** each version's gain over the untuned model inside each group, paired, with its 95% interval. Never the raw difference between the groups: they differ in difficulty (18.5% of the unknown group's reference queries are nested, against 8.9% of the known group's).
+- **The rule for going on, written before any run:** go on only if (a) the 95% interval of the narrow adapter's gain over the general adapter, on the 528 known-database questions, stands above zero; and (b) the narrow adapter's gap to a cheap large model on the same 528 questions stays within a limit that Kane sets in writing before he sees any number (Owner decision 14).
+  - Amended 29 December 2026 (review of pull request 5, decided by the planner, because the interval, the gap and the force of the rule were open), the rule whole:
+    - **(a)** The paired bootstrap over questions, two-sided 95%, on the 528 known-database questions: its lower end is above zero.
+    - **(b)** Kane's answer, "10 điểm" (ten points), given 29 December 2026 before any number existed: the measured gap, the large model's EX less the narrow adapter's on the same 528 questions, is at most 10.0 points. Its interval is printed beside it. The large model is Haiku 5.5, named by its exact model id at the time of the run, with the same prompt and no examples, since the narrow adapter gets none.
+    - **Force:** if either part fails, the pilot stops there; only Kane's written word goes past it.
+    - **One comparison,** registered beforehand, so no correction for many comparisons applies. The interval over whole databases is shown in the other tables and not used here: three databases are too few.
+- **No verdict word.** Large models may have seen these public questions, so the pilot gets no verdict word on the site. Its numbers go to `docs/qa/` with their intervals.
+- **What it needs:** versions 1 and 2 need one card evening and no training. Versions 3 and 4 need the training hold lifted. The cheap large model needs a small spend (decision 4).
+
+**2. The decision.** Kane reads the pilot against the rule and chooses: go on to the private questions, or stop. Amended 29 December 2026 (review of pull request 5): if the rule fails, the pilot stops, unless Kane writes otherwise. If he stops, the general adapter and the untuned rows stay, and the site reports the October limit and the pilot's lesson.
+
+**3. The private questions (entry 5).** On the three known databases of entry 5, written after the decision, then frozen and hashed before any training pair for those databases exists. Their size, their mix and their authors are entry 5's decisions. What the research of 29 December 2026 says about each:
+- **Size.** A half-width of ±3 points at zero difference needs about 427 questions if the models disagree on 10% of them, and about 854 at 20%; 300 give about ±5 at 20% (normal approximation, computed by the researchers). "Matches" is almost out of reach.
+- **Mix by length.** On the October set, Haiku 5.5 is right on 79.3% of questions of 25 words or fewer and about 58% of longer ones (computed by the researchers from [published verdicts](https://github.com/AlessandroTrimarco/bird-minidev-sql)). The mix can decide the verdict, so it is fixed before anyone drafts.
+- **Mix by difficulty.** A difficulty label carries little: 162 of the October set's 460 "challenging" questions use a single SELECT. Slice by question length and by the shape of the reference query instead.
+- **Mix by database.** An equal share per database keeps a database-clustered interval honest.
+- **Who writes which part.** If Claude drafts questions and writes references, and Claude models are then compared on them, the large models may be favoured: report results by drafter. Kane's own questions make the test more believable. Test questions are not training data, so rule 9 does not bar Claude from drafting them; it bars them from ever becoming training pairs.
+
+**What goes on now, and what waits:**
+
+| Entry | Now | Waits for Anthropic's answer | Waits for Kane |
+|---|---|---|---|
+| 4a, test files (this entry) | yes | | |
+| 4b, training data builder | | yes | decision 3a |
+| 5a, three databases | | | topics and licences |
+| 5b, private questions | | | the pilot decision; decision 7 |
+| 6, scorer | yes | | |
+| 7, guardrails | yes | | |
+| 8, frontier runner, no key | yes | | |
+| 9, baselines | untuned rows | tuned rows | a card evening |
+| 10, smoke model | the code | | |
+| 11, latency harness | the code | | a card evening |
+| 12, training | | yes | slots |
+| 13 to 25 | | after 12 | as before |
+
 ## 5. Safety, abuse and privacy
 
 - Visitors ask only about fixed demo databases; input is capped at 300 characters and output at 256 tokens. Turnstile and per-session limits apply, and the endpoint key stays a Worker secret.
@@ -249,34 +320,42 @@ Each entry is one pull request, reviewed independently and merged after QA.
 **Phase A: foundations and the go/no-go**
 1. **Scaffold and CI.** A Python (uv) workspace; a TypeScript site and Worker; CI jobs `lint`, `types`, `test`; a no-comments check; the `docs/` index; `docs/qa/`.
    - Verifiable: all three jobs pass on main. Depends on: none.
-2. **Windows training spike** (7.2). It chooses the base model, the variant, the thinking mode and `max_seq_length`. **Owner** approves the table and grants the slot.
+2. **Windows training spike** (7.2). It chooses the base model, the variant, the thinking mode and `max_seq_length` (amended 29 December 2026: entry 12 sets `max_seq_length`, see 2.3). **Owner** approves the table and grants the slot.
    - Verifiable: a `docs/qa/` report with dedicated VRAM, tokens per second, stop latency, the resume curve, the kernel-path comparison and the decision. Depends on: 1, Owner decision 12.
 3. **Design brief and mock-ups** with real BIRD rows; screenshots to the owner. **Owner** approves.
    - Verifiable: screenshots in `docs/design/` and the approval recorded. Depends on: 1.
 4. **Dataset builder and data card.** BIRD23-train-filtered; mini-dev pinned to 28 Oct 2026; SynSQL subset if chosen; SHA-256 manifest; prompt-length statistics; demo-database sizes against 25 MiB.
    - Verifiable: a rebuild reproduces the hashes, and the overlap test passes. Depends on: 2, Owner decision 3a.
+   - Amended 29 December 2026 (entry 4a): split in two. **4a, now:** the test files: BIRD dev 2025-11-06 and the October mini-dev pinned by revision and SHA-256, their databases pinned by checksum, the manifest, every reference query run read-only, the frozen prompt and its worked examples, and the overlap with BIRD's published training questions. **4b, after Anthropic's answer (4.1):** the training data builder, the token limit, the data card and the pairs for the known databases, from a local open-licence model. Amended 29 December 2026 (review of pull request 5): entry 12 owns the length limit (`max_seq_length`, 2.3); 4b builds the data under it and reports the lengths.
 5. **Fresh held-out set** (private), drafted, checked and adjudicated as in section 4. **Owner** (checking, home slot).
    - Verifiable: every reference runs and returns a non-empty result, and the adjudication log is in `docs/qa/`. Depends on: 4, Owner decision 7.
+   - Amended 29 December 2026 (entry 4a): split in two. **5a:** the three known databases, from open data, each 25 MiB or less, with descriptions from the publisher or a person (rule 9); Kane approves the topics. **5b:** the private questions, after the pilot's decision, frozen before any training pair for those databases; their size, mix and authors are decided here (4.1).
 
 **Phase B: evaluation before what it judges**
 
 6. **Scorer, statistics and verdict generator,** including "inconclusive".
    - Verifiable: 100% agreement with BIRD's script on fixtures, and verdict fixtures for all four words. Depends on: 4.
+   - Amended 29 December 2026 (entry 4a): adds the length bands, a score that tolerates extra columns beside the strict one, intervals that resample whole databases, the pilot's paired gains inside each group, and the ten worst reference queries of entry 4a as fixtures. Goes on now.
 7. **Guardrail set and refusal scorer.**
    - Verifiable: the fixtures pass. Depends on: 6.
 8. **Frontier runner and cost calculator, with no key.** Tested on recorded API responses; zero-shot and 3-shot templates; a reasoning-settings field.
    - Verifiable: recorded fixtures produce the expected predictions and costs. Depends on: 6.
+   - Amended 29 December 2026 (entry 4a): goes on now, with no key. Its worked examples come by the rule of entry 4a, so the large models see what the small one sees; the cheap large model of the pilot uses it.
 9. **Base-model baseline and contamination probe** on both test sets. **Owner** (slot).
    - Verifiable: stored predictions and a probe report in `docs/results/`. Depends on: 2, 5, 6.
+   - Amended 29 December 2026 (entry 4a): the untuned rows go on now, in one card evening: untuned Granite, without and with worked examples, on all 1,534 BIRD dev questions and on the October set. Amended 29 December 2026 (review of pull request 5): worked examples on BIRD dev only, since the October set has none (entry 4a log); and the length of a card evening for these replies is not measured. The tuned rows wait for 12. It no longer waits for 5.
 10. **CI smoke model.** `ggml-org/Qwen3.5-0.8B-GGUF`, which the llama.cpp README lists, or a Granite equivalent if entry 2 fails. Amended 29 December 2026 (entry 2): a Granite GGUF, because Granite 4.1-3B is the base model. As read on 29 December 2026, IBM publishes no Granite 4.1 GGUF smaller than [granite-4.1-3b-GGUF](https://huggingface.co/ibm-granite/granite-4.1-3b-GGUF) (Q4_K_M 2.10 GB). The smallest Granite GGUF is [granite-4.0-350m-GGUF](https://huggingface.co/ibm-granite/granite-4.0-350m-GGUF) (Apache 2.0, Q4_K_M 237 MB), whose config names another architecture (`granitemoehybrid`). Entry 10 chooses between them against its 10-minute limit.
     - Verifiable: the CI job passes in under 10 minutes, which is unmeasured until then. Depends on: 2, 6.
+    - Amended 29 December 2026 (entry 4a): the code goes on now.
 11. **Results schema and local latency harness.** RTX 4070, plus llama.cpp held to 2 CPU threads as a labelled host proxy; cold, miss and warm. **Owner** (slot).
     - Verifiable: tables are rebuilt from stored JSON in CI. Depends on: 2, 6.
+    - Amended 29 December 2026 (entry 4a): the code goes on now; the measurements wait for a card evening.
 
 **Phase C: training**
 
-12. **Full fine-tuning run.** Config, seeds, checkpoints, adapter, stored predictions, draft model card. **Owner** (slots).
+12. **Full fine-tuning run.** Config, seeds, checkpoints, adapter, stored predictions, draft model card. **Owner** (slots). Amended 29 December 2026 (review of entry 2): before the real run, one step at the longest training example and a kill and resume, both on the card; it also sets `max_seq_length`.
     - Verifiable: CI scores the stored predictions. Depends on: 2, 4, 6, 9, Owner decision 9.
+    - Amended 29 December 2026 (entry 4a): waits for Anthropic's answer (decision 13). Then it splits in three: the general adapter (BIRD's training set); the pilot's narrow adapter (pairs for the three BIRD databases, discarded after the pilot); and, if the pilot passes, the narrow adapter for entry 5's databases.
 13. **Quantisation sweep:** predictions, size and RAM for each quantisation.
     - Verifiable: CI checks the paired interval of the drop. Depends on: 11, 12.
 
@@ -284,6 +363,7 @@ Each entry is one pull request, reviewed independently and merged after QA.
 
 14. **Site shell and scorecard,** static, with frontier columns "pending".
     - Verifiable: CI fails when wording and verdicts disagree, and screenshots go to the owner. Depends on: 3, 9, 11.
+    - Amended 29 December 2026 (entry 4a): shows the known databases and the October limit side by side; the pilot has no verdict word.
 15. **Playground** with precomputed answers from the small and base models; SQL runs in sql.js.
     - Verifiable: an end-to-end test and screenshots. Depends on: 13, 14.
 16. **Error gallery and method page.**
@@ -355,7 +435,7 @@ Never installed: `causal-conv1d` (source only, needs a compiler), Docker, WSL, C
 **Steps.**
 1. Write both lock files with hashes; install variant A into the folder.
 2. Load Qwen3.5-4B text-only in bf16, both the post-trained model with `enable_thinking=False` and `-Base`. Generate 20 zero-shot answers each and record think-block leaks and SQL validity. Choose the variant.
-3. Tokenise 200 BIRD train prompts with the real template. Record p50, p95 and the maximum, and set `max_seq_length`.
+3. Tokenise 200 BIRD train prompts with the real template. Record p50, p95 and the maximum, and set `max_seq_length` (amended 29 December 2026: entry 12 sets it, see 2.3).
 4. Train with LoRA r=16 on all linear layers, batch 1, gradient checkpointing and a chunked loss: 30 steps at p50 length and 30 at p95. Log peak dedicated VRAM, tokens per second, and the Gated DeltaNet path that ran (fla Triton or PyTorch).
 5. Compare the loss and gradients on one fixed batch between the fla path and the PyTorch path.
 6. Drop the stop file at step 15 and time how long the GPU takes to free. Kill the process at step 20. Resume from the last checkpoint and check that the loss curve continues.
@@ -378,11 +458,14 @@ Amended 29 December 2026 (entry 2): the trial ran on 28 December 2026. What ran,
 
 1. **Task** (now). Options: text-to-SQL, triage, JSON extraction.
    - Recommended: **text-to-SQL.** Open data, an objective metric, no overlap.
+   - **Narrowed 29 December 2026 by Kane:** "Thu hẹp về ba cơ sở dữ liệu, thử trước rồi mới làm tiếp" (narrow to three databases, try it first, then go on). He was told that the October mini-dev is another exam on which a tuned 4B model scored 9.0. The job is questions about three known databases, with the October set as the limit beside it (2.1, 4.1).
 2. **Base model** (end of entry 2). Options: Qwen3.5-4B, or Granite 4.1-3B.
    - Recommended: **whichever passes entry 2, Qwen first.** The spike's evidence decides, not opinion.
    - **Decided: Granite 4.1-3B,** by Kane on 29 December 2026: "Granite, đi tiếp ngay" (Granite, go on now). He was told that Granite 4.1-3B had been shown to train inside the card, and that Qwen3.5-4B was undecided because its first training step did not end before the computer's memory ran out. Not every pass condition of entry 2 was shown for Granite; the log answers each (section 9 there).
 3a. **Training data** (entry 4). Options: BIRD23-train-filtered plus a SynSQL subset; filtered BIRD only; SynSQL only.
    - Recommended: **BIRD plus SynSQL.** It is in-distribution, and the choice is reversible by retraining.
+   - Amended 29 December 2026 (entry 4a): decided after Anthropic's answer (decision 13). The options become BIRD's training set for the general adapter, plus pairs for the three known databases from a local open-licence model. No pair is written or filtered by Claude, whatever the answer.
+   - Amended 29 December 2026 (review of pull request 5): the options are BIRD's filtered training set (BIRD23-train-filtered) for the general adapter, plus pairs for the three known databases from a local open-licence model. SynSQL is set aside for the first run, not dropped. No pair contains text written by Claude (rule 9); the words "or filtered" above go beyond rule 9 and are withdrawn.
 3b. **Licence of the weights** (entry 24, after a legal read). The read covers whether trained weights are "Adapted Material" ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode.en)), serving BIRD databases to browsers, the fresh set's source-data licences, and keeping Qwen's Apache 2.0 notice (amended 29 December 2026, entry 2: Granite's Apache 2.0 notice, since Granite 4.1-3B is the base model). Options: CC BY-SA 4.0 or Apache 2.0.
    - Recommended: **CC BY-SA 4.0** unless the read says otherwise. It is the cautious choice.
 4. **Frontier models and budget** (entry 17). Options: Opus 5.6 + gpt-6.3-astra + Haiku 5.5; Claude only; add Gemini Carbon.
@@ -400,6 +483,7 @@ Amended 29 December 2026 (entry 2): the trial ran on 28 December 2026. What ran,
    | (c) Two independent drafters; Kane resolves every disagreement (assumed 30%, 5 minutes each) and checks 30 agreed items (zero errors bounds the agreed-item error rate at ≤9.5%, 95%) | about 6 h + one GPU slot, $0 | about 12 h, $0 |
 
    - Recommended: **(c) with 300 items.** A person still sees every disputed reference, the drafter families are recorded, and it halves Kane's hours against (a). With 150 items, the claim is stated only as an interval.
+   - Amended 29 December 2026 (entry 4a): the set is now on the three known databases, and its size and mix are fixed in entry 5 with what 4.1 lists; the hours above assume 300 items.
 8. **Publishing on Hugging Face and launching** (entries 24 and 25).
    - Recommended: **yes, after entry 25's QA.** It cannot be undone.
 9. **Training runs in the queue** (entry 12). Options: a queue job, or manual starts.
@@ -411,12 +495,17 @@ Amended 29 December 2026 (entry 2): the trial ran on 28 December 2026. What ran,
 12. **Approval of entry 2's table and setting** (before entry 2). Options: variant A only; A and B.
     - Recommended: **A now; B only after its four packages with unstated licences are checked.** It keeps the approval clean.
    - Amended 29 December 2026 (entry 2): only variant A ran. With Granite 4.1-3B chosen, no planned step needs variant B. Variant A's `pyproject.toml` and lock are in `training/`.
+13. **Training with outputs of Claude** (added 29 December 2026, entry 4a; now). Anthropic's Usage Policy forbids using outputs to train a model without prior authorization. Kane asks Anthropic in writing.
+   - Until the answer: no training run, no builder of training data, no training pair (`AGENTS.md` rule 8). Whatever the answer: no text written by a Claude model in any training prompt or answer (rule 9).
+14. **The pilot's limit to a cheap large model** (added 29 December 2026, entry 4a; before any pilot number). The largest gap, in EX points on the 528 known-database questions, between the narrow adapter and a cheap large model at which the pilot still passes (4.1).
+   - Set in writing before any pilot number exists, and not changed after.
+   - **Decided 29 December 2026 by Kane:** "10 điểm" (ten points), on his project's item, before any number existed. The gap is measured as 4.1 says.
 
 ## 9. Risks
 
 - **Wrong reference answers dominate the result.** At 150 items, a few wrong references move EX more than the gap being claimed. Owner decision 7 and the adjudication queue address it.
 - **The data cannot support "matches" or a small "beats".** The verdict reads "inconclusive", and the interval is always printed.
-- **Silent spill to system memory** can turn a 6-hour run into days with no error. The NVIDIA setting and the dedicated-VRAM check guard against it. Amended 29 December 2026 (entry 2): the setting is untested, because no out-of-memory error occurred, and the trial did not read the card's shared-memory counter. At the p95 length Granite's whole card came close to full.
+- **Silent spill to system memory** can turn an evening's run into days with no error (amended 29 December 2026: the pre-trial run length is gone; one measured epoch is in 2.3). The NVIDIA setting and the dedicated-VRAM check guard against it. Amended 29 December 2026 (entry 2): the setting is untested, because no out-of-memory error occurred, and the trial did not read the card's shared-memory counter. At the p95 length Granite's whole card came close to full.
 - **The Windows stack fails for Qwen3.5.** Entry 2 runs the ladder; Granite 4.1-3B is the tested control. Amended 29 December 2026 (entry 2): it did not pass for Qwen3.5-4B, whose first step did not end, and Granite 4.1-3B is the base model.
 - **The computer, not the card, limits a run.** Added 29 December 2026 (entry 2): in the trial, each model load took many gigabytes of the system drive while Windows grew its page file, and Qwen3.5-4B's run ended when the computer's free memory ran low. A run loads the model once, and starts only with that space and memory free.
 - **The longest example was never run.** Added 29 December 2026 (entry 2): entry 12 runs one step at the longest training example, and a kill and resume, on the card before the real run.
@@ -426,6 +515,10 @@ Amended 29 December 2026 (entry 2): the trial ran on 28 December 2026. What ran,
 - **Contamination after publication.** The set is published only after entry 18, and later runs carry a label.
 - **Thinking defaults and price changes** (some Gemini prices double on 1 Jan 2027) inflate cost and latency. Reasoning settings are fixed and reported for every model; prices and data terms are re-read at entry 17.
 - **The home computer is often off.** Slots, 15-minute checkpoints, and resume after a kill. Amended 29 December 2026 (entry 2): the resume after a kill was shown only on the CPU with a tiny model, not on the card.
+- **The pilot flatters.** Added 29 December 2026 (entry 4a): its questions are public, so a large model, or the local model that writes the pilot's pairs, may already know them, and three BIRD databases are not entry 5's. Entry 4b checks the pilot's pairs for near copies of BIRD dev with entry 4a's overlap code, and the pilot gets no verdict word.
+- **Narrowing gains little.** Added 29 December 2026 (entry 4a): the rule of 4.1 stops the plan before Kane writes or checks a question.
+- **Anthropic's answer is no, or never comes.** Added 29 December 2026 (entry 4a): no training happens, entries 12 and 13 do not run, and the site can show only untuned and large-model rows. Rule 9 holds either way.
+- **The test material comes from the hand that writes the code.** Added 29 December 2026 (entry 4a): the public sets avoid it; entry 5's private questions need other authors, and results by drafter.
 
 ## 10. Not verified
 
@@ -435,13 +528,15 @@ Amended 29 December 2026 (entry 2): the trial ran on 28 December 2026. What ran,
   - Amended 29 December 2026 (entry 2): the trial trained on the card from a lock with no NVIDIA package, but did not check whether the libraries came from the wheel or from the computer.
 - Whether `TRITON_HOME` and `TORCHINDUCTOR_CACHE_DIR` keep every cache inside the folder on Windows. The triton-windows README names the default folders but no variable.
 - The licences and the purpose of torchao, cut-cross-entropy, hf-transfer and mslk.
-- The training time: 58.3 TFLOPS assumes the 4070 follows the 4090's ratio; utilisation and tokens per example are guesses.
+- The training time (amended 29 December 2026, review of entry 2: the pre-trial estimate and its figures are gone with their derivation in 2.3).
   - Amended 29 December 2026 (entry 2): replaced by the measurement in 2.3. Still not verified: a whole epoch, and the speed on rows shorter than the p50 run.
 - Prefill speed on 2 OCPU A1, and the cache hit rate for the planned prompt layout.
 - BIRD prompt lengths with the real template; the demo databases' sizes against 25 MiB; whether the mini-dev databases are disjoint from the training databases; the error rate left after the 28 Oct 2026 mini-dev update.
   - Amended 29 December 2026 (entry 2): the BIRD prompt lengths were measured with Granite's template (entry 2 log, section 6). The rest of this line stands.
+  - Amended 29 December 2026 (entry 4a): no BIRD dev or mini-dev database is among the 69 training databases. Every reference query of BIRD dev 2025-11-06 and of the October set was run read-only on the pinned databases (entry 4a log), which names the failures; whether each reference answers its question is not verified. The October set runs on its own October 2026 databases, not on the 2024 packages.
 - The time to check one reference (4 minutes) and the disagreement rate (30%): both are my estimates, measured in entry 5. Upwork platform fees and annotator availability.
 - Whether the Workers rate-limit binding is on the Free plan.
 - Frontier model names, prices, cutoffs and data terms at the time of entry 17.
+- Added 29 December 2026 (entry 4a): Anthropic's answer on training (decision 13); whether a gain on three BIRD databases carries to entry 5's databases; what Granite 4.1-3B scores on any BIRD set, untuned or tuned.
 - The legal status of weights trained on CC BY-SA data; that needs a lawyer, not this plan.
 - That the 10-minute CI smoke limit holds; FINER-SQL's BIRD split; the ggml-org GGUF size.
