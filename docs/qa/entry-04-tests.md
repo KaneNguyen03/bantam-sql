@@ -172,7 +172,13 @@ Each fault was planted in the committed tree, the named tests were run, and the 
 | `mode=ro` alone, or `query_only` alone, removed                                                  | green, as it should be: the two other layers still refuse every write and the file is unchanged. The test goes red only when writes become possible                                 |
 | A query that never ends, with the time limit removed                                             | red: the child process the test starts is killed after 20 s. Before this entry's last commit the test hung instead; it now runs `run()` in a child with a cap                       |
 
-Limits: the test cannot tell a careful forgery of the runner's report, made together with matching pins and manifest; that shows only in review, or when the workflow runs again. The tie probe's randomness (section 12) is not attacked here.
+| After the review of pull request 5: the same-skeleton exclusion dropped from the draw | red: `test_the_draw_leaves_out_the_same_id_and_the_same_skeleton` |
+| After the review: the same-id exclusion dropped from the draw | red: the same test |
+| After the review: the other copy compared as a list, not a set | red: `test_the_other_copy_is_compared_as_a_set` |
+| After the review: the clock calls with no time not read | red: `test_every_spelling_of_the_clock_is_flagged` |
+| After the review: the manifest built from the template with its step sentences | red: the rebuild from the pinned files differs |
+| After the review: this log's clock count 40 made 39 | red: the log test names the line |
+Limits: the test cannot tell a careful forgery of the runner's report, made together with matching pins and manifest; that shows only in review, or when the workflow runs again. The tie probe's randomness (section 12) is not attacked here. Two paths the review bent stay without a cheap test: `fetch_package` without its per-database check, and `fetch_seed` without `check_seed`; a wrong file is caught later, when a new report's database hashes meet the pins.
 
 ## 12. Departures from the brief
 
@@ -196,11 +202,24 @@ Limits: the test cannot tell a careful forgery of the runner's report, made toge
 
 Run on 29 December 2026 on Linux (arm64), Node 26.13.1, npm 11.20.0, uv 0.14.0, Python 3.12.16, with `UV_LOCKED=1` as in CI.
 
-| Command             | Result                                                                     |
-| ------------------- | -------------------------------------------------------------------------- |
-| `npm run lint`      | pass; `ruff` and `tools/no_comments.py` read the new package and its tests |
-| `npm run typecheck` | pass; `mypy` (strict) reads 19 source files                                |
-| `npm test`          | pass: Vitest 158 tests; pytest 179 tests, of which 56 are entry 4a's       |
-| `npm run build`     | pass                                                                       |
+| Command             | Result                                                                                             |
+| ------------------- | -------------------------------------------------------------------------------------------------- |
+| `npm run lint`      | pass; `ruff` and `tools/no_comments.py` read the new package and its tests                         |
+| `npm run typecheck` | pass; `mypy` (strict) reads 19 source files                                                        |
+| `npm test`          | pass: Vitest 158 tests; pytest 194 tests, of which 71 are entry 4a's (56, and 15 after the review) |
+| `npm run build`     | pass                                                                                               |
 
 The whole suite was then run three times in a row on the pull request's head, and CI ran on it; both are in the pull request's "logs" comment, with the four runner runs.
+
+## 15. The review of pull request 5
+
+The review passed with five conditions; where the plan had left something open, the planner decided it on 29 December 2026. Each is marked "Amended 29 December 2026 (review of pull request 5)" where it stands.
+
+- **S1, the form of the answer:** one form for every model, the query in one code block and nothing else; the prompt is BIRD's template less its two sentences that ask for steps, and a test says exactly that (plan 2.2, section 7). Reading the query out of a reply is entry 6's rule, fixed before any run. Every prompt hash in the manifest changed.
+- **S2:** no worked example whose reference query has the target's skeleton (dev 727, 774 and 302 drew one; their draws changed, no other did); plan 4.1 says that version 2 shows reference queries of the same test set, what that can give away, and that it is a row for comparison (section 7).
+- **S3:** the rule for going on, whole, with Kane's "10 điểm": the interval, the gap measure, the large model and its prompt, the force of the rule, and why one comparison needs no correction (plan 4.1, decision 14).
+- **S4:** the two quoted questions are paraphrased (section 8).
+- **S5:** the clock flag reads every spelling SQLite has; dev 1031 joins, 40 in all (section 4).
+- **N3 to N5:** worked examples on BIRD dev only, and a card evening's length as unmeasured (entry 9); entry 12 owns the length limit, and "entry 4" reads "4b" where it meant it (2.2, 2.3, 7.1); decision 3a names BIRD's filtered training set and SynSQL set aside for the first run, and drops "or filtered".
+- **N6:** tests for the draw's two exclusions and the set comparison of the other copy (section 11); the two fetch paths stay as section 11 says. **N7:** in section 12.
+- **N1 and N2** (time-outs and dev 178's clock) go to entry 6.
