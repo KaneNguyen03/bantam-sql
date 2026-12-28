@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from bantam_data.references import check, run, tiebreak
+from bantam_data.references import check, run, task, tiebreak
 
 NEVER_ENDS = (
     "WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c) "
@@ -123,3 +123,15 @@ def test_nulls_floats_and_repeated_column_names_are_flagged(database: Path) -> N
     assert result["floats"] is True
     assert result["duplicate_columns"] is True
     assert result["rows"] == 3
+
+
+def test_the_other_copy_is_compared_as_a_set(tmp_path: Path) -> None:
+    here, there = tmp_path / "here.sqlite", tmp_path / "there.sqlite"
+    for path, values in ((here, (1, 2, 2)), (there, (2, 1))):
+        connection = sqlite3.connect(path)
+        connection.execute("CREATE TABLE t (x INTEGER)")
+        connection.executemany("INSERT INTO t VALUES (?)", [(v,) for v in values])
+        connection.commit()
+        connection.close()
+    found = task(("dev", 1, str(here), "SELECT x FROM t", str(there), 5.0))
+    assert found["same_on_other_db"] is True

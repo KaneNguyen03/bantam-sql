@@ -2,12 +2,17 @@ import hashlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from bantam_data.text import jaccard, normalise_sql, word_set
+from bantam_data.text import jaccard, skeleton, word_set
 
 ROLES = ("system", "user", "assistant")
 EXAMPLES = 3
 NEAR_COPY = 0.5
 DRAW_SALT = "bantam-examples-v1"
+STEP_SENTENCES = (
+    "- Before generating the final SQL query, please think through the steps"
+    " of how to write the query.\n",
+    "\nTake a deep breath and think step by step to find the correct SQL query.\n",
+)
 
 
 @dataclass(frozen=True)
@@ -35,6 +40,14 @@ def granite_chat(messages: Sequence[Message]) -> str:
         start = f"<|start_of_role|>{message.role}<|end_of_role|>{message.content}"
         parts.append(start + "<|end_of_text|>\n")
     return "".join(parts) + "<|start_of_role|>assistant<|end_of_role|>"
+
+
+def answer_form(template: str) -> str:
+    for sentence in STEP_SENTENCES:
+        if template.count(sentence) != 1:
+            raise ValueError("BIRD's template no longer holds its two step sentences")
+        template = template.replace(sentence, "")
+    return template
 
 
 def question_block(item: Item) -> str:
@@ -72,7 +85,7 @@ def few_shot(
 
 def draw_examples(item: Item, pool: Sequence[Item]) -> list[Item]:
     words = word_set(item.question)
-    sql = normalise_sql(item.sql)
+    shape = skeleton(item.sql)
 
     def rank(candidate: Item) -> str:
         key = f"{DRAW_SALT}:{item.question_id}:{candidate.question_id}"
@@ -83,7 +96,7 @@ def draw_examples(item: Item, pool: Sequence[Item]) -> list[Item]:
         for c in pool
         if c.db_id == item.db_id
         and c.question_id != item.question_id
-        and normalise_sql(c.sql) != sql
+        and skeleton(c.sql) != shape
         and jaccard(word_set(c.question), words) < NEAR_COPY
     ]
     return sorted(eligible, key=rank)[:EXAMPLES]

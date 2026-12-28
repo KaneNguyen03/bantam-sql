@@ -21,7 +21,10 @@ NOTICE = (
     "(October 2026), by the BIRD team, CC BY-SA 4.0. No question, evidence or SQL "
     "text is included. See docs/testsets.md."
 )
-PROMPT_FORM = "Granite 4.1 chat, one user turn holding BIRD's prompt_template.txt"
+PROMPT_FORM = (
+    "Granite 4.1 chat, one user turn holding BIRD's prompt_template.txt"
+    " less its two sentences that ask for steps"
+)
 
 
 def load_sets(root: Path) -> dict[str, list[dict[str, Any]]]:
@@ -88,7 +91,7 @@ def counts(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def build(root: Path) -> dict[str, Any]:
-    template = (root / TEMPLATE.name).read_text("utf-8")
+    template = prompt.answer_form((root / TEMPLATE.name).read_text("utf-8"))
     schemas: dict[str, str] = json.loads((root / SCHEMAS.name).read_text("utf-8"))
     sets = load_sets(root)
     rows: list[dict[str, Any]] = []

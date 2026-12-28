@@ -168,6 +168,8 @@ def log_fragments() -> list[str]:
                     out.append(
                         f"`{name}`, {group}, by {key}: {tally(counts[group][key])}."
                     )
+    clock = stored["dev-20251106"]["flags"]["T"]
+    out.append(f"BIRD dev has {clock} references that read the clock")
     report = committed("overlap.json")
     blocks = {**report["against_train"], **report["between_tests"]}
     for name, block in blocks.items():

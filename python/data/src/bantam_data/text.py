@@ -14,6 +14,10 @@ FLAGS = {
     "C": r"\b(CASE|IIF)\b",
 }
 CLOCK = r"'now'|\bCURRENT_(DATE|TIME|TIMESTAMP)\b|\bRANDOM\s*\("
+CLOCK_CALL = (
+    r"\b(DATE|TIME|DATETIME|JULIANDAY|UNIXEPOCH)\s*\(\s*\)"
+    r"|\bSTRFTIME\s*\(\s*[^,()]*\)"
+)
 CLAUSE_END = r"\b(WHERE|GROUP|ORDER|LIMIT|HAVING|WINDOW)\b"
 SQL_TOKEN = re.compile(
     r"--[^\n]*|/\*.*?\*/|'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"|`[^`]*`|\[[^\]]*\]",
@@ -66,7 +70,7 @@ def flags(sql: str) -> str:
     found = [key for key, pattern in FLAGS.items() if re.search(pattern, masked, re.M)]
     if len(re.findall(r"\bSELECT\b", masked)) > 1:
         found.append("N")
-    if re.search(CLOCK, sql, re.I):
+    if re.search(CLOCK, sql, re.I) or re.search(CLOCK_CALL, masked):
         found.append("T")
     return "".join(found)
 
@@ -80,6 +84,20 @@ def normalise_sql(sql: str) -> str:
     without_comments = re.sub(r"--[^\n]*|/\*.*?\*/", " ", sql, flags=re.S)
     unquoted = re.sub(r"[`\"\[\]]", "", without_comments.lower())
     return " ".join(unquoted.split()).rstrip(";").strip()
+
+
+def skeleton(sql: str) -> str:
+    def literal(match: re.Match[str]) -> str:
+        token = match.group(0)
+        if token.startswith(("--", "/*")):
+            return " "
+        return "?" if token.startswith("'") else token
+
+    text = SQL_TOKEN.sub(literal, sql)
+    text = re.sub(r"\b\d+(\.\d+)?\b", "?", text)
+    text = re.sub(r"\bAS\s+(\w+|\"[^\"]*\"|`[^`]*`)", " ", text, flags=re.I)
+    text = re.sub(r"\b\w+\.(?=[\w`\"])", "", text)
+    return " ".join(text.upper().split()).rstrip(";").strip()
 
 
 def word_set(text: str) -> frozenset[str]:

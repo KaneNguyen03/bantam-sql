@@ -9,6 +9,7 @@ from bantam_data.text import (
     normalise_question,
     normalise_sql,
     shape,
+    skeleton,
     word_set,
 )
 
@@ -56,6 +57,47 @@ def test_flags_name_each_construct() -> None:
     assert flags(sql) == "WVSGOLDCN"
     assert flags("SELECT julianday('now') - julianday(born) FROM t") == "T"
     assert flags("SELECT CURRENT_DATE") == "T"
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT DATETIME() - birthday FROM t",
+        "SELECT date() FROM t",
+        "SELECT TIME ( ) FROM t",
+        "SELECT julianday() - julianday(born) FROM t",
+        "SELECT unixepoch() FROM t",
+        "SELECT strftime('%Y') - strftime('%Y', born) FROM t",
+    ],
+)
+def test_every_spelling_of_the_clock_is_flagged(sql: str) -> None:
+    assert "T" in flags(sql)
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT date(born) FROM t",
+        "SELECT strftime('%Y', born) FROM t",
+        "SELECT 'date()' FROM t",
+        "SELECT `datetime()` FROM t",
+    ],
+)
+def test_a_clock_function_given_a_time_does_not_read_the_clock(sql: str) -> None:
+    assert "T" not in flags(sql)
+
+
+def test_the_skeleton_masks_literals_and_drops_aliases() -> None:
+    left = (
+        "SELECT T2.name AS who FROM hero AS T1 JOIN pub AS T2 ON T1.p = T2.id "
+        "WHERE T1.n = 'Ant' AND T1.k > 3"
+    )
+    right = (
+        "select t.name from hero as h join pub as t on h.p = t.id "
+        "where h.n = 'Bee' and h.k > 40"
+    )
+    assert skeleton(left) == skeleton(right)
+    assert skeleton(left) != skeleton(left.replace("T1.n", "T1.m"))
 
 
 def test_normalisers_fold_case_spacing_quotes_and_punctuation() -> None:
