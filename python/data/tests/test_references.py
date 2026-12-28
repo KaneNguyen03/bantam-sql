@@ -1,5 +1,7 @@
 import hashlib
 import sqlite3
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -51,9 +53,20 @@ def test_a_query_that_writes_is_refused_and_the_file_is_unchanged(
 
 
 def test_a_query_that_never_ends_stops_at_the_limit(database: Path) -> None:
-    outcome = run(database, NEVER_ENDS, limit=0.3)
-    assert outcome.status == "timeout"
-    assert outcome.seconds < 5
+    probe = (
+        "import sys; from pathlib import Path; from bantam_data.references import run; "
+        "o = run(Path(sys.argv[1]), sys.argv[2], limit=0.3); print(o.status, o.seconds)"
+    )
+    child = subprocess.run(
+        [sys.executable, "-c", probe, str(database), NEVER_ENDS],
+        capture_output=True,
+        text=True,
+        timeout=20,
+        check=True,
+    )
+    status, seconds = child.stdout.split()
+    assert status == "timeout"
+    assert float(seconds) < 5
 
 
 def test_an_empty_result_is_named(database: Path) -> None:
