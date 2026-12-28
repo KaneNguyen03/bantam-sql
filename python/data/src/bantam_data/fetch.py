@@ -224,6 +224,7 @@ def fetch_seed(seed: Seed, root: Path, token: str, discover: bool) -> str:
     if layer != seed.layer:
         raise FetchError(f"{seed.tag}: seed layer {layer}, pinned {seed.layer}")
     blob = root / "packages" / f"{seed.database}.layer"
+    blob.parent.mkdir(parents=True, exist_ok=True)
     with registry(f"blobs/{layer}", token) as response, blob.open("wb") as out:
         shutil.copyfileobj(response, out, CHUNK)
     verify(sha256_file(blob), layer.removeprefix("sha256:"), seed.tag, False)
