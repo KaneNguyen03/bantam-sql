@@ -13,6 +13,7 @@ FLAGS = {
     "D": r"\bDISTINCT\b",
     "C": r"\b(CASE|IIF)\b",
 }
+CLOCK = r"'now'|\bCURRENT_(DATE|TIME|TIMESTAMP)\b|\bRANDOM\s*\("
 CLAUSE_END = r"\b(WHERE|GROUP|ORDER|LIMIT|HAVING|WINDOW)\b"
 SQL_TOKEN = re.compile(
     r"--[^\n]*|/\*.*?\*/|'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"|`[^`]*`|\[[^\]]*\]",
@@ -65,6 +66,8 @@ def flags(sql: str) -> str:
     found = [key for key, pattern in FLAGS.items() if re.search(pattern, masked, re.M)]
     if len(re.findall(r"\bSELECT\b", masked)) > 1:
         found.append("N")
+    if re.search(CLOCK, sql, re.I):
+        found.append("T")
     return "".join(found)
 
 

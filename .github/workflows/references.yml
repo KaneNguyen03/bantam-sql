@@ -1,9 +1,6 @@
 name: references
 
 on:
-  push:
-    branches: [KaneNguyen03/bs-04-tests]
-    paths: ["python/data/**", ".github/workflows/references.yml"]
   workflow_dispatch:
 
 permissions:

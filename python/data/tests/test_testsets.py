@@ -1,5 +1,6 @@
 import json
 from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -85,6 +86,32 @@ def test_every_reported_fault_names_a_question_of_the_set() -> None:
     ids = {r["id"] for r in rows("dev-20251106")}
     for issue in committed("known-issues.json")["issues"]:
         assert set(issue["ids"]) <= ids
+
+
+CHECKED: dict[str, Callable[[dict[str, Any], dict[str, Any]], bool]] = {
+    "tie": lambda r, m: r.get("tie_at_limit") is True,
+    "order": lambda r, m: r.get("order_set") is True,
+    "timeout": lambda r, m: r["status"] == "timeout",
+    "repeated-column": lambda r, m: r.get("duplicate_columns") is True,
+    "duplicates": lambda r, m: r.get("duplicates") is True,
+    "float-order": lambda r, m: r.get("floats") is True,
+    "clock": lambda r, m: "T" in m["flags"],
+}
+
+
+def test_each_of_the_ten_worst_has_the_hazards_it_is_listed_for() -> None:
+    worst = committed("worst-references.json")
+    assert len(worst["worst"]) == 10
+    runs = committed("reference-check.json")["runs"]
+    for entry in worst["worst"]:
+        result = next(
+            r for r in runs[entry["set"]]["results"] if r["id"] == entry["id"]
+        )
+        row = next(r for r in rows(entry["set"]) if r["id"] == entry["id"])
+        assert set(entry["hazards"]) <= set(worst["hazards"])
+        for hazard in entry["hazards"]:
+            if hazard in CHECKED:
+                assert CHECKED[hazard](result, row), (entry["id"], hazard)
 
 
 def plan_fragments() -> list[str]:

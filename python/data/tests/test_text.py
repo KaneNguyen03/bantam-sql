@@ -54,6 +54,8 @@ def test_flags_name_each_construct() -> None:
         "UNION SELECT a FROM u ORDER BY 1 LIMIT 3"
     )
     assert flags(sql) == "WVSGOLDCN"
+    assert flags("SELECT julianday('now') - julianday(born) FROM t") == "T"
+    assert flags("SELECT CURRENT_DATE") == "T"
 
 
 def test_normalisers_fold_case_spacing_quotes_and_punctuation() -> None:
