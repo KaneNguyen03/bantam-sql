@@ -197,6 +197,7 @@ def check_all(
     jobs: list[tuple[str, int, str, str, str, float]],
     runs: list[tuple[str, str, str]],
     workers: int,
+    databases: dict[str, dict[str, str]],
 ) -> dict[str, Any]:
     if sqlite3.sqlite_version != SQLITE_VERSION:
         raise RuntimeError(f"SQLite {sqlite3.sqlite_version}, pinned {SQLITE_VERSION}")
@@ -207,6 +208,7 @@ def check_all(
         "sqlite_version": sqlite3.sqlite_version,
         "time_limit_seconds": TIME_LIMIT_SECONDS,
         "tie_runs": TIE_RUNS,
+        "databases": databases,
         "runs": {},
     }
     for name, here, other in runs:

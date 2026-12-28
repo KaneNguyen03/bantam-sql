@@ -120,8 +120,16 @@ def main() -> int:
         return 0
     fetch.fetch_small(root)
     runs = [list(run) for run in REFERENCE_RUNS]
+    folders = sorted({folder for run in REFERENCE_RUNS for folder in run[1:]})
+    hashes = {
+        folder: {
+            db: fetch.sha256_file(root / "databases" / folder / f"{db}.sqlite")
+            for db in DATABASES
+        }
+        for folder in folders
+    }
     report = references.check_all(
-        jobs(root, runs, args.limit), list(REFERENCE_RUNS), args.workers
+        jobs(root, runs, args.limit), list(REFERENCE_RUNS), args.workers, hashes
     )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(references.dumps(report), "utf-8")

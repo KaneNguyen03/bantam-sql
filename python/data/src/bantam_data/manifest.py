@@ -40,10 +40,6 @@ def item(record: dict[str, Any]) -> prompt.Item:
     )
 
 
-def record_hash(record: dict[str, Any]) -> str:
-    return prompt.digest(json.dumps(record, sort_keys=True, ensure_ascii=False))
-
-
 def row(
     name: str,
     record: dict[str, Any],
@@ -62,7 +58,6 @@ def row(
         "band": band(record["question"]),
         "shape": shape(record["SQL"]),
         "flags": flags(record["SQL"]),
-        "record": record_hash(record),
         "sql": prompt.digest(record["SQL"]),
         "prompt": prompt.digest(prompt.zero_shot(template, schemas, current)),
     }

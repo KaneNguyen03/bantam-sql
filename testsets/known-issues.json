@@ -1,0 +1,230 @@
+{
+ "notice": "Question ids and the faults users reported to the BIRD maintainers, in the words of this project. BIRD-SQL Dev is by the BIRD team, CC BY-SA 4.0. See docs/testsets.md.",
+ "read": "2026-12-29",
+ "repository": "https://github.com/bird-bench/mini_dev",
+ "minidev_2026": "No issue about the October 2026 questions was open or closed when read.",
+ "issues": [
+  {
+   "issue": 43,
+   "url": "https://github.com/bird-bench/mini_dev/issues/43",
+   "state": "open",
+   "set": "dev-20251106",
+   "kind": "the reference takes longer than the 30 s limit (reported 192 s and 39 s)",
+   "ids": [
+    518,
+    701
+   ]
+  },
+  {
+   "issue": 45,
+   "url": "https://github.com/bird-bench/mini_dev/issues/45",
+   "state": "closed",
+   "set": "dev-20251106",
+   "kind": "the reference or its evidence answers another question",
+   "ids": [
+    129,
+    271,
+    635,
+    646,
+    1006,
+    1011,
+    1014,
+    1113,
+    1199,
+    1279
+   ]
+  },
+  {
+   "issue": 49,
+   "url": "https://github.com/bird-bench/mini_dev/issues/49",
+   "state": "closed",
+   "set": "dev-20251106",
+   "kind": "LIMIT cuts through a tie",
+   "ids": [
+    30,
+    57,
+    82,
+    392,
+    766,
+    802,
+    906,
+    1002,
+    1034,
+    1090,
+    1117,
+    1144,
+    1290,
+    1365,
+    1389,
+    1517
+   ]
+  },
+  {
+   "issue": 49,
+   "url": "https://github.com/bird-bench/mini_dev/issues/49",
+   "state": "closed",
+   "set": "dev-20251106",
+   "kind": "NULL sorts first under ASC",
+   "ids": [
+    81,
+    847
+   ]
+  },
+  {
+   "issue": 49,
+   "url": "https://github.com/bird-bench/mini_dev/issues/49",
+   "state": "closed",
+   "set": "dev-20251106",
+   "kind": "numbers sorted as text",
+   "ids": [
+    879,
+    927
+   ]
+  },
+  {
+   "issue": 49,
+   "url": "https://github.com/bird-bench/mini_dev/issues/49",
+   "state": "closed",
+   "set": "dev-20251106",
+   "kind": "an aggregate beside ungrouped columns",
+   "ids": [
+    1004
+   ]
+  },
+  {
+   "issue": 49,
+   "url": "https://github.com/bird-bench/mini_dev/issues/49",
+   "state": "closed",
+   "set": "dev-20251106",
+   "kind": "no LIMIT where the question asks for the top",
+   "ids": [
+    484
+   ]
+  },
+  {
+   "issue": 49,
+   "url": "https://github.com/bird-bench/mini_dev/issues/49",
+   "state": "closed",
+   "set": "dev-20251106",
+   "kind": "an average of ids",
+   "ids": [
+    523
+   ]
+  },
+  {
+   "issue": 52,
+   "url": "https://github.com/bird-bench/mini_dev/issues/52",
+   "state": "closed",
+   "set": "dev-20251106",
+   "kind": "the reference does not answer the question",
+   "ids": [
+    198,
+    247,
+    398,
+    428,
+    603,
+    642,
+    679,
+    893,
+    896,
+    903,
+    905,
+    937,
+    950,
+    984,
+    995,
+    1093,
+    1107,
+    1223,
+    1251,
+    1453
+   ]
+  },
+  {
+   "issue": 52,
+   "url": "https://github.com/bird-bench/mini_dev/issues/52",
+   "state": "closed",
+   "set": "dev-20251106",
+   "kind": "the question and the evidence disagree",
+   "ids": [
+    446,
+    608,
+    812,
+    1115
+   ]
+  },
+  {
+   "issue": 52,
+   "url": "https://github.com/bird-bench/mini_dev/issues/52",
+   "state": "closed",
+   "set": "dev-20251106",
+   "kind": "the question is ambiguous or time-dependent",
+   "ids": [
+    194,
+    433,
+    616,
+    685,
+    791,
+    852,
+    936,
+    952,
+    1017,
+    1118,
+    1189,
+    1498,
+    1527
+   ]
+  },
+  {
+   "issue": 57,
+   "url": "https://github.com/bird-bench/mini_dev/issues/57",
+   "state": "open",
+   "set": "dev-20251106",
+   "kind": "the reference omits an outer year filter",
+   "ids": [
+    1041
+   ]
+  },
+  {
+   "issue": 39,
+   "url": "https://github.com/bird-bench/mini_dev/issues/39",
+   "state": "closed",
+   "set": "dev-20251106",
+   "kind": "the reference joins on the molecule, not the bond",
+   "ids": [
+    207
+   ]
+  },
+  {
+   "issue": 38,
+   "url": "https://github.com/bird-bench/mini_dev/issues/38",
+   "state": "closed",
+   "set": "dev-20251106",
+   "kind": "the reference sorts ascending for 'highest'",
+   "ids": [
+    1029
+   ]
+  },
+  {
+   "issue": 30,
+   "url": "https://github.com/bird-bench/mini_dev/issues/30",
+   "state": "closed",
+   "set": "dev-20251106",
+   "kind": "the question asks for one id, the reference returns two",
+   "ids": [
+    180
+   ]
+  },
+  {
+   "issue": 18,
+   "url": "https://github.com/bird-bench/mini_dev/issues/18",
+   "state": "closed",
+   "set": "dev-20251106",
+   "kind": "the question names a time with no row",
+   "ids": [
+    563,
+    565
+   ]
+  }
+ ]
+}
