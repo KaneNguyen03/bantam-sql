@@ -2,7 +2,7 @@
 
 Status: approved by Kane on 25 December 2026, with these choices: training runs natively on Windows on Kane's home computer; variant A of the spike's package table (section 7.2) is approved, variant B is not; the frontier budget is decided at entry 17 and the demo host at entry 19; pull requests are merged by the coordinator bot after an independent review passes, and `main` requires green CI and a `qa-review` status.
 
-Bantam SQL shows when not to use a large frontier model. An open-weights model of about 4B parameters is fine-tuned with LoRA for one narrow task: writing SQLite queries from English questions. It is quantised to GGUF and served on a CPU-only host behind a clean endpoint. The site compares it with large frontier models on accuracy, latency and cost, using the same questions, and says "beats", "matches", "trails" or "inconclusive" only as the statistics allow.
+Bantam SQL shows when not to use a large frontier model. An open-weights model of about 3B parameters, Granite 4.1-3B (Owner decision 2, amended 29 December 2026), is fine-tuned with LoRA for one narrow task: writing SQLite queries from English questions. It is quantised to GGUF and served on a CPU-only host behind a clean endpoint. The site compares it with large frontier models on accuracy, latency and cost, using the same questions, and says "beats", "matches", "trails" or "inconclusive" only as the statistics allow.
 
 Every link in this plan was read on 2026-12-25. Prices, limits and versions are as published on that date. Section 10 lists what could not be confirmed.
 
@@ -22,6 +22,16 @@ An independent review found the first draft sound after corrections. Kane then d
 - **The verdict gains "inconclusive",** with an interval table; site wording follows it. The two test sets are reported separately, and the headline "650 unseen questions" is gone.
 - **Reference queries are checked by a person** (Owner decision 7). The drafting model family is recorded per item, and the fresh set stays private until every frontier run is done.
 - **Later corrections are applied at their entries:** pinned mini-dev revision, stricter scoring variants, zero-shot frontier runs, latency split into cold, cache miss and warm, a llama.cpp build tag, edge rate-limit keys, and a legal read before the licence choice.
+
+## Changes on 29 December 2026, after entry 2
+
+Entry 2's trial ran on 28 December 2026; its log is [qa/entry-02-spike.md](qa/entry-02-spike.md). On 29 December Kane took Owner decision 2: Granite 4.1-3B. Each change below follows from that decision or from the trial's measurements, and is marked "Amended 29 December 2026 (entry 2)" where it stands. The words on the test sets and the training data are not changed here; a check of them was under way, and any change it brings comes with entry 4.
+
+- **The base model is Granite 4.1-3B** (2.2, decision 2), with no thinking mode to settle. Qwen3.5-4B's result stays, short, as what was tried.
+- **The training time is measured,** and replaces the estimate (2.3).
+- **The fallback ladder, the CI smoke model and the licence read** follow the choice (2.3, entry 10, decision 3b), as does the note on prompt caching (2.4).
+- **The spike's step logs are in the repository** (7.2), so that CI recomputes the log's numbers.
+- **Risks and "Not verified" lines** that the trial answered are updated (9, 10).
 
 ## 1. What a visitor can do and see
 
@@ -63,11 +73,18 @@ Qwen publishes FP8 and GPTQ builds only for 27B and larger, and no quantised 4B 
 
 **Recommendation: Qwen3.5-4B if entry 2 passes; Granite 4.1-3B if it fails.**
 
+**Decided: Granite 4.1-3B** (Owner decision 2). Amended 29 December 2026 (entry 2), because the trial showed Granite 4.1-3B training inside the card at the p95 prompt length and left Qwen3.5-4B undecided: Qwen3.5-4B loaded, but its first training step did not end before the computer's memory ran out. The model is the post-trained `ibm-granite/granite-4.1-3b` at revision `c0650403e44e78ec0262dab1c90914c65b196c4e`, the one the trial trained.
+
 Variant and thinking mode are settled in entry 2, and the choice is fixed before entry 4 writes the training format. The default is the post-trained model with `enable_thinking=False`, emitting SQL only. Entry 2 tests it against `-Base` on 20 prompts and switches if think blocks leak or the format drifts. Entry 9 reports the untuned model with thinking off as the baseline, and thinking on as a labelled extra row, because thinking is its default.
+
+Amended 29 December 2026 (entry 2), for Granite 4.1-3B:
+- **The variant** is the post-trained model. `granite-4.1-3b-base` was not tried.
+- **There is no thinking mode to settle.** Granite's chat template at that revision has none. The answer is the SQL and the end token, with nothing before it, and entry 9 has no thinking row.
+- **Granite's zero-shot answers were not tried** in entry 2, which tried only Qwen3.5-4B's. Entry 9 is the first to see whether Granite's untuned answers drift from the format.
 
 ### 2.3 The training stack on native Windows (no Linux subsystem)
 
-**Status: unknown for Qwen3.5.** No primary or secondary report of a working native-Windows Qwen3.5 training run has been found. The facts:
+**Status: unknown for Qwen3.5.** No primary or secondary report of a working native-Windows Qwen3.5 training run has been found. Amended 29 December 2026 (entry 2): tried and still unknown. On variant A, Qwen3.5-4B loaded straight to the card and the fla path was chosen, but its first training step did not end before the computer's free memory fell under the launcher's floor; the cause is not shown. Granite 4.1-3B trained on variant A at the p95 length. The facts read before the trial:
 - **Unsloth.** Its [Windows page](https://unsloth.ai/docs/get-started/install/windows-installation) offers Conda, Docker or WSL. Docker GPU needs the WSL 2 backend ([Docker](https://docs.docker.com/desktop/features/gpu/)), which Kane ruled out. That leaves a plain environment. The page's only Windows log is Gemma 3 270M in 4-bit.
 - **Unsloth's pins.** Resolving Unsloth 2026.12.16 today shows it needs `torch<2.15.0`, `transformers<=5.18.0` and `datasets<5` ([PyPI](https://pypi.org/pypi/unsloth/2026.12.16/json)). So it gets its own environment (variant B).
 - **Kernels.** `causal-conv1d` 1.7.0 ships only a source tarball ([PyPI](https://pypi.org/pypi/causal-conv1d/json)), and a "failed to build" report sits in [Unsloth #4688](https://github.com/unslothai/unsloth/issues/4688), so the plan never installs it. `flash-linear-attention` 0.6.2 is a pure-Python wheel; its Windows status is unknown.
@@ -90,6 +107,8 @@ So the run is tight at 2k tokens even with a chunked loss, and over 12 GB withou
 3. Granite 4.1-3B.
 4. Colab or a paid cloud GPU, by Owner decision.
 
+Amended 29 December 2026 (entry 2): entry 2 ended on rung 3. Rung 1 was not tried, because variant B is not approved, and rung 2 did not pass, because Qwen3.5-4B's first step did not end. Granite 4.1-3B on variant A is now the base. If its full run fails in entry 12, rung 4 is next. Qwen3.5-4B comes back only if its first training step is shown to end on the card.
+
 Plain bitsandbytes does not help here: an 8-bit optimiser saves almost nothing on about 30M LoRA parameters.
 
 **The shared machine.**
@@ -100,11 +119,10 @@ Plain bitsandbytes does not help here: an 8-bit optimiser saves almost nothing o
 - A hard kill resumes from the last periodic checkpoint, because the computer can be needed for something else before the stop file is seen.
 - Each run writes a manifest: seed, commit, lock hash, driver, CUDA version, tokens per second, and peak dedicated memory.
 
-**Estimated hours per run** (an estimate, not a measurement):
-- 6 × 4.2B parameters × 19.8M tokens (6,601 examples × about 1,500 tokens × 2 epochs) ≈ 5.0 × 10¹⁷ FLOPs.
-- NVIDIA lists the RTX 4070 at 466 "AI TOPS" ([NVIDIA](https://www.nvidia.com/en-us/geforce/graphics-cards/40-series/rtx-4070-family/)). The Ada whitepaper's RTX 4090 ratio of FP8 sparse to dense BF16 with FP32 accumulation is 1,321.2 to 165.2, a factor of 8 ([whitepaper](https://images.nvidia.com/aem-dam/Solutions/geforce/ada/nvidia-ada-gpu-architecture.pdf)). That gives about 58.3 TFLOPS for the 4070, if the same rule holds for it.
-- At 25 to 45% utilisation, a run takes **5.3 to 9.5 hours**.
-- The PyTorch fallback path could cut throughput several times over. Entry 2's measured tokens per second replace this estimate.
+**Hours per run, measured for Granite 4.1-3B.** Amended 29 December 2026 (entry 2): the measurement replaces the estimate made here before the trial, which was 5.3 to 9.5 hours for two epochs of Qwen3.5-4B, from a FLOP count and an assumed utilisation of 25 to 45%.
+- At batch 1, Granite ran at 1,153 to 1,320 tokens a second, measured at 658 and 6,615 tokens.
+- One epoch over all 9,428 rows of the BIRD train set, as the trial tokenised them, takes about 2.2 to 2.5 hours; two take 4.4 to 5.0 hours. **So one epoch fits an evening of three hours, and two do not, at batch 1.** Entry 4 fixes the training set, and the time scales with its tokens.
+- The arithmetic, its two ways of counting and its limits are in the entry 2 log, section 7. Rows shorter than 658 tokens were not timed, and no whole epoch was run.
 
 ### 2.4 Quantisation and serving
 
@@ -112,7 +130,7 @@ Plain bitsandbytes does not help here: an 8-bit optimiser saves almost nothing o
 
 Serve with `llama serve` ([README](https://github.com/ggml-org/llama.cpp)), which exposes an OpenAI-compatible API. GitHub marks v1.2.0 (16 Dec) as the latest release, but it carries only a tag file. Binaries ship on build tags such as b13710 (25 Dec) ([releases](https://github.com/ggml-org/llama.cpp/releases)), so pin a build tag.
 
-**Prompt caching on a hybrid model.** With a hybrid model, "a prompt that differs before the end can only be reused from a checkpoint". `--checkpoint-min-step` defaults to 8192 tokens ([server README](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md)). So the schema goes first and the question in the last user message, with the spacing lowered and the server log checked for full re-processing.
+**Prompt caching on a hybrid model.** With a hybrid model, "a prompt that differs before the end can only be reused from a checkpoint". `--checkpoint-min-step` defaults to 8192 tokens ([server README](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md)). So the schema goes first and the question in the last user message, with the spacing lowered and the server log checked for full re-processing. Amended 29 December 2026 (entry 2): Granite 4.1-3B is a dense transformer, not a hybrid, so this limit does not apply to it. The layout stays, because any prefix cache reuses a shared schema.
 
 **Host: decided at entry 19, once a model exists** (Owner decision 5). The options as read today:
 - **Oracle Always Free A1:** 2 OCPU, 12 GB, 10 TB a month of outbound data. Idle instances are reclaimed only if p95 CPU, network and memory are all below 20% over 7 days. A card is needed at sign-up for identity checks ([limits](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm), [FAQ](https://www.oracle.com/cloud/free/faq/)).
@@ -250,7 +268,7 @@ Each entry is one pull request, reviewed independently and merged after QA.
    - Verifiable: recorded fixtures produce the expected predictions and costs. Depends on: 6.
 9. **Base-model baseline and contamination probe** on both test sets. **Owner** (slot).
    - Verifiable: stored predictions and a probe report in `docs/results/`. Depends on: 2, 5, 6.
-10. **CI smoke model.** `ggml-org/Qwen3.5-0.8B-GGUF`, which the llama.cpp README lists, or a Granite equivalent if entry 2 fails.
+10. **CI smoke model.** `ggml-org/Qwen3.5-0.8B-GGUF`, which the llama.cpp README lists, or a Granite equivalent if entry 2 fails. Amended 29 December 2026 (entry 2): a Granite GGUF, because Granite 4.1-3B is the base model. As read on 29 December 2026, IBM publishes no Granite 4.1 GGUF smaller than [granite-4.1-3b-GGUF](https://huggingface.co/ibm-granite/granite-4.1-3b-GGUF) (Q4_K_M 2.10 GB). The smallest Granite GGUF is [granite-4.0-350m-GGUF](https://huggingface.co/ibm-granite/granite-4.0-350m-GGUF) (Apache 2.0, Q4_K_M 237 MB), whose config names another architecture (`granitemoehybrid`). Entry 10 chooses between them against its 10-minute limit.
     - Verifiable: the CI job passes in under 10 minutes, which is unmeasured until then. Depends on: 2, 6.
 11. **Results schema and local latency harness.** RTX 4070, plus llama.cpp held to 2 CPU threads as a labelled host proxy; cold, miss and warm. **Owner** (slot).
     - Verifiable: tables are rebuilt from stored JSON in CI. Depends on: 2, 6.
@@ -354,15 +372,18 @@ If it passes, the measured tokens per second replace the estimate in 2.3. **Fail
 
 Raw outputs stay on the training computer. The report in `docs/qa/` names no machine or path.
 
+Amended 29 December 2026 (entry 2): the trial ran on 28 December 2026. What ran, what ran in part and what did not, and each pass condition, are in [qa/entry-02-spike.md](qa/entry-02-spike.md). The two Granite step logs and the token statistics, cleaned of paths and machine names, are in `training/results/spike/`, because a number stands only when CI recomputes it from committed results (`AGENTS.md`). The checkpoints, the launcher logs and the dataset text stay on the training computer.
+
 ## 8. Owner decisions
 
 1. **Task** (now). Options: text-to-SQL, triage, JSON extraction.
    - Recommended: **text-to-SQL.** Open data, an objective metric, no overlap.
 2. **Base model** (end of entry 2). Options: Qwen3.5-4B, or Granite 4.1-3B.
    - Recommended: **whichever passes entry 2, Qwen first.** The spike's evidence decides, not opinion.
+   - **Decided: Granite 4.1-3B,** by Kane on 29 December 2026: "Granite, đi tiếp ngay" (Granite, go on now). He was told that Granite 4.1-3B had been shown to train inside the card, and that Qwen3.5-4B was undecided because its first training step did not end before the computer's memory ran out. Not every pass condition of entry 2 was shown for Granite; the log answers each (section 9 there).
 3a. **Training data** (entry 4). Options: BIRD23-train-filtered plus a SynSQL subset; filtered BIRD only; SynSQL only.
    - Recommended: **BIRD plus SynSQL.** It is in-distribution, and the choice is reversible by retraining.
-3b. **Licence of the weights** (entry 24, after a legal read). The read covers whether trained weights are "Adapted Material" ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode.en)), serving BIRD databases to browsers, the fresh set's source-data licences, and keeping Qwen's Apache 2.0 notice. Options: CC BY-SA 4.0 or Apache 2.0.
+3b. **Licence of the weights** (entry 24, after a legal read). The read covers whether trained weights are "Adapted Material" ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode.en)), serving BIRD databases to browsers, the fresh set's source-data licences, and keeping Qwen's Apache 2.0 notice (amended 29 December 2026, entry 2: Granite's Apache 2.0 notice, since Granite 4.1-3B is the base model). Options: CC BY-SA 4.0 or Apache 2.0.
    - Recommended: **CC BY-SA 4.0** unless the read says otherwise. It is the cautious choice.
 4. **Frontier models and budget** (entry 17). Options: Opus 5.6 + gpt-6.3-astra + Haiku 5.5; Claude only; add Gemini Carbon.
    - Recommended: **the first, capped at about $60,** re-priced then. Two vendors' largest models make the claim credible, and a cheap model keeps it honest.
@@ -389,29 +410,36 @@ Raw outputs stay on the training computer. The report in `docs/qa/` names no mac
     - Recommended: **its own subdomain.** Separate traffic and limits.
 12. **Approval of entry 2's table and setting** (before entry 2). Options: variant A only; A and B.
     - Recommended: **A now; B only after its four packages with unstated licences are checked.** It keeps the approval clean.
+   - Amended 29 December 2026 (entry 2): only variant A ran. With Granite 4.1-3B chosen, no planned step needs variant B. Variant A's `pyproject.toml` and lock are in `training/`.
 
 ## 9. Risks
 
 - **Wrong reference answers dominate the result.** At 150 items, a few wrong references move EX more than the gap being claimed. Owner decision 7 and the adjudication queue address it.
 - **The data cannot support "matches" or a small "beats".** The verdict reads "inconclusive", and the interval is always printed.
-- **Silent spill to system memory** can turn a 6-hour run into days with no error. The NVIDIA setting and the dedicated-VRAM check guard against it.
-- **The Windows stack fails for Qwen3.5.** Entry 2 runs the ladder; Granite 4.1-3B is the tested control.
+- **Silent spill to system memory** can turn a 6-hour run into days with no error. The NVIDIA setting and the dedicated-VRAM check guard against it. Amended 29 December 2026 (entry 2): the setting is untested, because no out-of-memory error occurred, and the trial did not read the card's shared-memory counter. At the p95 length Granite's whole card came close to full.
+- **The Windows stack fails for Qwen3.5.** Entry 2 runs the ladder; Granite 4.1-3B is the tested control. Amended 29 December 2026 (entry 2): it did not pass for Qwen3.5-4B, whose first step did not end, and Granite 4.1-3B is the base model.
+- **The computer, not the card, limits a run.** Added 29 December 2026 (entry 2): in the trial, each model load took many gigabytes of the system drive while Windows grew its page file, and Qwen3.5-4B's run ended when the computer's free memory ran low. A run loads the model once, and starts only with that space and memory free.
+- **The longest example was never run.** Added 29 December 2026 (entry 2): entry 12 runs one step at the longest training example, and a kill and resume, on the card before the real run.
 - **Unsloth's version caps** (`torch<2.15`, `transformers<=5.18.0`) lag the plain stack and may block variant B.
 - **Slow prefill on a free host.** A schema-cache miss may take tens of seconds. Entry 11 measures the proxy first, and precomputed answers stay the main path.
 - **Self-preference bias** in Claude-drafted items scored against Claude. The second drafter family, per-drafter results and adjudication address it.
 - **Contamination after publication.** The set is published only after entry 18, and later runs carry a label.
 - **Thinking defaults and price changes** (some Gemini prices double on 1 Jan 2027) inflate cost and latency. Reasoning settings are fixed and reported for every model; prices and data terms are re-read at entry 17.
-- **The home computer is often off.** Slots, 15-minute checkpoints, and resume after a kill.
+- **The home computer is often off.** Slots, 15-minute checkpoints, and resume after a kill. Amended 29 December 2026 (entry 2): the resume after a kill was shown only on the CPU with a tiny model, not on the card.
 
 ## 10. Not verified
 
 - Any native-Windows Qwen3.5 training run with these pins, successful or not. Whether fla's kernels run under triton-windows, and whether the `kernels` package fetches Windows builds, or how to force each path.
+  - Amended 29 December 2026 (entry 2): a run was tried and did not finish its first step, so a successful one is still not verified. fla imported and its path was chosen, but whether its kernels run is not shown. The `kernels` package does try to fetch a kernel from the Hub (`kernels-community/rotary`), and `USE_HUB_KERNELS=NO` stops it; whether Windows builds exist there is not verified.
 - That torch 2.15.0+cu132 bundles the CUDA libraries. I inferred this from its having no NVIDIA package dependencies on PyPI.
+  - Amended 29 December 2026 (entry 2): the trial trained on the card from a lock with no NVIDIA package, but did not check whether the libraries came from the wheel or from the computer.
 - Whether `TRITON_HOME` and `TORCHINDUCTOR_CACHE_DIR` keep every cache inside the folder on Windows. The triton-windows README names the default folders but no variable.
 - The licences and the purpose of torchao, cut-cross-entropy, hf-transfer and mslk.
 - The training time: 58.3 TFLOPS assumes the 4070 follows the 4090's ratio; utilisation and tokens per example are guesses.
+  - Amended 29 December 2026 (entry 2): replaced by the measurement in 2.3. Still not verified: a whole epoch, and the speed on rows shorter than the p50 run.
 - Prefill speed on 2 OCPU A1, and the cache hit rate for the planned prompt layout.
 - BIRD prompt lengths with the real template; the demo databases' sizes against 25 MiB; whether the mini-dev databases are disjoint from the training databases; the error rate left after the 28 Oct 2026 mini-dev update.
+  - Amended 29 December 2026 (entry 2): the BIRD prompt lengths were measured with Granite's template (entry 2 log, section 6). The rest of this line stands.
 - The time to check one reference (4 minutes) and the disagreement rate (30%): both are my estimates, measured in entry 5. Upwork platform fees and annotator availability.
 - Whether the Workers rate-limit binding is on the Free plan.
 - Frontier model names, prices, cutoffs and data terms at the time of entry 17.

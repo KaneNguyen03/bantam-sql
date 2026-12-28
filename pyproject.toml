@@ -17,11 +17,11 @@ select = ["E", "F", "W", "I", "B", "UP", "PGH", "RUF"]
 [tool.mypy]
 strict = true
 python_version = "3.12"
-files = ["python", "tools"]
+files = ["python", "tools", "training"]
 explicit_package_bases = true
 mypy_path = ["python/eval/src", "tools"]
 
 [tool.pytest]
-testpaths = ["python", "tools"]
+testpaths = ["python", "tools", "training"]
 addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config"]
 pythonpath = ["tools"]
