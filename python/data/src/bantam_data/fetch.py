@@ -239,12 +239,16 @@ def fetch_seed(seed: Seed, root: Path, token: str, discover: bool) -> str:
             shutil.copyfileobj(source, out, CHUNK)
     blob.unlink()
     digest = sha256_file(target)
-    if digest[:12] not in seed.tag:
+    check_seed(seed, digest, discover)
+    return digest
+
+
+def check_seed(seed: Seed, digest: str, discover: bool) -> None:
+    if f"-{seed.database}-{digest[:12]}-" not in seed.tag:
         raise FetchError(
             f"{seed.tag}: seed.sqlite SHA-256 {digest} does not match its tag"
         )
     verify(digest, seed.sha256, seed.tag, discover)
-    return digest
 
 
 def fetch_databases(root: Path, discover: bool) -> dict[str, Any]:

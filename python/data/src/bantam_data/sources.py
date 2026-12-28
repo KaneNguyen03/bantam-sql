@@ -22,6 +22,10 @@ DATABASES = (
 )
 TIME_LIMIT_SECONDS = 30.0
 SQLITE_VERSION = "3.55.0"
+REFERENCE_RUNS = (
+    ("dev-20251106", "dev-zip-2024", "minidev-zip-2024"),
+    ("minidev-2026", "minidev-2026", "minidev-zip-2024"),
+)
 
 
 @dataclass(frozen=True)
@@ -124,7 +128,19 @@ DEV_ZIP = Package(
     "cdd6d19faeb45a23970b98d3ef6c40a87987c95459c2cf12076897a60cf5a630",
     "dev_20240627/dev_databases.zip",
     "dev_databases/",
-    {name: None for name in DATABASES},
+    {
+        "california_schools": "986817d793479801ed55133e55aa27e335422c0cd3866b54a3d6317b7c5f09c1",
+        "card_games": "c98bdb57fe7474da798b407785544b9af0daaad5d61fd21e2a73309493bc1227",
+        "codebase_community": "92101be6d2a9f6adceea59d38f6d1c556087f9eea1432432a21268cb1348036d",
+        "debit_card_specializing": "b3d149ad05746dbbe5116e229e17e18f09c39db43cf117d9ef3441753608b691",
+        "european_football_2": "e4d361dbeec6591a4b315877c0c481da05c8ff5a3d389b34d6e17b6f15bee4e0",
+        "financial": "d15d89cdb068a202b6f2b99342af44dffc1d52545b39ceaf62efdc0ba570101e",
+        "formula_1": "17185981cd747f6cdc374cb02a6096db3130e6ec2ddc582fe1686a28fb4c4c8a",
+        "student_club": "eb89bcfe97eefa386a27904ec5aa15159811a7eac894ec659a36e48fa9f76b77",
+        "superhero": "75e94a2c3236ee3bb2c01fb97a1c4b4c1c269bcefd4eab1d04be323d2d0825b1",
+        "thrombosis_prediction": "e7e16d74b4731b4b8d33fdbe8c29cd5622620788ce8d1f335631f65fc7cf1db9",
+        "toxicology": "f5fa7f21af1ad878ff8fef1b0582b8cb2d7ed63dbac65ff16d2ba05667650c5b",
+    },
 )
 MINIDEV_ZIP = Package(
     "minidev-zip-2024",
@@ -133,7 +149,19 @@ MINIDEV_ZIP = Package(
     "cc48ba16838204e4e214512030cb572eeb5f7bcdd999bae4b9b6ff12ec13b92f",
     "",
     "minidev/MINIDEV/dev_databases/",
-    {name: None for name in DATABASES},
+    {
+        "california_schools": "c0903eec662e63068fd1d14403d3d6c1d473287fc10c4356333ea58f878db983",
+        "card_games": "c98bdb57fe7474da798b407785544b9af0daaad5d61fd21e2a73309493bc1227",
+        "codebase_community": "92101be6d2a9f6adceea59d38f6d1c556087f9eea1432432a21268cb1348036d",
+        "debit_card_specializing": "b3d149ad05746dbbe5116e229e17e18f09c39db43cf117d9ef3441753608b691",
+        "european_football_2": "f72f5c9b990371417288a67b27a02e601ef904d45525c2c9f7931fb01001c536",
+        "financial": "d15d89cdb068a202b6f2b99342af44dffc1d52545b39ceaf62efdc0ba570101e",
+        "formula_1": "79770caf966707e35516fa566e24b40ae515c74ec1ec4631235245645b87b24d",
+        "student_club": "eb89bcfe97eefa386a27904ec5aa15159811a7eac894ec659a36e48fa9f76b77",
+        "superhero": "75e94a2c3236ee3bb2c01fb97a1c4b4c1c269bcefd4eab1d04be323d2d0825b1",
+        "thrombosis_prediction": "87583183c3dc472fba04de702965560a9d7c0a548836613f242317e0eeb83f00",
+        "toxicology": "35ef27ae6bdfda530e125ed369666ac0abb8bc8c0bcc0ad09407f547ecb61a93",
+    },
 )
 PACKAGES = (DEV_ZIP, MINIDEV_ZIP)
 
@@ -142,61 +170,61 @@ SEEDS = (
         "california_schools",
         "harbor-minidev1024-r1-california_schools-c0903eec662e-1e876b3a",
         "sha256:8569ccfa46196208519bde00dc8b6e560678a03dc8eee9df99fcded4a3783c2b",
-        None,
+        "c0903eec662e63068fd1d14403d3d6c1d473287fc10c4356333ea58f878db983",
     ),
     Seed(
         "card_games",
         "harbor-minidev1024-r1-card_games-c98bdb57fe74-1e876b3a",
         "sha256:0276b4212ff242b539f9e53b397fdf5fd5d2e6d9c856aeb8b5ae608d51ba8824",
-        None,
+        "c98bdb57fe7474da798b407785544b9af0daaad5d61fd21e2a73309493bc1227",
     ),
     Seed(
         "codebase_community",
         "harbor-minidev1024-r1-codebase_community-92101be6d2a9-1e876b3a",
         "sha256:930386ab044a4b31e0056fb989891671e3cb7e91b12a155a0d94962966ce90db",
-        None,
+        "92101be6d2a9f6adceea59d38f6d1c556087f9eea1432432a21268cb1348036d",
     ),
     Seed(
         "debit_card_specializing",
         "harbor-minidev1024-r1-debit_card_specializing-b3d149ad0574-1e876b3a",
         "sha256:5f5105b18d68ca94d8343f0149a1913c401edecdbf2bcc5794306321867ef83a",
-        None,
+        "b3d149ad05746dbbe5116e229e17e18f09c39db43cf117d9ef3441753608b691",
     ),
     Seed(
         "european_football_2",
         "harbor-minidev1024-r1-european_football_2-f72f5c9b9903-1e876b3a",
         "sha256:abd13f5508b88e42767d43aa1b48c3dd6fba5cabcea94b317253ed553c5ab1c6",
-        None,
+        "f72f5c9b990371417288a67b27a02e601ef904d45525c2c9f7931fb01001c536",
     ),
     Seed(
         "financial",
         "harbor-minidev1024-r1-financial-d15d89cdb068-1e876b3a",
         "sha256:da9a4cc478ae9e557ebe09c87bc5de73a6285efc73d5a74216fcda49c9e0ee71",
-        None,
+        "d15d89cdb068a202b6f2b99342af44dffc1d52545b39ceaf62efdc0ba570101e",
     ),
     Seed(
         "formula_1",
         "harbor-minidev1024-r1-formula_1-79770caf9667-1e876b3a",
         "sha256:66b2ceb89e1944cae67540af2037956596f34eaf1a206a76b03362035bc586ef",
-        None,
+        "79770caf966707e35516fa566e24b40ae515c74ec1ec4631235245645b87b24d",
     ),
     Seed(
         "student_club",
         "harbor-minidev1024-r1-student_club-eb89bcfe97ee-1e876b3a",
         "sha256:0a3b5bbc328122c9a8df23b0aa60ee262d6bc23a1ac10d787ff5484f267f172d",
-        None,
+        "eb89bcfe97eefa386a27904ec5aa15159811a7eac894ec659a36e48fa9f76b77",
     ),
     Seed(
         "superhero",
         "harbor-minidev1024-r1-superhero-75e94a2c3236-1e876b3a",
         "sha256:f08a59d7fa72ee0f719adc00fc1cc3cb6c721699b29146b05a00472c9e516488",
-        None,
+        "75e94a2c3236ee3bb2c01fb97a1c4b4c1c269bcefd4eab1d04be323d2d0825b1",
     ),
     Seed(
         "thrombosis_prediction",
         "harbor-minidev1024-r1-thrombosis_prediction-87583183c3dc-1e876b3a",
         "sha256:908b4bb0961baf42e0508b62a70e4301d60ec51952ad7c25b04777bc29bb29a6",
-        None,
+        "87583183c3dc472fba04de702965560a9d7c0a548836613f242317e0eeb83f00",
     ),
     Seed(
         "toxicology",

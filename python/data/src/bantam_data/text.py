@@ -31,12 +31,15 @@ def band(text: str) -> str:
     return BANDS[1] if words <= 60 else BANDS[2]
 
 
-def mask_sql(sql: str) -> str:
+def mask_sql(sql: str, keep_length: bool = False) -> str:
     def replace(match: re.Match[str]) -> str:
         token = match.group(0)
+        size = len(token) if keep_length else 1
         if token.startswith(("--", "/*")):
-            return " "
-        return "''" if token.startswith("'") else "q"
+            return " " * size
+        if token.startswith("'"):
+            return "'" + " " * (len(token) - 2) + "'" if keep_length else "''"
+        return "q" * size
 
     return SQL_TOKEN.sub(replace, sql).upper()
 

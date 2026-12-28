@@ -1,4 +1,6 @@
 import hashlib
+import json
+import re
 import sqlite3
 import time
 from collections import Counter
@@ -9,7 +11,10 @@ from pathlib import Path
 from typing import Any
 
 from bantam_data.sources import SQLITE_VERSION, TIME_LIMIT_SECONDS
+from bantam_data.text import mask_sql
 
+TIE_RUNS = 16
+TIE_PROBE_SECONDS = 2.0
 ALLOWED = {
     sqlite3.SQLITE_SELECT,
     sqlite3.SQLITE_READ,
@@ -67,6 +72,39 @@ def fingerprint(lines: Iterable[str]) -> str:
     return hashlib.sha256("\n".join(lines).encode()).hexdigest()[:16]
 
 
+def top_level(masked: str, pattern: str) -> list[int]:
+    depth, levels = 0, []
+    for character in masked:
+        depth += {"(": 1, ")": -1}.get(character, 0)
+        levels.append(depth)
+    return [m.start() for m in re.finditer(pattern, masked) if levels[m.start()] == 0]
+
+
+def tiebreak(sql: str) -> str | None:
+    masked = mask_sql(sql, keep_length=True)
+    orders = top_level(masked, r"\bORDER\s+BY\b")
+    limits = top_level(masked, r"\bLIMIT\b")
+    if not orders or not limits or limits[-1] < orders[-1]:
+        return None
+    if top_level(masked[orders[-1] :], r"\bSELECT\b"):
+        return None
+    cut = limits[-1]
+    return sql[:cut].rstrip() + ", RANDOM() " + sql[cut:]
+
+
+def tie_at_limit(database: Path, sql: str, limit: float) -> bool | None:
+    probe = tiebreak(sql)
+    if probe is None:
+        return None
+    seen = set()
+    for _ in range(TIE_RUNS):
+        outcome = run(database, probe, limit)
+        if outcome.status not in ("ok", "empty"):
+            return None
+        seen.add(fingerprint(sorted(set(canonical(outcome.rows)))))
+    return len(seen) > 1
+
+
 def check(
     database: Path, sql: str, limit: float = TIME_LIMIT_SECONDS
 ) -> dict[str, Any]:
@@ -93,6 +131,8 @@ def check(
             "floats": any(isinstance(v, float) for r in first.rows for v in r),
         }
     )
+    if first.seconds < TIE_PROBE_SECONDS:
+        out["tie_at_limit"] = tie_at_limit(database, sql, limit)
     return out
 
 
@@ -122,44 +162,93 @@ def task(job: tuple[str, int, str, str, str, float]) -> dict[str, Any]:
     return result
 
 
-def summary(results: list[dict[str, Any]]) -> dict[str, Any]:
-    out: dict[str, Any] = {}
-    for name in sorted({r["set"] for r in results}):
-        subset = [r for r in results if r["set"] == name]
-        flags = (
-            "unstable",
-            "order_set",
-            "order_list",
-            "duplicates",
-            "duplicate_columns",
-            "nulls",
-            "floats",
-        )
-        out[name] = {
-            "questions": len(subset),
-            "status": dict(sorted(Counter(r["status"] for r in subset).items())),
-            **{flag: sum(1 for r in subset if r.get(flag)) for flag in flags},
-            "differs_on_other_db": sum(
-                1 for r in subset if r.get("same_on_other_db") is False
-            ),
-            "other_db_status": dict(
-                sorted(Counter(r.get("other_db", "-") for r in subset).items())
-            ),
-        }
-    return out
+FLAGS = (
+    "unstable",
+    "order_set",
+    "order_list",
+    "tie_at_limit",
+    "duplicates",
+    "duplicate_columns",
+    "nulls",
+    "floats",
+)
+NOTICE = (
+    "Outcomes of the reference queries of BIRD-SQL Dev (2025-11-06) and BIRD Mini-Dev "
+    "(October 2026), by the BIRD team, CC BY-SA 4.0, run on the pinned databases. "
+    "Ids, counts and hashes only. See docs/testsets.md."
+)
+
+
+def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    return {
+        "questions": len(rows),
+        "status": dict(sorted(Counter(r["status"] for r in rows).items())),
+        **{flag: sum(1 for r in rows if r.get(flag)) for flag in FLAGS},
+        "differs_on_other_db": sum(
+            1 for r in rows if r.get("same_on_other_db") is False
+        ),
+        "other_db_status": dict(
+            sorted(Counter(r.get("other_db", "-") for r in rows).items())
+        ),
+    }
 
 
 def check_all(
-    jobs: list[tuple[str, int, str, str, str, float]], workers: int
+    jobs: list[tuple[str, int, str, str, str, float]],
+    runs: list[tuple[str, str, str]],
+    workers: int,
 ) -> dict[str, Any]:
     if sqlite3.sqlite_version != SQLITE_VERSION:
         raise RuntimeError(f"SQLite {sqlite3.sqlite_version}, pinned {SQLITE_VERSION}")
     with Pool(workers) as pool:
-        results = sorted(
-            pool.map(task, jobs, chunksize=1), key=lambda r: (r["set"], r["id"])
-        )
-    return {
+        results = pool.map(task, jobs, chunksize=1)
+    report: dict[str, Any] = {
+        "notice": NOTICE,
         "sqlite_version": sqlite3.sqlite_version,
-        "summary": summary(results),
-        "results": results,
+        "time_limit_seconds": TIME_LIMIT_SECONDS,
+        "tie_runs": TIE_RUNS,
+        "runs": {},
     }
+    for name, here, other in runs:
+        rows = sorted(
+            (
+                {
+                    k: (round(v, 1) if k == "seconds" else v)
+                    for k, v in r.items()
+                    if k != "set"
+                }
+                for r in results
+                if r["set"] == f"{name}@{here}"
+            ),
+            key=lambda r: int(r["id"]),
+        )
+        report["runs"][name] = {
+            "database": here,
+            "other": other,
+            "summary": summary(rows),
+            "results": rows,
+        }
+    return report
+
+
+def dumps(report: dict[str, Any]) -> str:
+    lines = ["{"]
+    lines += [
+        f"  {json.dumps(k)}: {json.dumps(v)}," for k, v in report.items() if k != "runs"
+    ]
+    lines.append('  "runs": {')
+    names = list(report["runs"])
+    for position, name in enumerate(names):
+        block = report["runs"][name]
+        lines.append(f"    {json.dumps(name)}: {{")
+        lines += [
+            f"      {json.dumps(k)}: {json.dumps(block[k])},"
+            for k in ("database", "other", "summary")
+        ]
+        lines.append('      "results": [')
+        rows = [f"        {json.dumps(r)}" for r in block["results"]]
+        lines.append(",\n".join(rows))
+        lines.append("      ]")
+        lines.append("    }" + ("," if position < len(names) - 1 else ""))
+    lines += ["  }", "}"]
+    return "\n".join(lines) + "\n"

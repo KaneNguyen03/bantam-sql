@@ -7,10 +7,11 @@ from pathlib import Path
 from typing import Any
 
 from bantam_data import fetch, manifest, overlap, references
-from bantam_data.sources import DATABASES, TIME_LIMIT_SECONDS
+from bantam_data.sources import DATABASES, REFERENCE_RUNS, TIME_LIMIT_SECONDS
 
 MANIFEST = Path("testsets/manifest.json")
 OVERLAP = Path("testsets/overlap.json")
+REFERENCES = Path("testsets/reference-check.json")
 
 
 def write_or_check(text: str, path: Path, write: bool) -> int:
@@ -83,10 +84,7 @@ def main() -> int:
     diff.add_argument("folders", nargs="+")
     diff.add_argument("--report", type=Path, required=True)
     check = commands.add_parser("references")
-    check.add_argument(
-        "--run", nargs="+", action="append", required=True, metavar="SET FOLDER [OTHER]"
-    )
-    check.add_argument("--out", type=Path, required=True)
+    check.add_argument("--out", type=Path, default=REFERENCES)
     check.add_argument("--workers", type=int, default=os.cpu_count() or 1)
     check.add_argument("--limit", type=float, default=TIME_LIMIT_SECONDS)
     args = parser.parse_args()
@@ -121,11 +119,14 @@ def main() -> int:
         args.report.write_text(json.dumps(result, indent=1) + "\n", "utf-8")
         return 0
     fetch.fetch_small(root)
-    result = references.check_all(jobs(root, args.run, args.limit), args.workers)
-    args.out.write_text(
-        json.dumps(result, indent=1, ensure_ascii=False) + "\n", "utf-8"
+    runs = [list(run) for run in REFERENCE_RUNS]
+    report = references.check_all(
+        jobs(root, runs, args.limit), list(REFERENCE_RUNS), args.workers
     )
-    print(json.dumps(result["summary"], indent=1))
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(references.dumps(report), "utf-8")
+    for name, block in report["runs"].items():
+        print(name, json.dumps(block["summary"]))
     return 0
 
 
