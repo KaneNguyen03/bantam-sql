@@ -19,7 +19,7 @@ strict = true
 python_version = "3.12"
 files = ["python", "tools", "training"]
 explicit_package_bases = true
-mypy_path = ["python/eval/src", "tools"]
+mypy_path = ["python/eval/src", "python/data/src", "tools"]
 
 [tool.pytest]
 testpaths = ["python", "tools", "training"]
