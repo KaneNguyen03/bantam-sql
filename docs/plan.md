@@ -45,6 +45,16 @@ The plan's test did not hold. Section 4 pinned the October 2026 mini-dev as "an 
 - **After the closing review of pull request 5,** marked "Amended 29 December 2026 (closing review of pull request 5)": the old answer form marked as replaced (2.2); the four choices the rule for going on still left open, fixed (4.1); the extra row's prompts pinned; the licence beside the quoted sentences; the fifteen near copies named.
 - **After the review of pull request 5,** each change marked "Amended 29 December 2026 (review of pull request 5)": one form of answer for every model, and the prompt less BIRD's two sentences that ask for steps (2.2); no worked example with the same query skeleton, and what version 2 shows (4.1); the rule for going on, whole (4.1, decision 14); one owner for the length limit, and entry 9's worked examples on BIRD dev only (7.1); decision 3a's options.
 
+## Changes on 29 December 2026, with the scorer (entry 6)
+
+Entry 6 built the scorer, the statistics and the verdict words; its log is [qa/entry-06-scorer.md](qa/entry-06-scorer.md). On 29 December, before anybody had seen a number, Kane answered two questions: sqlglot may be used, and the pilot's limit is ten points. Each change below is marked "Amended 29 December 2026 (entry 6)" where it stands.
+
+- **Kane's two answers** stand in 4 (sqlglot), and in 4.1 and decision 14 (ten points, measured as the planner decided after the review of pull request 5; entry 6's proposal to hold the interval's lower end against them is withdrawn).
+- **Scoring** gets a written rule for reading an answer, a time limit counted in SQLite steps instead of seconds, a score that tolerates extra columns, and the queue of suspected references (4).
+- **The word** is drawn from strict EX, as entry 6 proposes; the official EX stands beside it (4).
+- **A word needs 75 questions,** on a whole set and on a slice; the design brief's 30 is not taken (4).
+- **Risks and "Not verified" lines** follow (9, 10).
+
 ## 1. What a visitor can do and see
 
 The demo in two minutes:
@@ -207,7 +217,12 @@ The 100,000 requests a day are per account, but static assets are free and unlim
 - The official BIRD EX is `set(predicted) == set(reference)`, with a 30 s timeout, and every error scores 0 ([evaluation_ex.py](https://raw.githubusercontent.com/bird-bench/mini_dev/main/evaluation/evaluation_ex.py)). It is kept for agreement with the official scorer.
 - Added: a strict variant (multiset comparison, order-sensitive when the reference has `ORDER BY`); EX with empty-reference items excluded; Soft-F1; valid-SQL rate; refusal accuracy; and a "suspected reference error" adjudication queue.
 - The SQLite version is pinned, and `sqlite_version()` is recorded in CI and in sql.js, because the browser's 5 s limit can disagree with the scorer's 30 s.
-- Error categories by sqlglot rules: syntax, unknown table or column, join, aggregation or GROUP BY, filter value, unused evidence, extra or missing columns, ordering or limit, timeout.
+- Error categories by sqlglot rules: syntax, unknown table or column, join, aggregation or GROUP BY, filter value, unused evidence, extra or missing columns, ordering or limit, timeout. Approved 29 December 2026 by Kane: "Được, dùng" (yes, use it), for sqlglot 30.41.0 (MIT) on the home computer and in CI. It is pinned with its hashes in `uv.lock` and brings no other package.
+- Amended 29 December 2026 (entry 6): **reading the answer,** one rule for every model, written before any real answer was scored. The answer is the last fenced block tagged `sql` or `sqlite`; with none so tagged, the last fenced block; with no fence, the whole reply. A fence opened and never closed is no answer, and so is a block with no statement, with more than one statement, or with a statement that does not begin with `SELECT` or `WITH`. A reply that holds `CANNOT_ANSWER` and no query is a refusal. No answer and a refusal score 0 on every right-or-wrong score and stay in n. The log lists each kind of reply with its fixtures.
+- Amended 29 December 2026 (entry 6): **execution.** Each query runs in its own process on a read-only connection (`mode=ro`, `query_only`, and an authoriser that allows reading only), with a 1 GiB heap limit and a 1,000,000-row limit (the largest reference, dev 384, returns 228,765 rows). The time limit is counted in steps of SQLite's progress handler, which are the same on every computer for one SQLite version and one database: `STEP_LIMIT` in `python/eval` is 2,500,000,000 steps. On a GitHub runner it sorts the 2,034 reference queries as BIRD's 30 s did there: every reference that took under 30 s takes fewer steps, and dev 518 (85.6 s, 3.03 billion steps) takes more. The runner did 21 to 107 million steps a second depending on the query, so the limit is no fixed number of seconds (entry 6 log). A wall-clock limit of 120 s stays as a backstop for work that SQLite does not count as steps; a query it stops is marked apart, because that depends on the computer. A stored run records the SQLite version and the step limit, and each answer its status, so a run at home and one in CI agree.
+- Amended 29 December 2026 (entry 6): **the scores.** The official EX is BIRD's, kept to agree with BIRD's code and its published numbers. Strict EX compares rows as a multiset, and as a list when the reference ends in a top-level `ORDER BY`, read by sqlglot; a question whose reference returns nothing, does not finish, or reads the clock leaves n, so strict EX is also the "EX with empty-reference items excluded". A reference that reads the clock gives another answer at another moment (dev 178 fails against itself), so no stored answer to it can stay right; the official EX keeps BIRD's rule and scores what the moment gives. The tolerant score is strict EX that also allows columns nobody asked for, the asked ones in their order. Soft-F1 is BIRD's with its known faults, so that it agrees with theirs, and it never gives a word. Every score compares floats exactly, as BIRD does.
+- Amended 29 December 2026 (entry 6): **suspected references** go to a queue for a person (`words.suspects`): those reported to BIRD (`testsets/known-issues.json`), the ten worst of entry 4a (`testsets/worst-references.json`; no score accepts another row from a tie or another five of "at least five", so a person decides), those that read the clock, those that return nothing or do not finish, and those that every model answered and none matched.
+- Amended 29 December 2026 (entry 6): sqlglot parses all 2,034 reference queries, but not a double-quoted `ESCAPE` string, which SQLite runs; it parses `DISTINCT ON`, `REGEXP` and `MATCH`, which SQLite refuses. An answer it cannot parse gets the kind "not parsed by sqlglot", and one answer can get two kinds (log).
 
 **Statistics and the verdict.** Δ is small-model EX minus frontier EX, with a paired bootstrap 95% interval [L, U] (10,000 resamples, fixed seed). The bootstrap is primary; McNemar's test is secondary.
 
@@ -228,6 +243,13 @@ The 100,000 requests a day are per account, but static assets are free and unlim
 | 650 | ±3.8 | ±2.4 | ±3.4 | ±4.2 |
 
 "Matches" is out of reach on the fresh set unless the models disagree on few items. The site therefore always prints the interval beside the word, and the generator emits "inconclusive" whenever the rules give nothing else. At 80% power, 150 items detect gaps of about 7 to 12.5 points.
+
+Amended 29 December 2026 (entry 6):
+- **The score.** The word is drawn from strict EX, as entry 6 proposes, because the official EX counts a list in the wrong order and a lost duplicate as right. The official EX is printed beside it. The pilot is decided by the official EX instead, as 4.1 fixes.
+- **The interval.** The percentile interval of 10,000 paired resamples with seed 20261229, rounded to two decimals before the rule is applied. Beside it stand the interval that resamples whole databases and McNemar's exact test.
+- **The minimum.** A word needs at least 75 paired questions, on a whole set and on a slice; below that the site prints the interval and no word. At 30, the design brief's proposal, the half-width at zero difference is about ±16 points when the models disagree on 20% of questions; at 75 it is about ±10 (normal approximation, computed by entry 6).
+- **Slices** are only those fixed before any run: the length band, the shape of the reference query, whether evidence is given, and the known or unknown group (`words.SLICES`). Any other is refused.
+- **Gaps in the runs.** A missing answer counts 0 and stays in n. A question that both runs leave out leaves n; one that only one run leaves out stops the comparison. A model against itself gives [0, 0] and "matches".
 
 **Fair comparison.**
 - Every model sees the same schema, evidence and question. The tuned model runs zero-shot; frontier models run zero-shot and 3-shot (fixed train examples), and both are reported.
@@ -275,6 +297,7 @@ Added 29 December 2026 (entry 4a), after Kane chose to narrow the job and to try
     3. **One narrow adapter:** its data, its settings and its seed are frozen and hashed before the general adapter's result on the known questions is looked at. A second one is a second pilot, and the site and the log say that it is the second.
     4. **The bootstrap:** 10,000 resamples, seed 20261229, in the code.
 - **No verdict word.** Large models may have seen these public questions, so the pilot gets no verdict word on the site. Its numbers go to `docs/qa/` with their intervals.
+  - Amended 29 December 2026 (entry 6): `words.pilot` computes each version's gain over the untuned model inside each group, and the two gains of the rule with its decision, by the official EX as the rule says, and gives no word.
 - **What it needs:** versions 1 and 2 need one card evening and no training. Versions 3 and 4 need the training hold lifted. The cheap large model needs a small spend (decision 4).
 
 **2. The decision.** Kane reads the pilot against the rule and chooses: go on to the private questions, or stop. Amended 29 December 2026 (review of pull request 5): if the rule fails, the pilot stops, unless Kane writes otherwise. If he stops, the general adapter and the untuned rows stay, and the site reports the October limit and the pilot's lesson.
@@ -343,6 +366,7 @@ Each entry is one pull request, reviewed independently and merged after QA.
 6. **Scorer, statistics and verdict generator,** including "inconclusive".
    - Verifiable: 100% agreement with BIRD's script on fixtures, and verdict fixtures for all four words. Depends on: 4.
    - Amended 29 December 2026 (entry 4a): adds the length bands, a score that tolerates extra columns beside the strict one, intervals that resample whole databases, the pilot's paired gains inside each group, and the ten worst reference queries of entry 4a as fixtures. Goes on now.
+   - Amended 29 December 2026 (entry 6): built as section 4 says. The agreement with BIRD's code on published answers and the scores of the ten worst references were run on a GitHub runner; the report is `docs/results/entry-06-scorer-check.json`.
 7. **Guardrail set and refusal scorer.**
    - Verifiable: the fixtures pass. Depends on: 6.
 8. **Frontier runner and cost calculator, with no key.** Tested on recorded API responses; zero-shot and 3-shot templates; a reasoning-settings field.
@@ -524,6 +548,7 @@ Amended 29 December 2026 (entry 2): the trial ran on 28 December 2026. What ran,
 - **The home computer is often off.** Slots, 15-minute checkpoints, and resume after a kill. Amended 29 December 2026 (entry 2): the resume after a kill was shown only on the CPU with a tiny model, not on the card.
 - **The pilot flatters.** Added 29 December 2026 (entry 4a): its questions are public, so a large model, or the local model that writes the pilot's pairs, may already know them, and three BIRD databases are not entry 5's. Entry 4b checks the pilot's pairs for near copies of BIRD dev with entry 4a's overlap code, and the pilot gets no verdict word.
 - **Narrowing gains little.** Added 29 December 2026 (entry 4a): the rule of 4.1 stops the plan before Kane writes or checks a question.
+- **Published numbers depend on the computer that scored them.** Added 29 December 2026 (entry 6): BIRD's script stops a query after 30 s of wall time, so the same answers score differently on a slower computer (entry 6 log). This project's numbers use the step limit, and its official EX is labelled with it.
 - **Anthropic's answer is no, or never comes.** Added 29 December 2026 (entry 4a): no training happens, entries 12 and 13 do not run, and the site can show only untuned and large-model rows. Rule 9 holds either way.
 - **The test material comes from the hand that writes the code.** Added 29 December 2026 (entry 4a): the public sets avoid it; entry 5's private questions need other authors, and results by drafter.
 
@@ -546,4 +571,5 @@ Amended 29 December 2026 (entry 2): the trial ran on 28 December 2026. What ran,
 - Frontier model names, prices, cutoffs and data terms at the time of entry 17.
 - Added 29 December 2026 (entry 4a): Anthropic's answer on training (decision 13); whether a gain on three BIRD databases carries to entry 5's databases; what Granite 4.1-3B scores on any BIRD set, untuned or tuned.
 - The legal status of weights trained on CC BY-SA data; that needs a lawyer, not this plan.
+- Added 29 December 2026 (entry 6): how many seconds the step limit means on the home computer; the agreement with BIRD's code on answers of the models this project will run, since it was shown on other models' published answers; whether sqlglot's error kinds match a person's reading beyond the fixtures.
 - That the 10-minute CI smoke limit holds; FINER-SQL's BIRD split; the ggml-org GGUF size.
