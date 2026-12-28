@@ -99,7 +99,7 @@ Amended 29 December 2026 (entry 2), for Granite 4.1-3B:
 - Logits at 2,048 tokens are 1.0 GB in bf16 and 2.0 GB in fp32 before their gradient, rising to 4.1 GB at 4,096 tokens.
 - The CUDA context plus the Windows desktop add perhaps 1 to 1.5 GB.
 
-So the run is tight at 2k tokens even with a chunked loss, and over 12 GB without one. Unsloth's "4B: 10GB" states no sequence length. Entry 2 measures prompt lengths with the real template and sets `max_seq_length` from them.
+So the run is tight at 2k tokens even with a chunked loss, and over 12 GB without one. Unsloth's "4B: 10GB" states no sequence length. Entry 2 measures prompt lengths with the real template and sets `max_seq_length` from them. Amended 29 December 2026 (review of entry 2): entry 2 measured the lengths but did not set `max_seq_length`, and the trial's proposal of 6,800 tokens was not run on the card. Entry 12 sets it, after one step at the longest training example on the card; until then no entry relies on a value.
 
 **Fallback ladder,** taking the first rung that passes entry 2:
 1. The Unsloth stack in its own environment (variant B; it has a chunked loss built in).
@@ -249,7 +249,7 @@ Each entry is one pull request, reviewed independently and merged after QA.
 **Phase A: foundations and the go/no-go**
 1. **Scaffold and CI.** A Python (uv) workspace; a TypeScript site and Worker; CI jobs `lint`, `types`, `test`; a no-comments check; the `docs/` index; `docs/qa/`.
    - Verifiable: all three jobs pass on main. Depends on: none.
-2. **Windows training spike** (7.2). It chooses the base model, the variant, the thinking mode and `max_seq_length`. **Owner** approves the table and grants the slot.
+2. **Windows training spike** (7.2). It chooses the base model, the variant, the thinking mode and `max_seq_length` (amended 29 December 2026: entry 12 sets `max_seq_length`, see 2.3). **Owner** approves the table and grants the slot.
    - Verifiable: a `docs/qa/` report with dedicated VRAM, tokens per second, stop latency, the resume curve, the kernel-path comparison and the decision. Depends on: 1, Owner decision 12.
 3. **Design brief and mock-ups** with real BIRD rows; screenshots to the owner. **Owner** approves.
    - Verifiable: screenshots in `docs/design/` and the approval recorded. Depends on: 1.
@@ -275,7 +275,7 @@ Each entry is one pull request, reviewed independently and merged after QA.
 
 **Phase C: training**
 
-12. **Full fine-tuning run.** Config, seeds, checkpoints, adapter, stored predictions, draft model card. **Owner** (slots).
+12. **Full fine-tuning run.** Config, seeds, checkpoints, adapter, stored predictions, draft model card. **Owner** (slots). Amended 29 December 2026 (review of entry 2): before the real run, one step at the longest training example and a kill and resume, both on the card; it also sets `max_seq_length`.
     - Verifiable: CI scores the stored predictions. Depends on: 2, 4, 6, 9, Owner decision 9.
 13. **Quantisation sweep:** predictions, size and RAM for each quantisation.
     - Verifiable: CI checks the paired interval of the drop. Depends on: 11, 12.
@@ -355,7 +355,7 @@ Never installed: `causal-conv1d` (source only, needs a compiler), Docker, WSL, C
 **Steps.**
 1. Write both lock files with hashes; install variant A into the folder.
 2. Load Qwen3.5-4B text-only in bf16, both the post-trained model with `enable_thinking=False` and `-Base`. Generate 20 zero-shot answers each and record think-block leaks and SQL validity. Choose the variant.
-3. Tokenise 200 BIRD train prompts with the real template. Record p50, p95 and the maximum, and set `max_seq_length`.
+3. Tokenise 200 BIRD train prompts with the real template. Record p50, p95 and the maximum, and set `max_seq_length` (amended 29 December 2026: entry 12 sets it, see 2.3).
 4. Train with LoRA r=16 on all linear layers, batch 1, gradient checkpointing and a chunked loss: 30 steps at p50 length and 30 at p95. Log peak dedicated VRAM, tokens per second, and the Gated DeltaNet path that ran (fla Triton or PyTorch).
 5. Compare the loss and gradients on one fixed batch between the fla path and the PyTorch path.
 6. Drop the stop file at step 15 and time how long the GPU takes to free. Kill the process at step 20. Resume from the last checkpoint and check that the loss curve continues.
@@ -416,7 +416,7 @@ Amended 29 December 2026 (entry 2): the trial ran on 28 December 2026. What ran,
 
 - **Wrong reference answers dominate the result.** At 150 items, a few wrong references move EX more than the gap being claimed. Owner decision 7 and the adjudication queue address it.
 - **The data cannot support "matches" or a small "beats".** The verdict reads "inconclusive", and the interval is always printed.
-- **Silent spill to system memory** can turn a 6-hour run into days with no error. The NVIDIA setting and the dedicated-VRAM check guard against it. Amended 29 December 2026 (entry 2): the setting is untested, because no out-of-memory error occurred, and the trial did not read the card's shared-memory counter. At the p95 length Granite's whole card came close to full.
+- **Silent spill to system memory** can turn an evening's run into days with no error (amended 29 December 2026: the pre-trial run length is gone; one measured epoch is in 2.3). The NVIDIA setting and the dedicated-VRAM check guard against it. Amended 29 December 2026 (entry 2): the setting is untested, because no out-of-memory error occurred, and the trial did not read the card's shared-memory counter. At the p95 length Granite's whole card came close to full.
 - **The Windows stack fails for Qwen3.5.** Entry 2 runs the ladder; Granite 4.1-3B is the tested control. Amended 29 December 2026 (entry 2): it did not pass for Qwen3.5-4B, whose first step did not end, and Granite 4.1-3B is the base model.
 - **The computer, not the card, limits a run.** Added 29 December 2026 (entry 2): in the trial, each model load took many gigabytes of the system drive while Windows grew its page file, and Qwen3.5-4B's run ended when the computer's free memory ran low. A run loads the model once, and starts only with that space and memory free.
 - **The longest example was never run.** Added 29 December 2026 (entry 2): entry 12 runs one step at the longest training example, and a kill and resume, on the card before the real run.
@@ -435,7 +435,7 @@ Amended 29 December 2026 (entry 2): the trial ran on 28 December 2026. What ran,
   - Amended 29 December 2026 (entry 2): the trial trained on the card from a lock with no NVIDIA package, but did not check whether the libraries came from the wheel or from the computer.
 - Whether `TRITON_HOME` and `TORCHINDUCTOR_CACHE_DIR` keep every cache inside the folder on Windows. The triton-windows README names the default folders but no variable.
 - The licences and the purpose of torchao, cut-cross-entropy, hf-transfer and mslk.
-- The training time: 58.3 TFLOPS assumes the 4070 follows the 4090's ratio; utilisation and tokens per example are guesses.
+- The training time (amended 29 December 2026, review of entry 2: the pre-trial estimate and its figures are gone with their derivation in 2.3).
   - Amended 29 December 2026 (entry 2): replaced by the measurement in 2.3. Still not verified: a whole epoch, and the speed on rows shorter than the p50 run.
 - Prefill speed on 2 OCPU A1, and the cache hit rate for the planned prompt layout.
 - BIRD prompt lengths with the real template; the demo databases' sizes against 25 MiB; whether the mini-dev databases are disjoint from the training databases; the error rate left after the 28 Oct 2026 mini-dev update.
