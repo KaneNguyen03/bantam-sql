@@ -8,7 +8,8 @@ All documents are indexed in [docs/README.md](docs/README.md).
 
 ## Layout
 
-- `python/`: the uv workspace members. `python/eval/` is the `bantam-eval` package (`src/bantam_eval/`) for scoring, statistics and verdicts (entry 6 on). Later members go beside it, such as `python/data/` for the dataset builder (entry 4). Entry 2 decides whether the training code joins the workspace or keeps its own lock.
+- `python/`: the uv workspace members. `python/eval/` is the `bantam-eval` package (`src/bantam_eval/`) for scoring, statistics and verdicts (entry 6 on). Later members go beside it, such as `python/data/` for the dataset builder (entry 4). The training code does not join the workspace (entry 2); it keeps its own lock in `training/`.
+- `training/`: the training environment for native Windows with CUDA (variant A of plan section 7.2), with its own `pyproject.toml` and `uv.lock`. It is not a workspace member, so neither `uv sync` at the root nor CI installs it. `training/results/spike/` holds entry 2's step logs and token statistics, and `training/test_spike.py` recomputes the numbers of `docs/qa/entry-02-spike.md` from them. Entry 12 adds the training script.
 - `site/`: the Vite site in plain TypeScript (no framework). It builds to `site/dist/`, which the Worker serves as static assets.
 - `worker/`: the Cloudflare Worker. It answers `/api/*`; today only `/api/health`.
 - `tools/`: the no-comments checks (`no-comments.ts`, an ESLint rule; `no_comments.py`, for Python, HTML and CSS), their tests, and the keep list both read (`kept-comments.json`).

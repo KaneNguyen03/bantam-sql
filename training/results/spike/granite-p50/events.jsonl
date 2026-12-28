@@ -1,0 +1,10 @@
+{"event": "start", "time": "2026-12-28T23:13:21+07:00", "args": {"model": "ibm-granite/granite-4.1-3b", "revision": "c0650403e44e78ec0262dab1c90914c65b196c4e", "steps": 30, "save_every": 5, "keep_checkpoints": 2, "seq_len": 658, "max_len": 8192, "lr": 0.0001, "lora_r": 16, "loss_chunk": 1024, "gdn_path": "auto", "device": "cuda", "min_free_mib": 8192, "resume": false, "die_at_step": 0, "seed": 1234}}
+{"event": "preflight", "ok": true, "gpu": {"used_mib": 1264, "total_mib": 12282, "util_pct": 4, "free_mib": 11018}}
+{"event": "loaded", "time": "2026-12-28T23:13:44+07:00", "load_s": 11.46, "resumed_from": 0, "trainable_params": 31129600, "examples": 100, "fla_available": true, "fla_error": null}
+{"event": "checkpoint", "step": 5, "time": "2026-12-28T23:13:49+07:00"}
+{"event": "checkpoint", "step": 10, "time": "2026-12-28T23:13:53+07:00"}
+{"event": "checkpoint", "step": 15, "time": "2026-12-28T23:13:56+07:00"}
+{"event": "checkpoint", "step": 20, "time": "2026-12-28T23:14:00+07:00"}
+{"event": "checkpoint", "step": 25, "time": "2026-12-28T23:14:03+07:00"}
+{"event": "checkpoint", "step": 30, "time": "2026-12-28T23:14:07+07:00"}
+{"event": "end", "status": 0, "step": 30, "time": "2026-12-28T23:14:07+07:00"}
