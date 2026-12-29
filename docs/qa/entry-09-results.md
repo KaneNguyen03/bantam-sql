@@ -72,7 +72,8 @@ Three of the four triggers of section 1 were met.
 
 ## 5. Where the numbers could fool us
 
-- **Thirty by hand.** Drawn by SHA-256 of `entry-09 hand <part> <id>`: 13 right and 13 wrong from the dev parts, 2 and 2 from October. Each reply's query and the reference were run by a script that shares no code with the scorer, on SQLite 3.45.1, and I read the question, both queries and the rows. All 30 agree with the scorer. The 15 wrong ones are wrong for a reason I can see: a missing join, a name in the wrong table, a filter value the database does not hold, the oldest taken for the youngest, a percentage of another whole.
+- **Thirty by hand.** Drawn by SHA-256 of `entry-09 hand <part> <id>`: 13 right and 13 wrong from the dev parts, 2 and 2 from October. Each reply's query and the reference were run by a script that shares no code with the scorer, on SQLite 3.45.1, and I read the question, both queries and the rows. All 30 agree with the scorer. Most of the 15 wrong ones are wrong for a plain reason: a missing join, a name in the wrong table, a filter value the database does not hold, the oldest taken for the youngest, a percentage of another whole.
+  - Two of the 15 are arguable. For dev 117 the reference returns ten columns where the question asks for fewer. For October 155 the reply does the same sum and is one minute off by rounding. Official EX is hard on such answers, and the figure leaves them wrong.
   - What the eye adds: two of the 13 "right" dev answers return every row many times where the reference has each once (dev 452 and 290). Official EX compares sets, so they are right; strict EX calls them wrong.
 - **All of them by the same second way.** The same script then scored all 4,096 replies, with a 30 s clock of its own. 4,091 agree with the scorer. Its clock stopped the other five on the busy computer (unknown, no examples, dev 102; known, BIRD's full template, dev 507; October 56, 253 and 486). Without a clock, on SQLite 3.55.0, all five agree too. On 3.45.1, dev 102 had not finished after about six minutes when I stopped it.
 - **A trivial answerer.** `SELECT 1` for every question gets 33 of 1,534 dev questions (2.2%): those whose answer is the number 1. The count of the first table gets none. On October it gets 6 of 500 (1.2%). So about two points of any dev score need no understanding.
@@ -118,7 +119,7 @@ The names of the errors are on the page. BIRD's full template, which asks the mo
 
 ## 8. Departures
 
-- **The walled rows ran again on the same computer,** alone in the scorer and with a 900 s wall, not on a second machine as the plan said. The step limit, which does not depend on the computer, now decides every one of them. The load was 4 to 24 meanwhile, from other work on the machine.
+- **The walled rows ran again on the same computer,** alone in the scorer and with a 900 s wall, not on a second machine as the plan said. The step limit, which does not depend on the computer, now decides every one of them. The load was not always low: 4 to 24 for BIRD dev and 14 to 22 for October, from other work on the machine.
 - **The scorer has two new switches,** `--sets` and `--again`, for a small disk.
 - **The trivial answerer is part of the stored scores,** so the page and CI count it.
 - **What a walled row was before its second run** is stored as a count of moves, not row by row.
@@ -130,3 +131,26 @@ The names of the errors are on the page. BIRD's full template, which asks the mo
 - **Whether the model has seen BIRD dev.** The memorisation probe waits (plan entry 9).
 - **How much a total moves on another run.** Twenty replies were asked twice, and no part was run twice.
 - **The counts of section 4** (joins, table names, wrong tables) come from a script outside the repository, since they need the replies' text. CI recomputes the page and nothing in that section.
+
+## 10. Gates and planted faults
+
+Each fault was planted on commit `b6099d0`, one test run, and the file put back. Every one turned the named test red.
+
+| Planted fault                              | Test that failed                                                  |
+| ------------------------------------------ | ----------------------------------------------------------------- |
+| right padding                              | `test_the_card_pads_left_decodes_greedily_and_labels_each_reply`  |
+| sampling instead of greedy                 | `test_the_card_pads_left_decodes_greedily_and_labels_each_reply`  |
+| a cut reply stored as `eos`                | `test_the_card_pads_left_decodes_greedily_and_labels_each_reply`  |
+| the end token left out of `tokens_out`     | `test_the_card_pads_left_decodes_greedily_and_labels_each_reply`  |
+| batches crossing block borders             | `test_no_batch_crosses_a_block`                                   |
+| whole blocks counted past a hole           | `test_a_hole_in_an_early_block_counts_no_block_after_it`          |
+| gains drawn from strict EX                 | `test_gains_are_drawn_from_the_official_score_not_the_strict_one` |
+| a reply stored twice accepted (N19)        | `test_a_reply_stored_twice_is_refused`                            |
+| parts not reached left off the page (N20)  | `test_the_page_lists_the_parts_not_reached_and_why_the_run_ended` |
+| why the run ended left off the page (N20)  | `test_the_page_lists_the_parts_not_reached_and_why_the_run_ended` |
+| two halves that score the same rows joined | `test_two_halves_scored_apart_join_into_one`                      |
+| a set run again without counting the first | `test_a_second_set_run_again_adds_up_and_leaves_the_first_alone`  |
+| one official score edited in scores.json   | `test_every_committed_result_is_recomputed_from_its_scores`       |
+| one figure edited on the page              | `test_every_committed_result_is_recomputed_from_its_scores`       |
+
+The gates (`npm run lint`, `npm run typecheck`, `npm run build`, and `npm test` three times) and CI ran on the pull request's last head; their results are in its comment named "logs".
