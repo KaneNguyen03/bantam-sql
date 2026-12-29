@@ -302,19 +302,25 @@ def again(
     known: dict[tuple[str, int], Question],
     executor: Executor = execute,
     limits: Limits | None = None,
+    only: tuple[str, ...] | None = None,
 ) -> dict[str, Any]:
     limits = limits or Limits(wall=AGAIN_WALL)
     sets = {p.name: p.set for p in evening.PARTS}
-    stopped = {(r["part"], r["id"]) for r in scores["rows"] if walled(r)}
-    if not stopped:
-        return {**scores, "again": {"wall_limit": limits.wall, "rows": 0, "moves": {}}}
+    stopped = {
+        (r["part"], r["id"])
+        for r in scores["rows"]
+        if walled(r) and (only is None or sets[r["part"]] in only)
+    }
+    before = scores.get("again") or {"wall_limit": limits.wall, "rows": 0, "moves": {}}
+    if before["wall_limit"] != limits.wall:
+        raise ValueError("the rows run again before had another wall")
     replies = [
         json.loads(line)
         for line in (run_dir / "replies.jsonl").read_text("utf-8").splitlines()
     ]
     texts = {(r["part"], r["id"]): r for r in replies}
     gold: dict[tuple[str, int], Result] = {}
-    moves: dict[str, int] = {}
+    moves: dict[str, int] = dict(before["moves"])
     rows = []
     for row in scores["rows"]:
         if (row["part"], row["id"]) not in stopped:
@@ -353,12 +359,20 @@ def again(
                 else [],
             }
         )
+    retried = trivial_rows(known, gold, executor, limits)
+    fresh = {(r["set"], r["id"]): r for r in retried}
     return {
         **scores,
         "again": {
             "wall_limit": limits.wall,
-            "rows": len(stopped),
+            "rows": before["rows"] + len(stopped),
             "moves": dict(sorted(moves.items())),
+        },
+        "trivial": {
+            **scores["trivial"],
+            "rows": [
+                fresh.get((r["set"], r["id"]), r) for r in scores["trivial"]["rows"]
+            ],
         },
         "rows": rows,
     }
@@ -791,11 +805,12 @@ def main() -> int:
     parser.add_argument("--sets", nargs="+", choices=("dev-20251106", "minidev-2026"))
     parser.add_argument("--again", action="store_true")
     args = parser.parse_args()
+    sets = tuple(args.sets) if args.sets else None
     if args.run_dir and args.again:
         out = RESULTS / (args.name or args.run_dir.name) / "scores.json"
         known = questions(data_root())
         stored = json.loads(out.read_text("utf-8"))
-        out.write_text(dumps(again(stored, args.run_dir, known)), "utf-8")
+        out.write_text(dumps(again(stored, args.run_dir, known, only=sets)), "utf-8")
         print(out, "again")
     elif args.run_dir:
         root = data_root()
@@ -803,7 +818,6 @@ def main() -> int:
         limits = Limits(
             steps=STEP_LIMIT, rows=ROW_LIMIT, heap=HEAP_LIMIT, wall=WALL_LIMIT
         )
-        sets = tuple(args.sets) if args.sets else None
         scores = score_run(
             args.run_dir, questions(root), execute, limits, args.workers, sets
         )

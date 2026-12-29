@@ -326,6 +326,30 @@ def test_the_rows_the_wall_stopped_run_again_alone(
     assert "official 0 -> 1" in next(iter(after["again"]["moves"]))
 
 
+def test_a_second_set_run_again_adds_up_and_leaves_the_first_alone(
+    tmp_path: Path,
+    rows: list[dict[str, Any]],
+    known: dict[tuple[str, int], baseline.Question],
+) -> None:
+    run = made_run(tmp_path / "s", rows, {KNOWN: fenced(REFERENCE)}, cut=64)
+    scores = scored(run, known)
+    scores["rows"][0].update(status="wall_limit", official=0, strict=0)
+    question = scores["rows"][0]["id"]
+    for r in scores["trivial"]["rows"]:
+        r["one"] = 5 if r["id"] == question else r["one"]
+    limits = Limits(steps=2_000_000)
+    other = baseline.again(scores, run, known, here, limits, ("minidev-2026",))
+    assert other["rows"] == scores["rows"] and other["again"]["rows"] == 0
+    first = baseline.again(scores, run, known, here, limits, ("dev-20251106",))
+    assert first["again"]["rows"] == 1 and first["rows"][0]["official"] == 1
+    assert all(r["one"] in (0, 1) for r in first["trivial"]["rows"])
+    first["rows"][1].update(status="wall_limit", official=0, strict=0)
+    second = baseline.again(first, run, known, here, limits, ("dev-20251106",))
+    assert second["again"]["rows"] == 2 == sum(second["again"]["moves"].values())
+    with pytest.raises(ValueError, match="another wall"):
+        baseline.again(second, run, known, here, Limits(wall=7.0))
+
+
 def test_the_trivial_answerer_and_the_failures_are_counted(
     tmp_path: Path,
     rows: list[dict[str, Any]],
