@@ -158,3 +158,29 @@ Each fault was planted on commit `b6099d0`, one test run, and the file put back.
 | one figure edited on the page              | `test_every_committed_result_is_recomputed_from_its_scores`       |
 
 The gates (`npm run lint`, `npm run typecheck`, `npm run build`, and `npm test` three times) and CI ran on the pull request's last head; their results are in its comment named "logs".
+
+## 11. The review of pull request 8
+
+The reviewer's own scorer agrees with the stored official EX on all 4,096 replies. No figure moved in this round: every table line of the page is the same as before, `results.json` gained only `scored`, and `scores.json` only `sets`.
+
+| Note                                                | What was done                                                                                                                                                                                                                                                         |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1, a set left out with `--sets` printed as "whole" | seen first on this run's replies with a stand-in for the database: 3,596 rows scored, and the page said "October, no examples, 500, 500, 500, whole". `scores.json` now stores which sets were scored, and the same case prints "answered, not scored" with 0 counted |
+| N25, how the examples were laid out                 | on the page                                                                                                                                                                                                                                                           |
+| N26, the dev prompts show October's schema          | in [../testsets.md](../testsets.md). Checked here against all 22 databases: one table more in the text (`toxicology`, dev), no column more or fewer, and one key of two shown for `debit_card_specializing` in both sets                                              |
+| N27, whether the prompt holds the untuned rows down | a gate at plan entry 4b, before the first training pair                                                                                                                                                                                                               |
+| N28, the known and the unknown rows                 | on the page                                                                                                                                                                                                                                                           |
+| N29, "SQL dumps"                                    | corrected in the runbook and in `AGENTS.md`: each image holds one SQLite file                                                                                                                                                                                         |
+| N30, a published figure without a source            | dropped from section 1; the range is unchanged                                                                                                                                                                                                                        |
+| N31, BIRD's 30 s clock                              | on the page, without a count: which rows pass 30 s changes from one run to the next (section 5)                                                                                                                                                                       |
+| N32, two refusals without a test                    | a test for each; the code is unchanged                                                                                                                                                                                                                                |
+
+Planted on commit `7f613b5`, each put back:
+
+| Planted fault                                      | Test that failed                                       |
+| -------------------------------------------------- | ------------------------------------------------------ |
+| a set left out printed as whole                    | `test_a_set_left_out_is_answered_and_not_scored`       |
+| the scored sets stored without looking at `--sets` | `test_a_set_left_out_is_answered_and_not_scored`       |
+| the joined file keeps only the first half's sets   | `test_two_halves_scored_apart_join_into_one`           |
+| the halves of two different runs joined            | `test_the_halves_of_two_different_runs_are_not_joined` |
+| the walled rows run again under the ordinary wall  | `test_the_walled_rows_run_again_under_the_longer_wall` |
