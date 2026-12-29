@@ -6,7 +6,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from bantam_data import fetch, manifest, overlap, references
+from bantam_data import evening, fetch, manifest, overlap, references
 from bantam_data.sources import DATABASES, REFERENCE_RUNS, TIME_LIMIT_SECONDS
 
 MANIFEST = Path("testsets/manifest.json")
@@ -83,6 +83,8 @@ def main() -> int:
     diff = commands.add_parser("diff-databases")
     diff.add_argument("folders", nargs="+")
     diff.add_argument("--report", type=Path, required=True)
+    prompts = commands.add_parser("prompts")
+    prompts.add_argument("--out", type=Path)
     check = commands.add_parser("references")
     check.add_argument("--out", type=Path, default=REFERENCES)
     check.add_argument("--workers", type=int, default=os.cpu_count() or 1)
@@ -101,6 +103,12 @@ def main() -> int:
     if args.command == "overlap":
         fetch.fetch_small(root)
         return write_or_check(overlap.dumps(overlap.build(root)), OVERLAP, args.write)
+    if args.command == "prompts":
+        fetch.fetch_small(root)
+        rows = json.loads(MANIFEST.read_text("utf-8"))["rows"]
+        out = args.out or root / "evening-prompts.jsonl"
+        print(out, evening.write(root, rows, out))
+        return 0
     if args.command == "databases":
         report = fetch.fetch_databases(root, args.discover)
         text = json.dumps(report, indent=1)
