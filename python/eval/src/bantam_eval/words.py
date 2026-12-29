@@ -5,6 +5,7 @@ from typing import Any
 
 from bantam_eval import stats
 
+MANIFEST = Path(__file__).resolve().parents[4] / "testsets" / "manifest.json"
 WORDS = ("beats", "matches", "trails", "inconclusive")
 SCORE = "strict"
 PILOT_SCORE = "official"
@@ -14,6 +15,8 @@ BASE = "untuned"
 VERSIONS = ("three examples", "general adapter", "narrow adapter")
 LARGE = "cheap large model"
 GROUPS = ("known", "unknown")
+LARGE_MAX_TOKENS = 16_000
+NOT_SENT = ("thinking", "effort", "output_config", "temperature", "top_p", "top_k")
 
 
 @dataclass(frozen=True)
@@ -57,6 +60,17 @@ def load(path: Path) -> dict[str, Any]:
     ):
         if key not in stored:
             raise ValueError(f"{path.name}: no {key!r}")
+    pinned = {
+        r["id"]
+        for r in json.loads(MANIFEST.read_text("utf-8"))["rows"]
+        if r["set"] == stored["set"]
+    }
+    held = {r["id"] for r in stored["rows"]}
+    if held != pinned:
+        raise ValueError(
+            f"{path.name} holds {len(held & pinned)} of the {len(pinned)} questions "
+            f"of {stored['set']}"
+        )
     return stored
 
 
@@ -94,6 +108,8 @@ def paired_scores(
     groups: list[str] = []
     for question in sorted(chosen(manifest, first["set"], where)):
         left, right = (side.get(question) for side in rows)
+        if left is None and right is None:
+            raise ValueError(f"question {question}: neither run holds it")
         values = [None if row is None else row[score] for row in (left, right)]
         excluded = [row is not None and row[score] is None for row in (left, right)]
         if any(excluded):
@@ -146,6 +162,19 @@ def gain(
     )
 
 
+def check_request(run: dict[str, Any]) -> None:
+    request = run.get("request")
+    if not isinstance(request, dict):
+        raise ValueError(f"the {LARGE}'s run holds no stored request")
+    for key in NOT_SENT:
+        if key in request:
+            raise ValueError(f"the {LARGE}'s request sent {key}")
+    if request.get("max_tokens") != LARGE_MAX_TOKENS:
+        raise ValueError(
+            f"the {LARGE}'s request needs a max_tokens of {LARGE_MAX_TOKENS}"
+        )
+
+
 def pilot(
     runs: dict[str, dict[str, Any]],
     manifest: list[dict[str, Any]],
@@ -154,6 +183,8 @@ def pilot(
     unknown = set(runs) - {BASE, LARGE, *VERSIONS}
     if unknown or BASE not in runs:
         raise ValueError(f"the pilot compares {BASE!r}, {VERSIONS} and {LARGE!r}")
+    if LARGE in runs:
+        check_request(runs[LARGE])
     gains = [
         gain(runs, version, BASE, group, manifest, score)
         for version in VERSIONS

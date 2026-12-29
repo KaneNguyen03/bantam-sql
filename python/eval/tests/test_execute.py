@@ -75,3 +75,26 @@ def test_the_child_process_gives_what_the_query_gives_here(database: Path) -> No
         there.rows,
         there.steps,
     )
+
+
+BLOBS = "WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c WHERE x < {n}) "
+
+
+def test_a_sort_of_everything_ends_at_the_heap_limit_not_on_disk(
+    database: Path,
+) -> None:
+    sql = BLOBS.format(n=600) + "SELECT count(DISTINCT randomblob(200000)) FROM c"
+    result = execute(database, sql, Limits(heap=32 << 20))
+    assert result.status == "memory", result
+
+
+def test_a_result_too_big_for_the_parent_ends_at_the_byte_limit(database: Path) -> None:
+    sql = BLOBS.format(n=100) + "SELECT zeroblob(100000) FROM c"
+    result = execute(database, sql, Limits(bytes=1_000_000))
+    assert (result.status, result.rows) == ("byte_limit", ())
+
+
+def test_a_process_that_dies_names_its_exit_code(tmp_path: Path) -> None:
+    result = execute(tmp_path / "missing.sqlite", "SELECT 1")
+    assert result.status == "crash"
+    assert result.error == "the query's process ended with code 1"

@@ -39,12 +39,14 @@ def statements(text: str) -> list[str]:
 
 
 def read(reply: str) -> Answer:
+    if reply.count("```") % 2:
+        return Answer("none", "", "unclosed fence")
     fences = FENCE.findall(reply)
     if fences:
         tagged = [body for tag, body in fences if tag.lower() in SQL_TAGS]
         candidate = (tagged or [body for _, body in fences])[-1]
     elif "```" in reply:
-        return Answer("none", "", "unclosed fence")
+        return Answer("none", "", "fence on one line")
     else:
         candidate = reply
     bare = mask(candidate).strip()

@@ -71,6 +71,24 @@
       "valid": true
     },
     {
+      "id": 7,
+      "db": "california_schools",
+      "kind": "none",
+      "status": null,
+      "official": 0,
+      "strict": 0,
+      "valid": false
+    },
+    {
+      "id": 8,
+      "db": "california_schools",
+      "kind": "none",
+      "status": null,
+      "official": 0,
+      "strict": 0,
+      "valid": false
+    },
+    {
       "id": 9,
       "db": "california_schools",
       "kind": "sql",

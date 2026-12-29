@@ -133,3 +133,10 @@ def test_unequal_or_empty_scores_are_refused() -> None:
         stats.paired([1, 0], [1])
     with pytest.raises(ValueError, match="equal"):
         stats.paired([], [])
+
+
+def test_a_percentile_between_two_draws_is_interpolated() -> None:
+    assert stats.percentile([0.0, 10.0], 0.25) == 2.5
+    draws = [0.0] * 250 + [0.01] * 9_750
+    found = stats.interval(draws, 0.01, 100)
+    assert (found.low, found.high) == (0.98, 1.0)

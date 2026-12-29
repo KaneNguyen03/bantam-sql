@@ -7,6 +7,26 @@ from bantam_data.sources import File
 from bantam_eval.answer import read
 
 NANKRIS = "https://raw.githubusercontent.com/nankris/text-to-sql-model-size-bird-minidev/761ef8d69604a7f76d60dc0e538b5bc424682b24/05-runs/"
+C = "colab-pilot-c/out/pilot_out/"
+D = "colab-pilot-d/20261126-114426-pilot-s1-d/"
+E = "colab-pilot-d/e1-20261201/20261201-002947-pilot-s1-d/"
+CUT_LAST_FENCE = [
+    (C + "gen_g12b.jsonl", "148"),
+    (C + "gen_g12b.jsonl", "220"),
+    (C + "gen_g12b.jsonl", "223"),
+    (D + "gen_g12b.jsonl", "481"),
+    (D + "gen_ge4b.jsonl", "66"),
+    (D + "gen_ge4b.jsonl", "160"),
+    (D + "gen_ge4b.jsonl", "199"),
+    (D + "gen_ge4b.jsonl", "218"),
+    (D + "gen_ge4b.jsonl", "396"),
+    (D + "gen_ge4b.jsonl", "441"),
+    (D + "gen_ge4b.jsonl", "487"),
+    (E + "gen_g12b.jsonl", "481"),
+    (E + "gen_ge4b.jsonl", "13"),
+    (E + "gen_ge4b.jsonl", "194"),
+    (E + "gen_ge4b.jsonl", "441"),
+]
 REPLIES = [
     (
         "colab-pilot-c/out/pilot_out/gen_g12b.jsonl",
@@ -73,11 +93,25 @@ REPLIES = [
         ("```sql\nSELECT 'CANNOT_ANSWER'\n```", "sql", "SELECT 'CANNOT_ANSWER'"),
         ("CANNOT_ANSWER", "refusal", ""),
         ("```sql\nUPDATE t SET a = 1\n```", "none", ""),
+        ("```sql\nSELECT 1\n```\nBetter:\n```sql\nSELECT 2 FROM", "none", ""),
+        ("```SELECT 1```", "none", ""),
     ],
 )
 def test_the_reading_rule(reply: str, kind: str, sql: str) -> None:
     answer = read(reply)
     assert (answer.kind, answer.sql) == (kind, sql)
+
+
+@pytest.mark.parametrize(
+    ("reply", "reason"),
+    [
+        ("```sql\nSELECT 1\n```\n```sql\nSELECT 2", "unclosed fence"),
+        ("```sql\nSELECT 1", "unclosed fence"),
+        ("```SELECT 1```", "fence on one line"),
+    ],
+)
+def test_the_reason_names_the_kind_of_fence(reply: str, reason: str) -> None:
+    assert read(reply).reason == reason
 
 
 def test_real_replies_of_four_small_models_are_read_as_their_authors_read_them() -> (
@@ -100,12 +134,12 @@ def test_real_replies_of_four_small_models_are_read_as_their_authors_read_them()
             same = answer.sql == theirs
             tally[(row["extract"], answer.kind, same)] += 1
             if not same:
-                differences.append((str(row["question_id"]), answer.reason, theirs[:7]))
+                differences.append((path, str(row["question_id"]), answer.reason))
     assert tally == Counter(
         {
-            ("ok_fence", "sql", True): 183,
+            ("ok_fence", "sql", True): 169,
             ("truncated", "none", True): 21,
-            ("ok_fence", "none", False): 1,
+            ("ok_fence", "none", False): 15,
         }
     )
-    assert differences == [("194", "not a query", "(SELECT")]
+    assert differences == [(path, i, "unclosed fence") for path, i in CUT_LAST_FENCE]

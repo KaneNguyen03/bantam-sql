@@ -1,7 +1,9 @@
 import argparse
+import hashlib
 import json
 import multiprocessing
 import platform
+import re
 import sqlite3
 import statistics
 import time
@@ -122,41 +124,67 @@ SMALL_REPLIES = {
         160151,
     ),
 }
-ALTERNATIVES = {
-    (
-        "dev-20251106",
-        392,
-    ): "SELECT DISTINCT T1.name FROM cards AS T1 INNER JOIN rulings AS T2 ON T1.uuid = T2.uuid WHERE T1.rarity = 'uncommon' ORDER BY T2.date ASC, T1.name DESC LIMIT 3",
-    (
-        "dev-20251106",
-        81,
-    ): "SELECT T2.City, T1.`Low Grade`, T1.`School Name` FROM frpm AS T1 INNER JOIN schools AS T2 ON T1.CDSCode = T2.CDSCode WHERE T2.State = 'CA' AND T2.Latitude IS NOT NULL ORDER BY T2.Latitude ASC LIMIT 1",
-    (
-        "dev-20251106",
-        751,
-    ): "SELECT DISTINCT T3.power_name FROM superhero AS T1 INNER JOIN hero_power AS T2 ON T1.id = T2.hero_id INNER JOIN superpower AS T3 ON T3.id = T2.power_id INNER JOIN gender AS T4 ON T4.id = T1.gender_id WHERE T4.gender = 'Male'",
-    (
-        "dev-20251106",
-        1004,
-    ): "SELECT SUM(T1.wins), T2.forename, T2.surname FROM driverStandings AS T1 INNER JOIN drivers AS T2 ON T1.driverId = T2.driverId WHERE T2.dob = (SELECT MIN(dob) FROM drivers) GROUP BY T2.driverId",
-    (
-        "dev-20251106",
-        1144,
-    ): "SELECT finishing, curve FROM Player_Attributes WHERE player_api_id = (SELECT player_api_id FROM Player ORDER BY weight DESC LIMIT 1)",
-    (
-        "minidev-2026",
-        6,
-    ): "SELECT T2.School, T1.`FRPM Count (Ages 5-17)` / T1.`Enrollment (Ages 5-17)` * 100 FROM frpm AS T1 INNER JOIN schools AS T2 ON T1.CDSCode = T2.CDSCode WHERE T2.County = 'Los Angeles' AND T2.GSserved = 'K-9'",
-    (
-        "minidev-2026",
-        315,
-    ): "WITH water AS (SELECT b.link_to_event AS event_id, SUM(e.cost) AS total_cost FROM expense e JOIN budget b ON e.link_to_budget = b.budget_id WHERE e.expense_description LIKE '%water%' GROUP BY b.link_to_event), att AS (SELECT link_to_event AS event_id, COUNT(*) AS attendees FROM attendance GROUP BY link_to_event) SELECT DISTINCT ev.event_name, ROUND(COALESCE(w.total_cost, 0) / a.attendees, 2) AS water_cost_per_attendee FROM event ev JOIN att a ON a.event_id = ev.event_id LEFT JOIN water w ON w.event_id = ev.event_id GROUP BY ev.event_id, ev.event_name, a.attendees, w.total_cost ORDER BY ev.event_name",
+ALTERNATIVES: dict[tuple[str, int], tuple[tuple[tuple[str, str], ...], str]] = {
+    ("dev-20251106", 392): (
+        ((r"(SELECT DISTINCT (\S+) .* ORDER BY \S+ ASC)", r"\1, \2 DESC"),),
+        "3131c1bd22ccf43c584d64e9ebdb512fdbbba290595fe9973b9bd12026cfcf07",
+    ),
+    ("dev-20251106", 81): (
+        (
+            (
+                r"WHERE (.*) ORDER BY (\S+) ASC",
+                r"WHERE \1 AND \2 IS NOT NULL ORDER BY \2 ASC",
+            ),
+        ),
+        "c01ebfafa6f4ea7b3601c29e30bbc89956b11a000b3ed09a3528047b0997dada",
+    ),
+    ("dev-20251106", 751): (
+        ((r"^SELECT ", "SELECT DISTINCT "), (r" LIMIT \d+;$", "")),
+        "40982e229ffcc433086dd4e8b967439a906db48aa030610b2523ed9625221130",
+    ),
+    ("dev-20251106", 1004): (
+        (
+            (
+                r"JOIN (\w+) AS (\w+) on (\S+) = ((\w+)\.(\w+)) ORDER BY \w+\.(\w+) ASC LIMIT 1$",
+                r"JOIN \1 AS \2 ON \3 = \4 WHERE \2.\7 = (SELECT MIN(\7) FROM \1) GROUP BY \4",
+            ),
+        ),
+        "21a86fa980889688a9524724b00444f6e0625a70b5eaac7b981eb92dffa28d94",
+    ),
+    ("dev-20251106", 1144): (
+        ((r"^SELECT \w+, ", "SELECT "), (r"\) LIMIT 1$", ")")),
+        "b864a8aab73d09fbb52a8799c0f0c87c50a14580d01f519f29ad9dd9ed26a9a1",
+    ),
+    ("minidev-2026", 6): (
+        ((r"(\w+\.`[^`]+`) \* 100 / (\w+\.`[^`]+`)", r"\1 / \2 * 100"),),
+        "1c7f33155dff094ea86e52b2f3c5b727ce57389dc511c02bf4e1edb639aa525a",
+    ),
+    ("minidev-2026", 315): (
+        ((r"\) SELECT ", ") SELECT DISTINCT "),),
+        "83827ee9b2e4a7a86340e079fafa1a5f95a823772e5c591467e7869dd8686e22",
+    ),
 }
 NOTICE = (
     "Counts, question ids and outcomes only. The predictions compared are AlessandroTrimarco/bird-minidev-sql "
     "(code MIT, predictions CC BY-SA 4.0) and nankris/text-to-sql-model-size-bird-minidev (MIT); the questions "
     "and references are BIRD's, CC BY-SA 4.0. No query text is included."
 )
+
+
+def sha256(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def alternative(key: tuple[str, int], reference: str) -> str:
+    edits, digest = ALTERNATIVES[key]
+    sql = " ".join(reference.split())
+    for pattern, replacement in edits:
+        sql, count = re.subn(pattern, replacement, sql)
+        if count != 1:
+            raise ValueError(f"{key}: the pinned reference no longer takes its edit")
+    if sha256(sql) != digest:
+        raise ValueError(f"{key}: the edited reference is not the pinned one")
+    return sql
 
 
 def pinned(name: str, url: str, pin: tuple[str, int], root: Path) -> Path:
@@ -409,7 +437,10 @@ def worst(
         record = records[key]
         for label, sql in (
             ("the reference itself", record["SQL"]),
-            ("another reading", ALTERNATIVES.get(key)),
+            (
+                "another reading",
+                alternative(key, record["SQL"]) if key in ALTERNATIVES else None,
+            ),
         ):
             if sql is None:
                 continue
