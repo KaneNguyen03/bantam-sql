@@ -70,7 +70,10 @@ def made_rows() -> list[dict[str, Any]]:
                 "prompt": digest(text),
                 "prompt_examples": digest("examples " + text),
                 **(
-                    {"prompt_full_template": digest("full " + text)}
+                    {
+                        "prompt_full_template": digest("full " + text),
+                        "prompt_table_lines": digest("lines " + text),
+                    }
                     if group == "known"
                     else {}
                 ),
@@ -96,6 +99,7 @@ def text_for(turn: Any) -> str:
         "no examples": base,
         "worked examples": "examples " + base,
         "full template": "full " + base,
+        "table lines": "lines " + base,
     }
     return forms[turn.form]
 
@@ -1061,3 +1065,33 @@ def test_the_model_gets_the_arguments_of_the_first_run(card: Any) -> None:
         "pad_token_id": 0,
         "eos_token_id": 9,
     }
+
+
+def test_the_gates_prompts_run_alone_and_every_reference_is_counted_once(
+    made: dict[str, Path],
+) -> None:
+    turns = evening.order(made_rows(), evening.GATE)
+    with made["prompts"].open("w") as handle:
+        for turn in turns:
+            line = {
+                **turn.__dict__,
+                "text": text_for(turn),
+                "reference": "SELECT " + "1" * (4 * turn.id + 1),
+            }
+            handle.write(json.dumps(line) + "\n")
+    assert go(made, StandIn()) == g.EXIT_DONE
+    assert [r["form"] for r in replies(made)] == ["table lines"] * 70
+    assert {r["id"] for r in replies(made)} == set(range(70))
+    longest = len("SELECT " + "1" * (4 * 69 + 1)) // 4
+    session = record(made)["sessions"][0]
+    assert session["references"] == {"max_tokens": longest, "over_limit": 0}
+
+
+def test_an_empty_prompts_file_is_refused_before_the_slot_and_the_load(
+    made: dict[str, Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    made["prompts"].write_text("")
+    created: list[str] = []
+    assert g.run(args(made), counting(created), healthy) == g.EXIT_REFUSED
+    assert created == [] and not made["slot"].exists() and not made["run"].exists()
+    assert "REFUSED the prompts file holds no prompt" in capsys.readouterr().out
