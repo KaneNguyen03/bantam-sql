@@ -6,16 +6,16 @@ No question, evidence, SQL or reply text is in this log or anywhere in the repos
 
 ## 1. What was expected, written before the scoring
 
-Written on 29 December 2026 before any reply was scored. Commit `fc9585a` (10:28 UTC) adds it and holds no score; the scoring began at 10:32 UTC. The ranges below are unchanged since. Official EX, in points out of 100, on the whole part.
+Written on 29 December 2026 before any reply was scored. Commit `fc9585a` (10:28 UTC) adds it and holds no score; the scoring began at 10:32 UTC. The ranges below are unchanged since. One sentence, a published figure without its source, was taken out of the first row after the review of pull request 8. Official EX, in points out of 100, on the whole part.
 
-| Part                        | Expected                | Why                                                                                                                                                                                                                                            |
-| --------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| known, no examples          | 25 to 42                | A general 3-billion-parameter model, never tuned for SQL. Published open code models of 7 billion parameters reach about 50 on BIRD dev. The three known databases have wide schemas and medical or card-game vocabulary, harder than average. |
-| unknown, no examples        | 28 to 45                | The same model on eight databases, some of them simple.                                                                                                                                                                                        |
-| October, no examples        | 4 to 14                 | 460 of its 500 questions are "challenging", and 30% of its references start with WITH. The nearest published case, a tuned 4B model, went from 59.1 on the 2025 set to 9.0 on this one (plan, section 4).                                      |
-| known, worked examples      | 3 to 10 above none      | Three examples from the same database show its joins and values; 156 questions share a value with one of their examples (entry 4a).                                                                                                            |
-| unknown, worked examples    | 2 to 8 above none       | The same, on more varied databases.                                                                                                                                                                                                            |
-| known, BIRD's full template | 5 below to 5 above none | The template asks for steps. A small untuned model can gain from them or wander, and an answer with more text has more ways to go wrong.                                                                                                       |
+| Part                        | Expected                | Why                                                                                                                                                                                                       |
+| --------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| known, no examples          | 25 to 42                | A general 3-billion-parameter model, never tuned for SQL. The three known databases have wide schemas and medical or card-game vocabulary, harder than average.                                           |
+| unknown, no examples        | 28 to 45                | The same model on eight databases, some of them simple.                                                                                                                                                   |
+| October, no examples        | 4 to 14                 | 460 of its 500 questions are "challenging", and 30% of its references start with WITH. The nearest published case, a tuned 4B model, went from 59.1 on the 2025 set to 9.0 on this one (plan, section 4). |
+| known, worked examples      | 3 to 10 above none      | Three examples from the same database show its joins and values; 156 questions share a value with one of their examples (entry 4a).                                                                       |
+| unknown, worked examples    | 2 to 8 above none       | The same, on more varied databases.                                                                                                                                                                       |
+| known, BIRD's full template | 5 below to 5 above none | The template asks for steps. A small untuned model can gain from them or wander, and an answer with more text has more ways to go wrong.                                                                  |
 
 What would make me look before publishing:
 
@@ -83,6 +83,10 @@ Three of the four triggers of section 1 were met.
   - 5 finish: two replies, and the reference for three replies that were errors already.
   - No official score changed. Strict EX counts three more rows, all wrong.
   - One October reply (184) stopped at the 1 GiB memory limit; it counts as wrong.
+- **BIRD's clock.** BIRD's script stops a pair of queries after 30 s; this scorer counts steps instead. How many right answers a clock would have stopped here depends on the moment, because the computer was busy with other work:
+  - the clock of 30 s a query in the second scoring above stopped five right pairs (dev 102 and 507; October 56, 253 and 486);
+  - the reviewer's own scoring had six right pairs over 30 s (dev 517 in three parts, dev 561 in two, October 197), none of them among those five;
+  - I timed all thirteen right rows of these eight questions once more, the reply and the reference together. Two took over 30 s: dev 517 without examples (35.7 s) and October 253 (31.7 s). They used 2.7 s and 6.0 s of processor time; the rest was waiting.
 - **The reply that changed.** Of 20 prompts asked again alone, one gave another text (known, no examples, dev 1283). Both texts are wrong, so no score changed. One in twenty has a 95% interval from 0.1% to 25% (exact binomial): a single question's answer is not a fact about the model, and a total can move by at most the share of replies that change.
 
 ## 6. How it fails
@@ -127,7 +131,7 @@ The names of the errors are on the page. BIRD's full template, which asks the mo
 ## 9. Not verified
 
 - **That the replies are what the card wrote.** The hashes match the files as I got them; I did not see them written.
-- **Why worked examples hurt.** The counts of section 4 show how the replies change; the reason given is a guess. Examples chosen for likeness, or put before the schema, were not run.
+- **Why worked examples hurt.** The counts of section 4 show how the replies change; the reason given is a guess. Examples chosen for likeness, or laid out otherwise, were not run.
 - **Whether the model has seen BIRD dev.** The memorisation probe waits (plan entry 9).
 - **How much a total moves on another run.** Twenty replies were asked twice, and no part was run twice.
 - **The counts of section 4** (joins, table names, wrong tables) come from a script outside the repository, since they need the replies' text. CI recomputes the page and nothing in that section.

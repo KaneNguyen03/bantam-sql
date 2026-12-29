@@ -669,7 +669,12 @@ def page(results: dict[str, Any]) -> str:
             "",
             "### The scores",
             "",
-            "BIRD's official EX comes first: it decides later.",
+            "BIRD's official EX comes first: it decides later. It is BIRD's rule, "
+            "that both queries return the same set of rows, with a limit counted in "
+            "SQLite steps in place of BIRD's 30 s clock. A few right answers took "
+            "longer than 30 s on the busy computer that scored them, a different few "
+            "each time ([log](../../qa/entry-09-results.md), section 5), so BIRD's own "
+            "script can give another figure.",
             "",
             "| Part | Questions counted | BIRD's official EX | Strict EX "
             "| Tolerant EX | Soft-F1 | Valid SQL | No answer | Cut at the limit |",
@@ -700,9 +705,13 @@ def page(results: dict[str, Any]) -> str:
                 "Paired on the same questions, official EX, points. The worked "
                 "examples are three questions of the same database with their "
                 "queries, drawn by a hash. A question near in words, or with a query "
-                "of the same shape, is never drawn. They show the database, not a "
-                "query like the answer, so this is no measure of examples chosen for "
-                "their likeness.",
+                "of the same shape, is never drawn. The schema and BIRD's "
+                "instructions stand once, in the first turn, with the first example. "
+                "The other two examples follow, each with its query, and the last turn "
+                "holds only the question asked and its evidence. So the points "
+                "below are those of three such examples, laid out this way, for this "
+                "model. That is no rule about small models, and examples chosen for "
+                "their likeness or laid out otherwise were not tried.",
                 "",
                 "| Version | Over | Points | 95% interval | By database | McNemar p "
                 "| n |",
@@ -815,6 +824,10 @@ def page(results: dict[str, Any]) -> str:
             "public since 2023, and this run cannot tell knowing from remembering. "
             "The October questions are newer, and also harder, so the distance "
             "between the two is no measure of it.",
+            "- **Known and unknown are different databases.** The known questions are "
+            "on the three databases the pilot tunes for, the unknown ones on the other "
+            "eight. The distance between their rows measures nothing about having seen "
+            "a question.",
             "- **No published number stands beside these.** One would need the same "
             "questions, the same prompt and the same measure, by its source's own "
             "words, and this page looked for none.",
