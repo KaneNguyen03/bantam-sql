@@ -15,6 +15,8 @@ The files below are by the BIRD team (Li, Hui, Qu and others, "Can LLM already s
 
 Also pinned, from the same Mini-Dev revision: `baseline_inference/schemas/sqlite.json` (the schema text of the frozen prompt), `baseline_inference/prompt_template.txt` (its wording, less the two sentences that ask for steps), `baseline_inference/mini_dev_sqlite.jsonl` (the official prompts the renderer is tested against) and the 2025-07-04 archive (compared with the October set). BIRD's training questions, `train/train.json` in the official `train.zip`, are read only for the overlap test; nothing is built from them.
 
+The schema text describes the October databases, and it names every table and column of all eleven of them. The dev databases of June 2024 differ from it in one table: the text shows a table `element` in `toxicology`, and the dev database has none. So 290 dev prompts (145 questions, each without and with worked examples) name a table that is not there. At most 2 of the untuned model's 290 replies to them touch it (review of pull request 8). In both sets, the text shows one of the two foreign keys of `debit_card_specializing`; the two join the same columns. Every model and every version sees the same text, so no gain moves by it.
+
 The database files are pinned in `python/data/src/bantam_data/sources.py`: each package by size and SHA-256, and each of the 33 SQLite files by its SHA-256. Which databases go with which set, and why, is in [qa/entry-04-tests.md](qa/entry-04-tests.md).
 
 ## What is in `testsets/`

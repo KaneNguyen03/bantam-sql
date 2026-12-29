@@ -102,7 +102,7 @@ What changed from the trial's scripts:
 
 **What is stored, in the run folder,** which must be outside the repository (the script refuses one inside):
 
-- **`replies.jsonl`.** One line a reply: part, form, set, id, prompt hash, text, tokens in and out, the batch's size and seconds, the session, the time, and how it ended (`eos`, `length` or `out_of_memory`). Each batch is flushed and `fsync`ed. At the next start every whole line is kept and any broken one dropped. A copy of the file as it was is kept first, and a byte-order mark is read. A torn last line's batch is answered again. Before the rehearsal, a byte-order mark emptied the file, and a broken middle line dropped every line after it.
+- **`replies.jsonl`.** One line a reply: part, form, set, id, prompt hash, text, tokens in and out, the batch's size and seconds, the session, the time, and how it ended (`eos` or `length`). A row that ran out of memory is not stored. Each batch is flushed and `fsync`ed. At the next start every whole line is kept and any broken one dropped. A copy of the file as it was is kept first, and a byte-order mark is read. A torn last line's batch is answered again. Before the rehearsal, a byte-order mark emptied the file, and a broken middle line dropped every line after it.
 - **`run.json`.**
   - The settings: model, revision, the answer limit, at most 16 prompts a batch, the prompts file's SHA-256 and the manifest's. The hashes are taken with line ends made LF, so a checkout with CRLF line ends does not change them.
   - The commit, read from `.git`.
@@ -143,7 +143,7 @@ Measured tokens, a limit of 1,280; minutes for the whole order, then what each m
 | pessimistic | 3,000              | 14,000          | 40 ms  | 2%       | 225      | K, U 175    | K, U, O 179         | K, U, O, KE, UE 743  |
 | pessimistic | 3,000              | 14,000          | 40 ms  | 5%       | 306      | K 495       | K, U 714            | K, U, O, KE 412      |
 
-Each case includes 2.5 minutes for the load, the token count and the probe, and leaves out the two minutes of the alone check. The deciding rows of the pilot are K and KE: version 1 and version 2 on the known questions.
+Each case includes 2.5 minutes for the load, the token count and the probe, and leaves out the two minutes of the alone check. K and KE are version 1 and version 2 on the known questions. K is the base of each version's gain, and KE is a row for comparison; neither decides a part of the pilot's rule.
 
 - **After 40 minutes**, the evening has the 528 known questions without examples in every case but the worst. That is the first half of the comparison, and a figure with its interval on its own.
 - **After 90 minutes**, it has the three sets without examples in most cases, and part or all of the known questions with examples. That gives a paired gain on the questions both reached.
@@ -176,7 +176,7 @@ BIRD is CC BY-SA 4.0; this project keeps BIRD's text out of the repository (`doc
 - **Not committed:** the run folder's memory and drive readings, and the card's use before the load. They tell what else runs on that computer.
 - **The replies stay with Kane.** Anybody holding them can check them against the hashes and score them again. A test checks that a scores file holds no SQL or reply text.
 
-Scoring needs BIRD's databases, about 1.3 GB. They are fetched once on the computer that holds the replies, after the evening, with no card. This entry's rule of "databases only on a GitHub runner" was for the build computer.
+Scoring needs BIRD's databases, about 1.5 GB for each of the two sets it reads. They are fetched once on the computer that holds the replies, after the evening, with no card. This entry's rule of "databases only on a GitHub runner" was for the build computer.
 
 ## 6. From replies to results
 

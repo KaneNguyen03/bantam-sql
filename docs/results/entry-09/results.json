@@ -1,0 +1,2087 @@
+{
+ "notice": "Question ids, hashes, counts and scores only; no question, evidence, query or reply text. The questions are BIRD-SQL Dev (2025-11-06) and BIRD Mini-Dev (October 2026), by the BIRD team, CC BY-SA 4.0. See docs/testsets.md.",
+ "runs": {
+  "card-1": {
+   "model": "ibm-granite/granite-4.1-3b",
+   "revision": "c0650403e44e78ec0262dab1c90914c65b196c4e",
+   "started": "2026-12-29T15:31:17+07:00",
+   "ended": "2026-12-29T17:16:39+07:00",
+   "generated_commit": "cebb53376cf5f708b772d14462079581e6aa28f7",
+   "hardware": {
+    "device": "NVIDIA GeForce RTX 4070",
+    "cuda": "13.2",
+    "versions": {
+     "torch": "2.15.0+cu132",
+     "transformers": "5.27.1",
+     "tokenizers": "0.23.3",
+     "safetensors": "0.8.0"
+    },
+    "load_seconds": 23.92,
+    "attention": "sdpa",
+    "dtype": "bfloat16"
+   },
+   "sessions": [
+    {
+     "start": "2026-12-29T15:31:17+07:00",
+     "end": "2026-12-29T15:34:24+07:00",
+     "seconds": 187.5,
+     "stop": "stop-file"
+    },
+    {
+     "start": "2026-12-29T15:39:55+07:00",
+     "end": "2026-12-29T17:16:39+07:00",
+     "seconds": 5804.4,
+     "stop": "done"
+    }
+   ],
+   "again": {
+    "wall_limit": 900.0,
+    "rows": 16,
+    "moves": {
+     "error/wall_limit -> error/ok, official 0 -> 0": 3,
+     "error/wall_limit -> error/step_limit, official 0 -> 0": 2,
+     "ok/wall_limit -> ok/step_limit, official 0 -> 0": 3,
+     "wall_limit/ok -> ok/ok, official 0 -> 0": 2,
+     "wall_limit/ok -> step_limit/ok, official 0 -> 0": 6
+    }
+   },
+   "alone": {
+    "compared": 20,
+    "differ": 1,
+    "out_of_memory": 0
+   },
+   "reached": {
+    "known, no examples": {
+     "total": 528,
+     "answered": 528,
+     "scored": true,
+     "counted": 528
+    },
+    "unknown, no examples": {
+     "total": 1006,
+     "answered": 1006,
+     "scored": true,
+     "counted": 1006
+    },
+    "October, no examples": {
+     "total": 500,
+     "answered": 500,
+     "scored": true,
+     "counted": 500
+    },
+    "known, worked examples": {
+     "total": 528,
+     "answered": 528,
+     "scored": true,
+     "counted": 528
+    },
+    "unknown, worked examples": {
+     "total": 1006,
+     "answered": 1006,
+     "scored": true,
+     "counted": 1006
+    },
+    "known, BIRD's full template": {
+     "total": 528,
+     "answered": 528,
+     "scored": true,
+     "counted": 528
+    }
+   },
+   "references": {
+    "dev-20251106": {
+     "questions": 1534,
+     "status": {
+      "ok": 1532,
+      "step_limit": 2
+     },
+     "over_100_million_steps": 8
+    },
+    "minidev-2026": {
+     "questions": 500,
+     "status": {
+      "ok": 500
+     },
+     "over_100_million_steps": 3
+    }
+   },
+   "trivial": {
+    "dev-20251106": {
+     "questions": 1534,
+     "one": 33,
+     "count": 0
+    },
+    "minidev-2026": {
+     "questions": 500,
+     "one": 6,
+     "count": 0
+    }
+   },
+   "parts": {
+    "known, no examples": {
+     "total": 528,
+     "answered": 528,
+     "counted": 528,
+     "scores": {
+      "n": 528,
+      "official": {
+       "percent": 38.83,
+       "low": 34.66,
+       "high": 42.99,
+       "by_database": [
+        23.31,
+        46.07
+       ],
+       "n": 528
+      },
+      "strict": {
+       "percent": 34.3,
+       "low": 30.23,
+       "high": 38.37,
+       "by_database": [
+        20.92,
+        43.35
+       ],
+       "n": 516
+      },
+      "tolerant": {
+       "percent": 34.69,
+       "low": 30.62,
+       "high": 38.76,
+       "by_database": [
+        20.92,
+        43.93
+       ],
+       "n": 516
+      },
+      "valid": {
+       "percent": 69.89,
+       "low": 65.91,
+       "high": 73.86,
+       "by_database": [
+        43.56,
+        82.76
+       ],
+       "n": 528
+      },
+      "refusal": {
+       "percent": 0.0,
+       "low": 0.0,
+       "high": 0.0,
+       "by_database": [
+        0.0,
+        0.0
+       ],
+       "n": 528
+      },
+      "soft_f1": 40.6,
+      "no_answer": 1,
+      "finish": {
+       "eos": 528
+      },
+      "walled": 0
+     },
+     "failures": {
+      "other rows": 163,
+      "right": 205,
+      "fails on the database": 119,
+      "does not parse": 38,
+      "reference did not finish": 1,
+      "not one statement": 1,
+      "timed out": 1
+     },
+     "kinds": {
+      "aggregation or GROUP BY": 35,
+      "extra or missing columns": 27,
+      "filter value": 66,
+      "join": 70,
+      "none": 1,
+      "ordering or limit": 35,
+      "other": 24,
+      "syntax": 38,
+      "timeout": 1,
+      "unknown table or column": 119,
+      "unused evidence": 18
+     },
+     "empty_both": 0,
+     "slices": {
+      "band": {
+       "25 words or fewer": {
+        "n": 504,
+        "official": {
+         "percent": 39.29,
+         "low": 34.92,
+         "high": 43.45,
+         "by_database": [
+          22.52,
+          46.47
+         ],
+         "n": 504
+        },
+        "soft_f1": 40.96,
+        "no_answer": 1,
+        "finish": {
+         "eos": 504
+        },
+        "walled": 0
+       },
+       "26 to 60 words": {
+        "n": 24,
+        "official": {
+         "percent": 29.17,
+         "low": 12.5,
+         "high": 45.83,
+         "by_database": [
+          0.0,
+          37.5
+         ],
+         "n": 24
+        },
+        "soft_f1": 33.0,
+        "no_answer": 0,
+        "finish": {
+         "eos": 24
+        },
+        "walled": 0
+       }
+      },
+      "shape": {
+       "nested": {
+        "n": 47,
+        "official": {
+         "percent": 23.4,
+         "low": 12.77,
+         "high": 36.17,
+         "by_database": [
+          18.75,
+          27.27
+         ],
+         "n": 47
+        },
+        "soft_f1": 23.53,
+        "no_answer": 1,
+        "finish": {
+         "eos": 47
+        },
+        "walled": 0
+       },
+       "one SELECT, 2 or more joins": {
+        "n": 53,
+        "official": {
+         "percent": 33.96,
+         "low": 20.75,
+         "high": 47.17,
+         "by_database": [
+          13.33,
+          44.12
+         ],
+         "n": 53
+        },
+        "soft_f1": 38.37,
+        "no_answer": 0,
+        "finish": {
+         "eos": 53
+        },
+        "walled": 0
+       },
+       "one SELECT, at most 1 join": {
+        "n": 428,
+        "official": {
+         "percent": 41.12,
+         "low": 36.45,
+         "high": 45.79,
+         "by_database": [
+          24.46,
+          49.19
+         ],
+         "n": 428
+        },
+        "soft_f1": 42.75,
+        "no_answer": 0,
+        "finish": {
+         "eos": 428
+        },
+        "walled": 0
+       }
+      },
+      "evidence": {
+       "False": {
+        "n": 44,
+        "official": {
+         "percent": 47.73,
+         "low": 31.82,
+         "high": 61.36,
+         "by_database": [
+          0.0,
+          50.0
+         ],
+         "n": 44
+        },
+        "soft_f1": 51.72,
+        "no_answer": 0,
+        "finish": {
+         "eos": 44
+        },
+        "walled": 0
+       },
+       "True": {
+        "n": 484,
+        "official": {
+         "percent": 38.02,
+         "low": 33.68,
+         "high": 42.36,
+         "by_database": [
+          23.46,
+          45.66
+         ],
+         "n": 484
+        },
+        "soft_f1": 39.59,
+        "no_answer": 1,
+        "finish": {
+         "eos": 484
+        },
+        "walled": 0
+       }
+      }
+     }
+    },
+    "unknown, no examples": {
+     "total": 1006,
+     "answered": 1006,
+     "counted": 1006,
+     "scores": {
+      "n": 1006,
+      "official": {
+       "percent": 50.4,
+       "low": 47.32,
+       "high": 53.48,
+       "by_database": [
+        35.94,
+        61.28
+       ],
+       "n": 1006
+      },
+      "strict": {
+       "percent": 47.44,
+       "low": 44.36,
+       "high": 50.61,
+       "by_database": [
+        34.6,
+        57.78
+       ],
+       "n": 976
+      },
+      "tolerant": {
+       "percent": 47.85,
+       "low": 44.67,
+       "high": 51.02,
+       "by_database": [
+        35.16,
+        58.13
+       ],
+       "n": 976
+      },
+      "valid": {
+       "percent": 78.33,
+       "low": 75.75,
+       "high": 80.91,
+       "by_database": [
+        66.21,
+        86.73
+       ],
+       "n": 1006
+      },
+      "refusal": {
+       "percent": 0.0,
+       "low": 0.0,
+       "high": 0.0,
+       "by_database": [
+        0.0,
+        0.0
+       ],
+       "n": 1006
+      },
+      "soft_f1": 53.26,
+      "no_answer": 1,
+      "finish": {
+       "eos": 1006
+      },
+      "walled": 0
+     },
+     "failures": {
+      "does not parse": 43,
+      "fails on the database": 171,
+      "other rows": 280,
+      "right": 507,
+      "timed out": 3,
+      "reference did not finish": 1,
+      "not one statement": 1
+     },
+     "kinds": {
+      "aggregation or GROUP BY": 87,
+      "extra or missing columns": 62,
+      "filter value": 119,
+      "join": 126,
+      "none": 1,
+      "ordering or limit": 90,
+      "other": 32,
+      "other error": 2,
+      "syntax": 43,
+      "timeout": 3,
+      "unknown table or column": 167,
+      "unused evidence": 43
+     },
+     "empty_both": 0,
+     "slices": {
+      "band": {
+       "25 words or fewer": {
+        "n": 895,
+        "official": {
+         "percent": 55.98,
+         "low": 52.74,
+         "high": 59.22,
+         "by_database": [
+          45.55,
+          63.62
+         ],
+         "n": 895
+        },
+        "soft_f1": 58.13,
+        "no_answer": 1,
+        "finish": {
+         "eos": 895
+        },
+        "walled": 0
+       },
+       "26 to 60 words": {
+        "n": 109,
+        "official": {
+         "percent": 5.5,
+         "low": 1.83,
+         "high": 10.09,
+         "by_database": [
+          3.2,
+          17.39
+         ],
+         "n": 109
+        },
+        "soft_f1": 14.25,
+        "no_answer": 0,
+        "finish": {
+         "eos": 109
+        },
+        "walled": 0
+       },
+       "over 60 words": {
+        "n": 2,
+        "official": {
+         "percent": 0.0,
+         "low": 0.0,
+         "high": 0.0,
+         "by_database": [
+          0.0,
+          0.0
+         ],
+         "n": 2
+        },
+        "soft_f1": 0.0,
+        "no_answer": 0,
+        "finish": {
+         "eos": 2
+        },
+        "walled": 0
+       }
+      },
+      "shape": {
+       "nested": {
+        "n": 186,
+        "official": {
+         "percent": 20.43,
+         "low": 14.52,
+         "high": 26.34,
+         "by_database": [
+          5.84,
+          43.24
+         ],
+         "n": 186
+        },
+        "soft_f1": 26.62,
+        "no_answer": 1,
+        "finish": {
+         "eos": 186
+        },
+        "walled": 0
+       },
+       "one SELECT, 2 or more joins": {
+        "n": 134,
+        "official": {
+         "percent": 46.27,
+         "low": 38.06,
+         "high": 54.48,
+         "by_database": [
+          23.64,
+          65.19
+         ],
+         "n": 134
+        },
+        "soft_f1": 48.69,
+        "no_answer": 0,
+        "finish": {
+         "eos": 134
+        },
+        "walled": 0
+       },
+       "one SELECT, at most 1 join": {
+        "n": 686,
+        "official": {
+         "percent": 59.33,
+         "low": 55.69,
+         "high": 62.97,
+         "by_database": [
+          48.5,
+          66.67
+         ],
+         "n": 686
+        },
+        "soft_f1": 61.38,
+        "no_answer": 0,
+        "finish": {
+         "eos": 686
+        },
+        "walled": 0
+       }
+      },
+      "evidence": {
+       "False": {
+        "n": 106,
+        "official": {
+         "percent": 48.11,
+         "low": 38.68,
+         "high": 57.55,
+         "by_database": [
+          36.65,
+          62.65
+         ],
+         "n": 106
+        },
+        "soft_f1": 50.46,
+        "no_answer": 0,
+        "finish": {
+         "eos": 106
+        },
+        "walled": 0
+       },
+       "True": {
+        "n": 900,
+        "official": {
+         "percent": 50.67,
+         "low": 47.33,
+         "high": 53.89,
+         "by_database": [
+          35.82,
+          61.37
+         ],
+         "n": 900
+        },
+        "soft_f1": 53.59,
+        "no_answer": 1,
+        "finish": {
+         "eos": 900
+        },
+        "walled": 0
+       }
+      }
+     }
+    },
+    "October, no examples": {
+     "total": 500,
+     "answered": 500,
+     "counted": 500,
+     "scores": {
+      "n": 500,
+      "official": {
+       "percent": 12.8,
+       "low": 10.0,
+       "high": 15.8,
+       "by_database": [
+        8.95,
+        16.27
+       ],
+       "n": 500
+      },
+      "strict": {
+       "percent": 12.2,
+       "low": 9.4,
+       "high": 15.2,
+       "by_database": [
+        8.56,
+        15.14
+       ],
+       "n": 500
+      },
+      "tolerant": {
+       "percent": 12.2,
+       "low": 9.4,
+       "high": 15.2,
+       "by_database": [
+        8.56,
+        15.14
+       ],
+       "n": 500
+      },
+      "valid": {
+       "percent": 70.0,
+       "low": 66.0,
+       "high": 74.0,
+       "by_database": [
+        57.84,
+        81.25
+       ],
+       "n": 500
+      },
+      "refusal": {
+       "percent": 0.0,
+       "low": 0.0,
+       "high": 0.0,
+       "by_database": [
+        0.0,
+        0.0
+       ],
+       "n": 500
+      },
+      "soft_f1": 17.48,
+      "no_answer": 0,
+      "finish": {
+       "eos": 500
+      },
+      "walled": 0
+     },
+     "failures": {
+      "does not parse": 45,
+      "other rows": 286,
+      "fails on the database": 103,
+      "right": 64,
+      "another limit": 1,
+      "timed out": 1
+     },
+     "kinds": {
+      "aggregation or GROUP BY": 92,
+      "extra or missing columns": 6,
+      "filter value": 195,
+      "join": 130,
+      "ordering or limit": 111,
+      "other": 30,
+      "other error": 3,
+      "syntax": 45,
+      "timeout": 1,
+      "unknown table or column": 98,
+      "unused evidence": 9
+     },
+     "empty_both": 0,
+     "slices": {
+      "band": {
+       "25 words or fewer": {
+        "n": 82,
+        "official": {
+         "percent": 30.49,
+         "low": 20.73,
+         "high": 40.24,
+         "by_database": [
+          23.94,
+          35.48
+         ],
+         "n": 82
+        },
+        "soft_f1": 31.52,
+        "no_answer": 0,
+        "finish": {
+         "eos": 82
+        },
+        "walled": 0
+       },
+       "26 to 60 words": {
+        "n": 175,
+        "official": {
+         "percent": 11.43,
+         "low": 6.86,
+         "high": 16.57,
+         "by_database": [
+          5.65,
+          18.03
+         ],
+         "n": 175
+        },
+        "soft_f1": 14.27,
+        "no_answer": 0,
+        "finish": {
+         "eos": 175
+        },
+        "walled": 0
+       },
+       "over 60 words": {
+        "n": 243,
+        "official": {
+         "percent": 7.82,
+         "low": 4.53,
+         "high": 11.52,
+         "by_database": [
+          2.96,
+          12.25
+         ],
+         "n": 243
+        },
+        "soft_f1": 15.04,
+        "no_answer": 0,
+        "finish": {
+         "eos": 243
+        },
+        "walled": 0
+       }
+      },
+      "shape": {
+       "nested": {
+        "n": 311,
+        "official": {
+         "percent": 9.97,
+         "low": 6.75,
+         "high": 13.5,
+         "by_database": [
+          6.27,
+          13.79
+         ],
+         "n": 311
+        },
+        "soft_f1": 15.34,
+        "no_answer": 0,
+        "finish": {
+         "eos": 311
+        },
+        "walled": 0
+       },
+       "one SELECT, 2 or more joins": {
+        "n": 46,
+        "official": {
+         "percent": 17.39,
+         "low": 6.52,
+         "high": 28.26,
+         "by_database": [
+          10.0,
+          26.92
+         ],
+         "n": 46
+        },
+        "soft_f1": 23.95,
+        "no_answer": 0,
+        "finish": {
+         "eos": 46
+        },
+        "walled": 0
+       },
+       "one SELECT, at most 1 join": {
+        "n": 143,
+        "official": {
+         "percent": 17.48,
+         "low": 11.19,
+         "high": 23.78,
+         "by_database": [
+          11.0,
+          22.86
+         ],
+         "n": 143
+        },
+        "soft_f1": 20.05,
+        "no_answer": 0,
+        "finish": {
+         "eos": 143
+        },
+        "walled": 0
+       }
+      },
+      "evidence": {
+       "False": {
+        "n": 135,
+        "official": {
+         "percent": 20.74,
+         "low": 14.07,
+         "high": 28.15,
+         "by_database": [
+          15.56,
+          25.2
+         ],
+         "n": 135
+        },
+        "soft_f1": 26.35,
+        "no_answer": 0,
+        "finish": {
+         "eos": 135
+        },
+        "walled": 0
+       },
+       "True": {
+        "n": 365,
+        "official": {
+         "percent": 9.86,
+         "low": 6.85,
+         "high": 13.15,
+         "by_database": [
+          5.11,
+          14.13
+         ],
+         "n": 365
+        },
+        "soft_f1": 14.2,
+        "no_answer": 0,
+        "finish": {
+         "eos": 365
+        },
+        "walled": 0
+       }
+      }
+     }
+    },
+    "known, worked examples": {
+     "total": 528,
+     "answered": 528,
+     "counted": 528,
+     "scores": {
+      "n": 528,
+      "official": {
+       "percent": 34.47,
+       "low": 30.49,
+       "high": 38.45,
+       "by_database": [
+        22.7,
+        41.88
+       ],
+       "n": 528
+      },
+      "strict": {
+       "percent": 30.23,
+       "low": 26.36,
+       "high": 34.3,
+       "by_database": [
+        20.92,
+        35.26
+       ],
+       "n": 516
+      },
+      "tolerant": {
+       "percent": 31.4,
+       "low": 27.33,
+       "high": 35.47,
+       "by_database": [
+        22.22,
+        37.57
+       ],
+       "n": 516
+      },
+      "valid": {
+       "percent": 63.64,
+       "low": 59.47,
+       "high": 67.8,
+       "by_database": [
+        40.49,
+        76.44
+       ],
+       "n": 528
+      },
+      "refusal": {
+       "percent": 0.0,
+       "low": 0.0,
+       "high": 0.0,
+       "by_database": [
+        0.0,
+        0.0
+       ],
+       "n": 528
+      },
+      "soft_f1": 37.05,
+      "no_answer": 1,
+      "finish": {
+       "eos": 528
+      },
+      "walled": 0
+     },
+     "failures": {
+      "other rows": 154,
+      "right": 182,
+      "fails on the database": 166,
+      "does not parse": 25,
+      "not one statement": 1
+     },
+     "kinds": {
+      "aggregation or GROUP BY": 36,
+      "extra or missing columns": 30,
+      "filter value": 52,
+      "join": 66,
+      "none": 1,
+      "ordering or limit": 39,
+      "other": 25,
+      "syntax": 25,
+      "unknown table or column": 166,
+      "unused evidence": 17
+     },
+     "empty_both": 0,
+     "slices": {
+      "band": {
+       "25 words or fewer": {
+        "n": 504,
+        "official": {
+         "percent": 35.32,
+         "low": 31.15,
+         "high": 39.48,
+         "by_database": [
+          23.84,
+          42.08
+         ],
+         "n": 504
+        },
+        "soft_f1": 37.48,
+        "no_answer": 1,
+        "finish": {
+         "eos": 504
+        },
+        "walled": 0
+       },
+       "26 to 60 words": {
+        "n": 24,
+        "official": {
+         "percent": 16.67,
+         "low": 4.17,
+         "high": 33.33,
+         "by_database": [
+          0.0,
+          37.5
+         ],
+         "n": 24
+        },
+        "soft_f1": 28.09,
+        "no_answer": 0,
+        "finish": {
+         "eos": 24
+        },
+        "walled": 0
+       }
+      },
+      "shape": {
+       "nested": {
+        "n": 47,
+        "official": {
+         "percent": 19.15,
+         "low": 8.51,
+         "high": 29.79,
+         "by_database": [
+          11.11,
+          25.0
+         ],
+         "n": 47
+        },
+        "soft_f1": 20.85,
+        "no_answer": 1,
+        "finish": {
+         "eos": 47
+        },
+        "walled": 0
+       },
+       "one SELECT, 2 or more joins": {
+        "n": 53,
+        "official": {
+         "percent": 22.64,
+         "low": 11.32,
+         "high": 33.96,
+         "by_database": [
+          0.0,
+          32.35
+         ],
+         "n": 53
+        },
+        "soft_f1": 24.72,
+        "no_answer": 0,
+        "finish": {
+         "eos": 53
+        },
+        "walled": 0
+       },
+       "one SELECT, at most 1 join": {
+        "n": 428,
+        "official": {
+         "percent": 37.62,
+         "low": 32.94,
+         "high": 42.29,
+         "by_database": [
+          25.18,
+          46.06
+         ],
+         "n": 428
+        },
+        "soft_f1": 40.36,
+        "no_answer": 0,
+        "finish": {
+         "eos": 428
+        },
+        "walled": 0
+       }
+      },
+      "evidence": {
+       "False": {
+        "n": 44,
+        "official": {
+         "percent": 38.64,
+         "low": 25.0,
+         "high": 52.27,
+         "by_database": [
+          0.0,
+          50.0
+         ],
+         "n": 44
+        },
+        "soft_f1": 44.71,
+        "no_answer": 0,
+        "finish": {
+         "eos": 44
+        },
+        "walled": 0
+       },
+       "True": {
+        "n": 484,
+        "official": {
+         "percent": 34.09,
+         "low": 29.75,
+         "high": 38.43,
+         "by_database": [
+          22.84,
+          41.04
+         ],
+         "n": 484
+        },
+        "soft_f1": 36.36,
+        "no_answer": 1,
+        "finish": {
+         "eos": 484
+        },
+        "walled": 0
+       }
+      }
+     }
+    },
+    "unknown, worked examples": {
+     "total": 1006,
+     "answered": 1006,
+     "counted": 1006,
+     "scores": {
+      "n": 1006,
+      "official": {
+       "percent": 43.44,
+       "low": 40.36,
+       "high": 46.52,
+       "by_database": [
+        30.34,
+        53.28
+       ],
+       "n": 1006
+      },
+      "strict": {
+       "percent": 41.5,
+       "low": 38.42,
+       "high": 44.57,
+       "by_database": [
+        29.76,
+        50.96
+       ],
+       "n": 976
+      },
+      "tolerant": {
+       "percent": 42.21,
+       "low": 39.14,
+       "high": 45.29,
+       "by_database": [
+        30.78,
+        51.45
+       ],
+       "n": 976
+      },
+      "valid": {
+       "percent": 70.28,
+       "low": 67.5,
+       "high": 73.06,
+       "by_database": [
+        59.39,
+        78.2
+       ],
+       "n": 1006
+      },
+      "refusal": {
+       "percent": 0.0,
+       "low": 0.0,
+       "high": 0.0,
+       "by_database": [
+        0.0,
+        0.0
+       ],
+       "n": 1006
+      },
+      "soft_f1": 46.37,
+      "no_answer": 2,
+      "finish": {
+       "eos": 1004,
+       "length": 2
+      },
+      "walled": 0
+     },
+     "failures": {
+      "does not parse": 20,
+      "other rows": 270,
+      "fails on the database": 274,
+      "right": 437,
+      "not one statement": 2,
+      "timed out": 3
+     },
+     "kinds": {
+      "aggregation or GROUP BY": 83,
+      "extra or missing columns": 59,
+      "filter value": 117,
+      "join": 117,
+      "none": 2,
+      "ordering or limit": 86,
+      "other": 34,
+      "other error": 1,
+      "syntax": 20,
+      "timeout": 3,
+      "unknown table or column": 273,
+      "unused evidence": 24
+     },
+     "empty_both": 0,
+     "slices": {
+      "band": {
+       "25 words or fewer": {
+        "n": 895,
+        "official": {
+         "percent": 48.6,
+         "low": 45.36,
+         "high": 51.96,
+         "by_database": [
+          39.41,
+          55.34
+         ],
+         "n": 895
+        },
+        "soft_f1": 50.65,
+        "no_answer": 1,
+        "finish": {
+         "eos": 894,
+         "length": 1
+        },
+        "walled": 0
+       },
+       "26 to 60 words": {
+        "n": 109,
+        "official": {
+         "percent": 1.83,
+         "low": 0.0,
+         "high": 4.59,
+         "by_database": [
+          0.0,
+          9.09
+         ],
+         "n": 109
+        },
+        "soft_f1": 12.09,
+        "no_answer": 1,
+        "finish": {
+         "eos": 108,
+         "length": 1
+        },
+        "walled": 0
+       },
+       "over 60 words": {
+        "n": 2,
+        "official": {
+         "percent": 0.0,
+         "low": 0.0,
+         "high": 0.0,
+         "by_database": [
+          0.0,
+          0.0
+         ],
+         "n": 2
+        },
+        "soft_f1": 0.0,
+        "no_answer": 0,
+        "finish": {
+         "eos": 2
+        },
+        "walled": 0
+       }
+      },
+      "shape": {
+       "nested": {
+        "n": 186,
+        "official": {
+         "percent": 15.05,
+         "low": 10.22,
+         "high": 20.43,
+         "by_database": [
+          3.82,
+          34.88
+         ],
+         "n": 186
+        },
+        "soft_f1": 22.55,
+        "no_answer": 2,
+        "finish": {
+         "eos": 184,
+         "length": 2
+        },
+        "walled": 0
+       },
+       "one SELECT, 2 or more joins": {
+        "n": 134,
+        "official": {
+         "percent": 35.82,
+         "low": 27.61,
+         "high": 44.03,
+         "by_database": [
+          18.84,
+          52.21
+         ],
+         "n": 134
+        },
+        "soft_f1": 38.12,
+        "no_answer": 0,
+        "finish": {
+         "eos": 134
+        },
+        "walled": 0
+       },
+       "one SELECT, at most 1 join": {
+        "n": 686,
+        "official": {
+         "percent": 52.62,
+         "low": 48.83,
+         "high": 56.41,
+         "by_database": [
+          42.0,
+          60.23
+         ],
+         "n": 686
+        },
+        "soft_f1": 54.44,
+        "no_answer": 0,
+        "finish": {
+         "eos": 686
+        },
+        "walled": 0
+       }
+      },
+      "evidence": {
+       "False": {
+        "n": 106,
+        "official": {
+         "percent": 45.28,
+         "low": 35.85,
+         "high": 54.72,
+         "by_database": [
+          33.9,
+          59.22
+         ],
+         "n": 106
+        },
+        "soft_f1": 47.74,
+        "no_answer": 0,
+        "finish": {
+         "eos": 106
+        },
+        "walled": 0
+       },
+       "True": {
+        "n": 900,
+        "official": {
+         "percent": 43.22,
+         "low": 40.0,
+         "high": 46.56,
+         "by_database": [
+          29.64,
+          52.9
+         ],
+         "n": 900
+        },
+        "soft_f1": 46.21,
+        "no_answer": 2,
+        "finish": {
+         "eos": 898,
+         "length": 2
+        },
+        "walled": 0
+       }
+      }
+     }
+    },
+    "known, BIRD's full template": {
+     "total": 528,
+     "answered": 528,
+     "counted": 528,
+     "scores": {
+      "n": 528,
+      "official": {
+       "percent": 37.88,
+       "low": 33.71,
+       "high": 42.05,
+       "by_database": [
+        23.31,
+        45.55
+       ],
+       "n": 528
+      },
+      "strict": {
+       "percent": 32.95,
+       "low": 28.88,
+       "high": 37.02,
+       "by_database": [
+        20.26,
+        40.46
+       ],
+       "n": 516
+      },
+      "tolerant": {
+       "percent": 33.53,
+       "low": 29.46,
+       "high": 37.6,
+       "by_database": [
+        20.92,
+        41.04
+       ],
+       "n": 516
+      },
+      "valid": {
+       "percent": 70.64,
+       "low": 66.67,
+       "high": 74.62,
+       "by_database": [
+        43.56,
+        83.25
+       ],
+       "n": 528
+      },
+      "refusal": {
+       "percent": 0.0,
+       "low": 0.0,
+       "high": 0.0,
+       "by_database": [
+        0.0,
+        0.0
+       ],
+       "n": 528
+      },
+      "soft_f1": 39.94,
+      "no_answer": 1,
+      "finish": {
+       "eos": 528
+      },
+      "walled": 0
+     },
+     "failures": {
+      "other rows": 172,
+      "right": 200,
+      "fails on the database": 118,
+      "reference did not finish": 1,
+      "not one statement": 1,
+      "does not parse": 35,
+      "timed out": 1
+     },
+     "kinds": {
+      "aggregation or GROUP BY": 39,
+      "extra or missing columns": 30,
+      "filter value": 62,
+      "join": 69,
+      "none": 1,
+      "ordering or limit": 40,
+      "other": 29,
+      "syntax": 35,
+      "timeout": 1,
+      "unknown table or column": 118,
+      "unused evidence": 18
+     },
+     "empty_both": 0,
+     "slices": {
+      "band": {
+       "25 words or fewer": {
+        "n": 504,
+        "official": {
+         "percent": 38.49,
+         "low": 34.13,
+         "high": 42.66,
+         "by_database": [
+          23.18,
+          45.9
+         ],
+         "n": 504
+        },
+        "soft_f1": 40.32,
+        "no_answer": 1,
+        "finish": {
+         "eos": 504
+        },
+        "walled": 0
+       },
+       "26 to 60 words": {
+        "n": 24,
+        "official": {
+         "percent": 25.0,
+         "low": 8.33,
+         "high": 41.67,
+         "by_database": [
+          0.0,
+          37.5
+         ],
+         "n": 24
+        },
+        "soft_f1": 32.03,
+        "no_answer": 0,
+        "finish": {
+         "eos": 24
+        },
+        "walled": 0
+       }
+      },
+      "shape": {
+       "nested": {
+        "n": 47,
+        "official": {
+         "percent": 17.02,
+         "low": 6.38,
+         "high": 27.66,
+         "by_database": [
+          11.11,
+          22.73
+         ],
+         "n": 47
+        },
+        "soft_f1": 18.21,
+        "no_answer": 1,
+        "finish": {
+         "eos": 47
+        },
+        "walled": 0
+       },
+       "one SELECT, 2 or more joins": {
+        "n": 53,
+        "official": {
+         "percent": 28.3,
+         "low": 16.98,
+         "high": 41.51,
+         "by_database": [
+          6.67,
+          38.24
+         ],
+         "n": 53
+        },
+        "soft_f1": 33.46,
+        "no_answer": 0,
+        "finish": {
+         "eos": 53
+        },
+        "walled": 0
+       },
+       "one SELECT, at most 1 join": {
+        "n": 428,
+        "official": {
+         "percent": 41.36,
+         "low": 36.68,
+         "high": 46.03,
+         "by_database": [
+          25.9,
+          49.09
+         ],
+         "n": 428
+        },
+        "soft_f1": 43.13,
+        "no_answer": 0,
+        "finish": {
+         "eos": 428
+        },
+        "walled": 0
+       }
+      },
+      "evidence": {
+       "False": {
+        "n": 44,
+        "official": {
+         "percent": 45.45,
+         "low": 29.55,
+         "high": 61.36,
+         "by_database": [
+          0.0,
+          55.56
+         ],
+         "n": 44
+        },
+        "soft_f1": 50.3,
+        "no_answer": 0,
+        "finish": {
+         "eos": 44
+        },
+        "walled": 0
+       },
+       "True": {
+        "n": 484,
+        "official": {
+         "percent": 37.19,
+         "low": 32.85,
+         "high": 41.53,
+         "by_database": [
+          23.46,
+          44.51
+         ],
+         "n": 484
+        },
+        "soft_f1": 39.0,
+        "no_answer": 1,
+        "finish": {
+         "eos": 484
+        },
+        "walled": 0
+       }
+      }
+     }
+    }
+   },
+   "gains": [
+    {
+     "version": "known, worked examples",
+     "over": "known, no examples",
+     "score": "official",
+     "difference": -4.36,
+     "low": -7.77,
+     "high": -0.95,
+     "by_database": [
+      -8.05,
+      -0.61
+     ],
+     "mcnemar": 0.0178,
+     "n": 528
+    },
+    {
+     "version": "unknown, worked examples",
+     "over": "unknown, no examples",
+     "score": "official",
+     "difference": -6.96,
+     "low": -9.54,
+     "high": -4.37,
+     "by_database": [
+      -9.46,
+      -4.58
+     ],
+     "mcnemar": 0.0,
+     "n": 1006
+    },
+    {
+     "version": "known, BIRD's full template",
+     "over": "known, no examples",
+     "score": "official",
+     "difference": -0.95,
+     "low": -3.03,
+     "high": 1.14,
+     "by_database": [
+      -2.3,
+      0.0
+     ],
+     "mcnemar": 0.4731,
+     "n": 528
+    }
+   ],
+   "where": [
+    {
+     "version": "known, worked examples",
+     "over": "known, no examples",
+     "band": "25 words or fewer",
+     "difference": -3.97,
+     "low": -7.54,
+     "high": -0.4,
+     "by_database": [
+      -8.24,
+      1.32
+     ],
+     "mcnemar": 0.0352,
+     "n": 504
+    },
+    {
+     "version": "known, worked examples",
+     "over": "known, no examples",
+     "band": "26 to 60 words",
+     "difference": -12.5,
+     "low": -29.17,
+     "high": 4.17,
+     "by_database": [
+      -25.0,
+      0.0
+     ],
+     "mcnemar": 0.375,
+     "n": 24
+    },
+    {
+     "version": "known, worked examples",
+     "over": "known, no examples",
+     "shape": "nested",
+     "difference": -4.26,
+     "low": -17.02,
+     "high": 6.38,
+     "by_database": [
+      -11.11,
+      6.25
+     ],
+     "mcnemar": 0.7266,
+     "n": 47
+    },
+    {
+     "version": "known, worked examples",
+     "over": "known, no examples",
+     "shape": "one SELECT, 2 or more joins",
+     "difference": -11.32,
+     "low": -20.75,
+     "high": -1.89,
+     "by_database": [
+      -25.0,
+      -6.67
+     ],
+     "mcnemar": 0.0703,
+     "n": 53
+    },
+    {
+     "version": "known, worked examples",
+     "over": "known, no examples",
+     "shape": "one SELECT, at most 1 join",
+     "difference": -3.5,
+     "low": -7.48,
+     "high": 0.23,
+     "by_database": [
+      -8.87,
+      0.72
+     ],
+     "mcnemar": 0.0959,
+     "n": 428
+    },
+    {
+     "version": "known, worked examples",
+     "over": "known, no examples",
+     "evidence": "False",
+     "difference": -9.09,
+     "low": -20.45,
+     "high": 0.0,
+     "by_database": [
+      -16.0,
+      0.0
+     ],
+     "mcnemar": 0.2188,
+     "n": 44
+    },
+    {
+     "version": "known, worked examples",
+     "over": "known, no examples",
+     "evidence": "True",
+     "difference": -3.93,
+     "low": -7.64,
+     "high": -0.41,
+     "by_database": [
+      -6.71,
+      -0.62
+     ],
+     "mcnemar": 0.0448,
+     "n": 484
+    },
+    {
+     "version": "known, worked examples",
+     "over": "known, no examples",
+     "db": "card_games",
+     "difference": -4.19,
+     "low": -8.9,
+     "high": 0.0,
+     "by_database": [
+      -4.19,
+      -4.19
+     ],
+     "mcnemar": 0.1153,
+     "n": 191
+    },
+    {
+     "version": "known, worked examples",
+     "over": "known, no examples",
+     "db": "formula_1",
+     "difference": -8.05,
+     "low": -14.37,
+     "high": -1.72,
+     "by_database": [
+      -8.05,
+      -8.05
+     ],
+     "mcnemar": 0.0201,
+     "n": 174
+    },
+    {
+     "version": "known, worked examples",
+     "over": "known, no examples",
+     "db": "thrombosis_prediction",
+     "difference": -0.61,
+     "low": -7.98,
+     "high": 6.13,
+     "by_database": [
+      -0.61,
+      -0.61
+     ],
+     "mcnemar": 1.0,
+     "n": 163
+    },
+    {
+     "version": "unknown, worked examples",
+     "over": "unknown, no examples",
+     "band": "25 words or fewer",
+     "difference": -7.37,
+     "low": -10.28,
+     "high": -4.47,
+     "by_database": [
+      -10.17,
+      -4.71
+     ],
+     "mcnemar": 0.0,
+     "n": 895
+    },
+    {
+     "version": "unknown, worked examples",
+     "over": "unknown, no examples",
+     "band": "26 to 60 words",
+     "difference": -3.67,
+     "low": -7.34,
+     "high": -0.92,
+     "by_database": [
+      -9.09,
+      -1.25
+     ],
+     "mcnemar": 0.125,
+     "n": 109
+    },
+    {
+     "version": "unknown, worked examples",
+     "over": "unknown, no examples",
+     "shape": "nested",
+     "difference": -5.38,
+     "low": -10.22,
+     "high": -0.54,
+     "by_database": [
+      -11.73,
+      0.0
+     ],
+     "mcnemar": 0.0525,
+     "n": 186
+    },
+    {
+     "version": "unknown, worked examples",
+     "over": "unknown, no examples",
+     "shape": "one SELECT, 2 or more joins",
+     "difference": -10.45,
+     "low": -17.91,
+     "high": -2.99,
+     "by_database": [
+      -15.51,
+      -2.61
+     ],
+     "mcnemar": 0.0125,
+     "n": 134
+    },
+    {
+     "version": "unknown, worked examples",
+     "over": "unknown, no examples",
+     "shape": "one SELECT, at most 1 join",
+     "difference": -6.71,
+     "low": -10.06,
+     "high": -3.35,
+     "by_database": [
+      -9.56,
+      -4.24
+     ],
+     "mcnemar": 0.0001,
+     "n": 686
+    },
+    {
+     "version": "unknown, worked examples",
+     "over": "unknown, no examples",
+     "evidence": "False",
+     "difference": -2.83,
+     "low": -11.32,
+     "high": 5.66,
+     "by_database": [
+      -6.12,
+      0.0
+     ],
+     "mcnemar": 0.6776,
+     "n": 106
+    },
+    {
+     "version": "unknown, worked examples",
+     "over": "unknown, no examples",
+     "evidence": "True",
+     "difference": -7.44,
+     "low": -10.22,
+     "high": -4.78,
+     "by_database": [
+      -10.19,
+      -4.78
+     ],
+     "mcnemar": 0.0,
+     "n": 900
+    },
+    {
+     "version": "unknown, worked examples",
+     "over": "unknown, no examples",
+     "db": "california_schools",
+     "difference": -2.25,
+     "low": -6.74,
+     "high": 2.25,
+     "by_database": [
+      -2.25,
+      -2.25
+     ],
+     "mcnemar": 0.625,
+     "n": 89
+    },
+    {
+     "version": "unknown, worked examples",
+     "over": "unknown, no examples",
+     "db": "codebase_community",
+     "difference": -4.3,
+     "low": -10.75,
+     "high": 1.61,
+     "by_database": [
+      -4.3,
+      -4.3
+     ],
+     "mcnemar": 0.243,
+     "n": 186
+    },
+    {
+     "version": "unknown, worked examples",
+     "over": "unknown, no examples",
+     "db": "debit_card_specializing",
+     "difference": -12.5,
+     "low": -25.0,
+     "high": 0.0,
+     "by_database": [
+      -12.5,
+      -12.5
+     ],
+     "mcnemar": 0.0768,
+     "n": 64
+    },
+    {
+     "version": "unknown, worked examples",
+     "over": "unknown, no examples",
+     "db": "european_football_2",
+     "difference": -4.65,
+     "low": -12.4,
+     "high": 3.1,
+     "by_database": [
+      -4.65,
+      -4.65
+     ],
+     "mcnemar": 0.3075,
+     "n": 129
+    },
+    {
+     "version": "unknown, worked examples",
+     "over": "unknown, no examples",
+     "db": "financial",
+     "difference": -2.83,
+     "low": -9.43,
+     "high": 2.83,
+     "by_database": [
+      -2.83,
+      -2.83
+     ],
+     "mcnemar": 0.5488,
+     "n": 106
+    },
+    {
+     "version": "unknown, worked examples",
+     "over": "unknown, no examples",
+     "db": "student_club",
+     "difference": -8.86,
+     "low": -16.46,
+     "high": -1.27,
+     "by_database": [
+      -8.86,
+      -8.86
+     ],
+     "mcnemar": 0.0385,
+     "n": 158
+    },
+    {
+     "version": "unknown, worked examples",
+     "over": "unknown, no examples",
+     "db": "superhero",
+     "difference": -8.53,
+     "low": -15.5,
+     "high": -2.33,
+     "by_database": [
+      -8.53,
+      -8.53
+     ],
+     "mcnemar": 0.0192,
+     "n": 129
+    },
+    {
+     "version": "unknown, worked examples",
+     "over": "unknown, no examples",
+     "db": "toxicology",
+     "difference": -12.41,
+     "low": -20.69,
+     "high": -4.83,
+     "by_database": [
+      -12.41,
+      -12.41
+     ],
+     "mcnemar": 0.0039,
+     "n": 145
+    },
+    {
+     "version": "known, BIRD's full template",
+     "over": "known, no examples",
+     "band": "25 words or fewer",
+     "difference": -0.79,
+     "low": -2.98,
+     "high": 1.39,
+     "by_database": [
+      -2.35,
+      0.66
+     ],
+     "mcnemar": 0.5847,
+     "n": 504
+    },
+    {
+     "version": "known, BIRD's full template",
+     "over": "known, no examples",
+     "band": "26 to 60 words",
+     "difference": -4.17,
+     "low": -12.5,
+     "high": 0.0,
+     "by_database": [
+      -8.33,
+      0.0
+     ],
+     "mcnemar": 1.0,
+     "n": 24
+    },
+    {
+     "version": "known, BIRD's full template",
+     "over": "known, no examples",
+     "shape": "nested",
+     "difference": -6.38,
+     "low": -14.89,
+     "high": 0.0,
+     "by_database": [
+      -11.11,
+      -4.55
+     ],
+     "mcnemar": 0.25,
+     "n": 47
+    },
+    {
+     "version": "known, BIRD's full template",
+     "over": "known, no examples",
+     "shape": "one SELECT, 2 or more joins",
+     "difference": -5.66,
+     "low": -13.21,
+     "high": 1.89,
+     "by_database": [
+      -6.67,
+      0.0
+     ],
+     "mcnemar": 0.375,
+     "n": 53
+    },
+    {
+     "version": "known, BIRD's full template",
+     "over": "known, no examples",
+     "shape": "one SELECT, at most 1 join",
+     "difference": 0.23,
+     "low": -1.87,
+     "high": 2.34,
+     "by_database": [
+      -0.81,
+      1.44
+     ],
+     "mcnemar": 1.0,
+     "n": 428
+    },
+    {
+     "version": "known, BIRD's full template",
+     "over": "known, no examples",
+     "evidence": "False",
+     "difference": -2.27,
+     "low": -9.09,
+     "high": 4.55,
+     "by_database": [
+      -8.0,
+      5.56
+     ],
+     "mcnemar": 1.0,
+     "n": 44
+    },
+    {
+     "version": "known, BIRD's full template",
+     "over": "known, no examples",
+     "evidence": "True",
+     "difference": -0.83,
+     "low": -2.89,
+     "high": 1.24,
+     "by_database": [
+      -1.34,
+      0.0
+     ],
+     "mcnemar": 0.5716,
+     "n": 484
+    },
+    {
+     "version": "known, BIRD's full template",
+     "over": "known, no examples",
+     "db": "card_games",
+     "difference": -0.52,
+     "low": -3.14,
+     "high": 2.09,
+     "by_database": [
+      -0.52,
+      -0.52
+     ],
+     "mcnemar": 1.0,
+     "n": 191
+    },
+    {
+     "version": "known, BIRD's full template",
+     "over": "known, no examples",
+     "db": "formula_1",
+     "difference": -2.3,
+     "low": -6.32,
+     "high": 1.15,
+     "by_database": [
+      -2.3,
+      -2.3
+     ],
+     "mcnemar": 0.3877,
+     "n": 174
+    },
+    {
+     "version": "known, BIRD's full template",
+     "over": "known, no examples",
+     "db": "thrombosis_prediction",
+     "difference": 0.0,
+     "low": -4.29,
+     "high": 4.29,
+     "by_database": [
+      0.0,
+      0.0
+     ],
+     "mcnemar": 1.0,
+     "n": 163
+    }
+   ]
+  }
+ }
+}
