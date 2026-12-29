@@ -57,6 +57,10 @@
   "temp_store": "MEMORY",
   "sqlite_version": "3.55.0"
  },
+ "sets": [
+  "dev-20251106",
+  "minidev-2026"
+ ],
  "parts": {
   "known, no examples": {
    "total": 528,

@@ -54,31 +54,37 @@
     "known, no examples": {
      "total": 528,
      "answered": 528,
+     "scored": true,
      "counted": 528
     },
     "unknown, no examples": {
      "total": 1006,
      "answered": 1006,
+     "scored": true,
      "counted": 1006
     },
     "October, no examples": {
      "total": 500,
      "answered": 500,
+     "scored": true,
      "counted": 500
     },
     "known, worked examples": {
      "total": 528,
      "answered": 528,
+     "scored": true,
      "counted": 528
     },
     "unknown, worked examples": {
      "total": 1006,
      "answered": 1006,
+     "scored": true,
      "counted": 1006
     },
     "known, BIRD's full template": {
      "total": 528,
      "answered": 528,
+     "scored": true,
      "counted": 528
     }
    },

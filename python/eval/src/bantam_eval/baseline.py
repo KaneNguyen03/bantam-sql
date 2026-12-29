@@ -43,6 +43,7 @@ GAINS = (
     ("unknown, worked examples", "unknown, no examples"),
     ("known, BIRD's full template", "known, no examples"),
 )
+SETS = tuple(sorted({p.set for p in evening.PARTS}))
 HEADER_KEYS = ("device", "cuda", "versions", "load_seconds", "attention", "dtype")
 Executor = Callable[[Path, str, Limits], Result]
 AGAIN_WALL = 900.0
@@ -261,6 +262,7 @@ def score_run(
             "temp_store": TEMP_STORE,
             "sqlite_version": sqlite3.sqlite_version,
         },
+        "sets": sorted(sets or SETS),
         "parts": {
             name: {k: v for k, v in p.items() if k != "counted"}
             | {"counted": len(p["counted"])}
@@ -286,6 +288,7 @@ def joined(first: dict[str, Any], second: dict[str, Any]) -> dict[str, Any]:
     trivial = first["trivial"]["rows"] + second["trivial"]["rows"]
     return {
         **first,
+        "sets": sorted({*first["sets"], *second["sets"]}),
         "trivial": {
             "rule": TRIVIAL,
             "rows": sorted(trivial, key=lambda x: (x["set"], x["id"])),
@@ -561,7 +564,12 @@ def report_run(scores: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, 
         "again": scores.get("again"),
         "alone": scores.get("alone"),
         "reached": {
-            name: {k: p[k] for k in ("total", "answered", "counted")}
+            name: {
+                "total": p["total"],
+                "answered": p["answered"],
+                "scored": sets[name] in scores["sets"],
+                "counted": p["counted"] if sets[name] in scores["sets"] else 0,
+            }
             for name, p in scores["parts"].items()
         },
         "references": references(scores, sets),
@@ -592,6 +600,11 @@ def part_line(name: str, entry: dict[str, Any]) -> str:
 def reached_line(name: str, entry: dict[str, Any]) -> str:
     if not entry["answered"]:
         return f"| {name} | {entry['total']} | 0 | 0 | not reached |"
+    if not entry["scored"]:
+        return (
+            f"| {name} | {entry['total']} | {entry['answered']} | 0 | "
+            "answered, not scored |"
+        )
     beyond = entry["answered"] - entry["counted"]
     note = "whole" if entry["counted"] == entry["total"] else "a drawn part"
     if beyond:
@@ -833,7 +846,7 @@ def main() -> int:
     parser.add_argument("run_dir", type=Path, nargs="?")
     parser.add_argument("--name")
     parser.add_argument("--workers", type=int, default=4)
-    parser.add_argument("--sets", nargs="+", choices=("dev-20251106", "minidev-2026"))
+    parser.add_argument("--sets", nargs="+", choices=SETS)
     parser.add_argument("--again", action="store_true")
     args = parser.parse_args()
     sets = tuple(args.sets) if args.sets else None

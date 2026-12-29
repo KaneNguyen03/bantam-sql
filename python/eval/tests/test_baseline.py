@@ -12,6 +12,7 @@ REFERENCE = "SELECT name FROM team WHERE city = 'Hanoi'"
 WRONG = "SELECT name FROM team WHERE city = 'Hue'"
 KNOWN = "known, no examples"
 EXAMPLES = "known, worked examples"
+OCTOBER = "October, no examples"
 
 
 def here(database: Path, sql: str, limits: Limits) -> Result:
@@ -280,6 +281,26 @@ def test_the_page_lists_the_parts_not_reached_and_why_the_run_ended(
     assert "ended by `deadline`" in text
 
 
+def test_a_set_left_out_is_answered_and_not_scored(
+    tmp_path: Path,
+    rows: list[dict[str, Any]],
+    known: dict[tuple[str, int], baseline.Question],
+) -> None:
+    run = made_run(
+        tmp_path / "o",
+        rows,
+        {KNOWN: fenced(REFERENCE), OCTOBER: fenced(REFERENCE)},
+    )
+    scores = baseline.score_run(
+        run, known, here, Limits(steps=2_000_000), 2, ("dev-20251106",)
+    )
+    results = {"notice": "", "runs": {"o": baseline.report_run(scores, rows)}}
+    text = baseline.page(results)
+    assert "| known, no examples | 528 | 528 | 528 | whole |" in text
+    assert "| October, no examples | 500 | 500 | 0 | answered, not scored |" in text
+    assert text.count("October, no examples |") == 1
+
+
 def test_two_halves_scored_apart_join_into_one(
     tmp_path: Path,
     rows: list[dict[str, Any]],
@@ -296,7 +317,7 @@ def test_two_halves_scored_apart_join_into_one(
     run = made_run(
         tmp_path / "h",
         rows,
-        {KNOWN: fenced(REFERENCE), "October, no examples": fenced(WRONG)},
+        {KNOWN: fenced(REFERENCE), OCTOBER: fenced(WRONG)},
         cut=64,
     )
     halves = [
