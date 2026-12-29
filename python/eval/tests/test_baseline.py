@@ -371,6 +371,50 @@ def test_a_second_set_run_again_adds_up_and_leaves_the_first_alone(
         baseline.again(second, run, known, here, Limits(wall=7.0))
 
 
+def test_the_halves_of_two_different_runs_are_not_joined(
+    tmp_path: Path,
+    rows: list[dict[str, Any]],
+    known: dict[tuple[str, int], baseline.Question],
+) -> None:
+    halves = [
+        baseline.score_run(
+            made_run(
+                tmp_path / name, rows, {KNOWN: fenced(sql), OCTOBER: fenced(sql)}, 64
+            ),
+            known,
+            here,
+            Limits(steps=2_000_000),
+            2,
+            ("dev-20251106",),
+        )
+        for name, sql in (("first", REFERENCE), ("second", WRONG))
+    ]
+    with pytest.raises(ValueError, match="differ in replies_sha256"):
+        baseline.joined(*halves)
+    for key in ("run_sha256", "scoring"):
+        with pytest.raises(ValueError, match=f"differ in {key}"):
+            baseline.joined(halves[0], {**halves[0], key: "another"})
+
+
+def test_the_walled_rows_run_again_under_the_longer_wall(
+    tmp_path: Path,
+    rows: list[dict[str, Any]],
+    known: dict[tuple[str, int], baseline.Question],
+) -> None:
+    run = made_run(tmp_path / "l", rows, {KNOWN: fenced(REFERENCE)}, cut=64)
+    scores = scored(run, known)
+    scores["rows"][0].update(status="wall_limit", official=0, strict=0)
+    walls: list[float] = []
+
+    def noting(path: Path, sql: str, limits: Limits) -> Result:
+        walls.append(limits.wall)
+        return here(path, sql, limits)
+
+    after = baseline.again(scores, run, known, noting)
+    assert walls and set(walls) == {baseline.AGAIN_WALL}
+    assert after["again"]["wall_limit"] == baseline.AGAIN_WALL > Limits().wall
+
+
 def test_the_trivial_answerer_and_the_failures_are_counted(
     tmp_path: Path,
     rows: list[dict[str, Any]],
