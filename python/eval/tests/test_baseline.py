@@ -301,6 +301,39 @@ def test_a_set_left_out_is_answered_and_not_scored(
     assert text.count("October, no examples |") == 1
 
 
+def test_a_stored_file_that_lost_its_rows_is_refused(
+    tmp_path: Path,
+    rows: list[dict[str, Any]],
+    known: dict[tuple[str, int], baseline.Question],
+) -> None:
+    run = made_run(
+        tmp_path / "r", rows, {KNOWN: fenced(REFERENCE), OCTOBER: fenced(REFERENCE)}, 64
+    )
+    scores = baseline.score_run(
+        run, known, here, Limits(steps=2_000_000), 2, ("dev-20251106",)
+    )
+    claimed = {**scores, "sets": list(baseline.SETS)}
+    with pytest.raises(ValueError, match=r"October, no examples: 0 rows .* 64 counted"):
+        baseline.report_run(claimed, rows)
+    with pytest.raises(ValueError, match=r"known, no examples: 63 rows .* 64 counted"):
+        baseline.report_run({**scores, "rows": scores["rows"][1:]}, rows)
+
+
+def test_the_gates_replies_are_not_dropped_without_a_word(
+    tmp_path: Path,
+    rows: list[dict[str, Any]],
+    known: dict[tuple[str, int], baseline.Question],
+) -> None:
+    run = made_run(tmp_path / "g", rows, {KNOWN: fenced(REFERENCE)}, cut=64)
+    replies = (run / "replies.jsonl").read_text()
+    gate = evening.order(rows, evening.GATE)[0]
+    line = json.loads(replies.splitlines()[0])
+    line.update(part=gate.part, form=gate.form, id=gate.id, hash=gate.hash)
+    (run / "replies.jsonl").write_text(replies + json.dumps(line) + "\n")
+    with pytest.raises(ValueError, match="known, table lines: no part of this page"):
+        scored(run, known)
+
+
 def test_two_halves_scored_apart_join_into_one(
     tmp_path: Path,
     rows: list[dict[str, Any]],

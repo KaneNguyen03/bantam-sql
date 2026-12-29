@@ -172,6 +172,8 @@ def score_run(
     held = [(r["part"], r["id"]) for r in replies]
     for part, i in sorted(k for k in set(held) if held.count(k) > 1)[:1]:
         raise ValueError(f"{part} {i}: stored twice in replies.jsonl")
+    for part in sorted({part for part, _ in held} - {p.name for p in evening.PARTS}):
+        raise ValueError(f"{part}: no part of this page, its replies are scored apart")
     for r in replies:
         expected = pinned[(r["set"], r["id"])].get(evening.FORM_KEYS[r["form"]])
         if expected != r["hash"]:
@@ -501,6 +503,11 @@ def report_run(scores: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, 
     for r in scores["rows"]:
         by_part.setdefault(r["part"], []).append(r)
     sets = {p.name: p.set for p in evening.PARTS}
+    for name, p in scores["parts"].items():
+        stored = len(by_part.get(name, []))
+        counted = p["counted"] if sets[name] in scores["sets"] else 0
+        if stored != counted:
+            raise ValueError(f"{name}: {stored} rows are stored, {counted} counted")
     parts: dict[str, Any] = {}
     for part in evening.PARTS:
         mine = by_part.get(part.name, [])
