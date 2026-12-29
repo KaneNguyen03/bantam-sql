@@ -381,6 +381,12 @@ def test_the_trivial_answerer_and_the_failures_are_counted(
     assert run_report["trivial"] == {
         "dev-20251106": {"questions": 64, "one": 0, "count": 0}
     }
+    assert run_report["parts"][KNOWN]["kinds"]["syntax"] == 11
+    run_report["trivial"]["dev-20251106"]["one"] = 16
+    run_report["parts"][KNOWN]["scores"]["finish"]["length"] = 7
+    text = baseline.page({"notice": "", "runs": {"f": run_report}})
+    assert "| dev-20251106 | 64 | 16 (25.0%) | 0 (0.0%) |" in text
+    assert "cut at the limit (7)" in text
 
 
 def test_a_slice_the_prompt_makes_worse_stands_on_the_page(
@@ -399,8 +405,8 @@ def test_a_slice_the_prompt_makes_worse_stands_on_the_page(
         "runs": {"s": baseline.report_run(scored(run, known), rows)},
     }
     text = baseline.page(results)
-    worse = text.split("makes the model worse there:")[1].split(
-        "And wholly above zero"
+    worse = text.split("makes the model worse there.")[1].split(
+        "Where it lies wholly above zero"
     )[0]
     assert "| known, worked examples | " in worse and "-100.0" in worse
-    assert "Nowhere." in text.split("And wholly above zero, better:")[1][:40]
+    assert "Nowhere." in text.split("the prompt makes it better:")[1][:40]

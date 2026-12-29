@@ -508,6 +508,7 @@ def report_run(scores: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, 
             **scores["parts"][part.name],
             "scores": summary(mine, pinned),
             "failures": {k: n for k, n in _count(failure(r) for r in mine).items()},
+            "kinds": dict(sorted(_count(k for r in mine for k in r["kinds"]).items())),
             "empty_both": sum(
                 r["official"] == 1 and r["reference_status"] == "empty" for r in mine
             ),
@@ -601,6 +602,10 @@ def reached_line(name: str, entry: dict[str, Any]) -> str:
     )
 
 
+def of(right: int, total: int) -> str:
+    return f"{right} ({100 * right / total:.1f}%)"
+
+
 def signed(entry: dict[str, Any]) -> str:
     return f"{entry['difference']:+.1f} [{entry['low']:+.1f}, {entry['high']:+.1f}]"
 
@@ -679,7 +684,12 @@ def page(results: dict[str, Any]) -> str:
                 "",
                 "### What the prompt changes",
                 "",
-                "Paired on the same questions, official EX, points.",
+                "Paired on the same questions, official EX, points. The worked "
+                "examples are three questions of the same database with their "
+                "queries, drawn by a hash. A question near in words, or with a query "
+                "of the same shape, is never drawn. They show the database, not a "
+                "query like the answer, so this is no measure of examples chosen for "
+                "their likeness.",
                 "",
                 "| Version | Over | Points | 95% interval | By database | McNemar p "
                 "| n |",
@@ -689,7 +699,7 @@ def page(results: dict[str, Any]) -> str:
                 f"| {g['version']} | {g['over']} | {g['difference']:+.2f} | "
                 f"[{g['low']:.2f}, {g['high']:.2f}] | "
                 f"[{g['by_database'][0]:.2f}, {g['by_database'][1]:.2f}] | "
-                f"{g['mcnemar']} | {g['n']} |"
+                f"{g['mcnemar'] or 'under 0.0001'} | {g['n']} |"
                 for g in run["gains"]
             ]
             worse, better = where_lines(run, True), where_lines(run, False)
@@ -697,14 +707,17 @@ def page(results: dict[str, Any]) -> str:
             lines += [
                 "",
                 "Where the interval of a slice of 20 questions or more lies wholly "
-                "below zero, the prompt makes the model worse there:",
+                "below zero, the prompt makes the model worse there. "
+                f"{len(run['where'])} slices were looked at and none is corrected for "
+                "that: about one in twenty falls outside zero by chance alone.",
                 "",
                 *(header + worse if worse else ["Nowhere."]),
                 "",
-                "And wholly above zero, better:",
+                "Where it lies wholly above zero, the prompt makes it better:",
                 "",
                 *(header + better if better else ["Nowhere."]),
             ]
+        named = sorted({n for v in run["parts"].values() for n in v["kinds"]})
         lines += [
             "",
             "### How it fails",
@@ -721,8 +734,19 @@ def page(results: dict[str, Any]) -> str:
         lines += [
             "",
             '"Right" is official EX 1. "Not one statement" is no code block, a '
-            'block cut off, no statement or more than one. "Does not parse" and '
-            '"fails on the database" are SQLite\'s errors.',
+            'block cut off, no statement or more than one. "Does not parse" is '
+            "SQLite's syntax error, or a function it does not have; \"fails on the "
+            'database" is any other error of the query. The names of the errors, '
+            "for every answer that is not right (an answer can have more than one):",
+            "",
+            "| Part | " + " | ".join(named) + " |",
+            "|" + "---|" * (len(named) + 1),
+            *(
+                f"| {k} | "
+                + " | ".join(str(v["kinds"].get(n, 0)) for n in named)
+                + " |"
+                for k, v in run["parts"].items()
+            ),
             "",
             "### The references",
             "",
@@ -754,9 +778,11 @@ def page(results: dict[str, Any]) -> str:
             "|---|---|---|---|",
         ]
         lines += [
-            f"| {k} | {v['questions']} | {v['one']} | {v['count']} |"
+            f"| {k} | {v['questions']} | {of(v['one'], v['questions'])} | "
+            f"{of(v['count'], v['questions'])} |"
             for k, v in run["trivial"].items()
         ]
+        cut = sum(v["scores"]["finish"].get("length", 0) for v in run["parts"].values())
         alone = run["alone"] or {}
         lines += [
             "",
@@ -766,14 +792,19 @@ def page(results: dict[str, Any]) -> str:
             "replies generated again one at a time, "
             f"{alone.get('differ', 0)} came out differently from the batched run: in "
             "this number format the numbers drift slightly with the batch. So one "
-            "question's answer could change on another run. A total moves far less: a "
-            "changed reply is as likely to turn right as wrong, and the interval of "
-            "each total does not include this effect.",
-            "- **The two replies cut at the limit** count as wrong, as any answer "
+            "question's answer could change on another run. A total moves by the "
+            "changed replies that turn right less those that turn wrong, so at most by "
+            "the share that changes. By how much was not measured, and the "
+            "intervals above do not include it.",
+            f"- **The replies cut at the limit ({cut})** count as wrong, as any answer "
             "without a closed code block does.",
-            "- **No published number stands beside these.** The nearest tables use "
-            "another prompt (one that asks for steps), another copy of the questions "
-            "or another measure, by their own words, so the numbers do not compare.",
+            "- **The model may have seen the questions.** The dev questions have been "
+            "public since 2023, and this run cannot tell knowing from remembering. "
+            "The October questions are newer, and also harder, so the distance "
+            "between the two is no measure of it.",
+            "- **No published number stands beside these.** One would need the same "
+            "questions, the same prompt and the same measure, by its source's own "
+            "words, and this page looked for none.",
             "",
         ]
     return "\n".join(lines)
