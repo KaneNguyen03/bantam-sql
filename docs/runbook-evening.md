@@ -83,9 +83,10 @@ Then `PROGRESS` comes after every block, and `FORECAST by 40 min: … | by 90 mi
 
 ## After the run (no card needed)
 
-1. Once: `uv run python -m bantam_data databases`. That is BIRD's databases, about 1.3 GB.
+1. Once: `uv run python -m bantam_data databases`. It downloads three packages: the dev zip (346 MB), the 2024 mini-dev zip (801 MB) and eleven October databases as SQL dumps. It writes three folders. The two that the scoring reads, `dev-zip-2024` and `minidev-2026`, take about 1.5 GB each, and the third takes more.
 2. `uv run python -m bantam_eval.baseline <run folder> --name card-1`. It writes `docs/results/entry-09/card-1/scores.json`, `results.json` and `README.md`.
-   - The page counts, part by part, the replies cut at 1,280 tokens, and the rows the 120 s wall stopped. The wall's rows are run again on a second machine before the figures are final.
+   - The page counts, part by part, the replies cut at 1,280 tokens, and the rows the 120 s wall stopped. Run them once more, alone and with a longer wall, when the computer is quiet: the same command with `--again`.
+   - On a small disk, score one set at a time: `--sets dev-20251106`, then `--sets minidev-2026`. The second call joins the first one's rows. Run `--again --sets <set>` before the set's databases are removed.
    - When the results are told, the count of replies cut at 1,280 tokens stands beside the part with BIRD's full template.
 
 ## What to send back
