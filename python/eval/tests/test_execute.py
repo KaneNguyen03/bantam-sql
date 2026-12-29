@@ -98,3 +98,11 @@ def test_a_process_that_dies_names_its_exit_code(tmp_path: Path) -> None:
     result = execute(tmp_path / "missing.sqlite", "SELECT 1")
     assert result.status == "crash"
     assert result.error == "the query's process ended with code 1"
+
+
+def test_a_text_result_too_big_for_the_parent_ends_at_the_byte_limit(
+    database: Path,
+) -> None:
+    sql = BLOBS.format(n=100) + "SELECT printf('%100000s', 'x') FROM c"
+    result = execute(database, sql, Limits(bytes=1_000_000))
+    assert (result.status, result.rows) == ("byte_limit", ())

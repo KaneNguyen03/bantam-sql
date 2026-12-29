@@ -1,0 +1,214 @@
+import json
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import pytest
+from bantam_data import evening
+from bantam_eval import baseline
+from bantam_eval.execute import Limits, Result, run_here
+
+REFERENCE = "SELECT name FROM team WHERE city = 'Hanoi'"
+WRONG = "SELECT name FROM team WHERE city = 'Hue'"
+KNOWN = "known, no examples"
+EXAMPLES = "known, worked examples"
+
+
+def here(database: Path, sql: str, limits: Limits) -> Result:
+    return run_here(database, sql, limits)
+
+
+@pytest.fixture(scope="module")
+def rows() -> list[dict[str, Any]]:
+    return baseline.manifest_rows()
+
+
+@pytest.fixture
+def known(
+    rows: list[dict[str, Any]], database: Path
+) -> dict[tuple[str, int], baseline.Question]:
+    return {
+        (r["set"], r["id"]): baseline.Question(database, REFERENCE, "")
+        for r in rows
+        if r["set"] == "dev-20251106"
+    }
+
+
+def made_run(
+    folder: Path,
+    rows: list[dict[str, Any]],
+    answers: dict[str, Callable[[Any], str]],
+    cut: int | None = None,
+) -> Path:
+    folder.mkdir(parents=True)
+    lines = []
+    for part, answer in answers.items():
+        turns = [t for t in evening.order(rows) if t.part == part][:cut]
+        for t in turns:
+            lines.append(
+                {
+                    "part": t.part,
+                    "form": t.form,
+                    "set": t.set,
+                    "id": t.id,
+                    "hash": t.hash,
+                    "text": answer(t),
+                    "tokens_in": 100,
+                    "tokens_out": 20,
+                    "finish": "eos",
+                }
+            )
+    (folder / "replies.jsonl").write_text("".join(json.dumps(x) + "\n" for x in lines))
+    session = {
+        "start": "2026-12-29T20:00:00+07:00",
+        "end": "2026-12-29T23:00:00+07:00",
+        "seconds": 10800.0,
+        "stop": "done",
+        "engine": {"device": "made", "cuda": "none"},
+    }
+    record = {
+        "settings": {"model": "made", "revision": "0" * 40, "answer_limit": 1024},
+        "commit": "1" * 40,
+        "sessions": [session],
+    }
+    (folder / "run.json").write_text(json.dumps(record))
+    return folder
+
+
+def fenced(sql: str) -> Callable[[Any], str]:
+    return lambda t: f"```sql\n{sql}\n```"
+
+
+def scored(
+    folder: Path, known: dict[tuple[str, int], baseline.Question]
+) -> dict[str, Any]:
+    return baseline.score_run(folder, known, here, Limits(steps=2_000_000), workers=2)
+
+
+def test_a_perfect_model_scores_one_hundred(
+    tmp_path: Path,
+    rows: list[dict[str, Any]],
+    known: dict[tuple[str, int], baseline.Question],
+) -> None:
+    scores = scored(
+        made_run(tmp_path / "perfect", rows, {KNOWN: fenced(REFERENCE)}), known
+    )
+    assert len(scores["rows"]) == 528
+    assert {(r["official"], r["strict"], r["valid"]) for r in scores["rows"]} == {
+        (1, 1, True)
+    }
+    found = baseline.report_run(scores, rows)["parts"][KNOWN]
+    assert found["counted"] == found["total"] == 528
+    assert found["scores"]["official"] == {
+        "percent": 100.0,
+        "low": 100.0,
+        "high": 100.0,
+        "by_database": [100.0, 100.0],
+        "n": 528,
+    }
+    assert set(found["slices"]) == {"band", "shape", "evidence"}
+
+
+def test_an_all_wrong_model_scores_zero_and_its_errors_are_named(
+    tmp_path: Path,
+    rows: list[dict[str, Any]],
+    known: dict[tuple[str, int], baseline.Question],
+) -> None:
+    scores = scored(made_run(tmp_path / "wrong", rows, {KNOWN: fenced(WRONG)}), known)
+    assert {r["official"] for r in scores["rows"]} == {0}
+    assert {tuple(r["kinds"]) for r in scores["rows"]} == {("filter value",)}
+    found = baseline.report_run(scores, rows)["parts"][KNOWN]["scores"]
+    assert (found["official"]["percent"], found["official"]["high"]) == (0.0, 0.0)
+    assert found["valid"]["percent"] == 100.0
+
+
+def test_a_model_cut_off_halfway_counts_only_whole_blocks(
+    tmp_path: Path,
+    rows: list[dict[str, Any]],
+    known: dict[tuple[str, int], baseline.Question],
+) -> None:
+    cut = 4 * evening.BLOCK + 32
+    run = made_run(tmp_path / "half", rows, {KNOWN: fenced(REFERENCE)}, cut=cut)
+    scores = scored(run, known)
+    assert scores["parts"][KNOWN] == {"total": 528, "answered": cut, "counted": 256}
+    assert len(scores["rows"]) == 256
+    results = {"notice": "", "runs": {"half": baseline.report_run(scores, rows)}}
+    text = baseline.page(results)
+    assert "| known, no examples | 256 of 528, a drawn part |" in text
+    assert "| No answer | Cut at the limit |" in text and text.count(" | 0 | 0 |") == 1
+
+
+def test_the_gain_of_worked_examples_is_paired_on_the_same_questions(
+    tmp_path: Path,
+    rows: list[dict[str, Any]],
+    known: dict[tuple[str, int], baseline.Question],
+) -> None:
+    run = made_run(
+        tmp_path / "both",
+        rows,
+        {KNOWN: fenced(WRONG), EXAMPLES: fenced(REFERENCE)},
+        cut=200,
+    )
+    gains = baseline.report_run(scored(run, known), rows)["gains"]
+    assert [(g["version"], g["over"], g["n"]) for g in gains] == [
+        (EXAMPLES, KNOWN, 192)
+    ]
+    assert (gains[0]["difference"], gains[0]["low"], gains[0]["high"]) == (
+        100.0,
+        100.0,
+        100.0,
+    )
+
+
+def test_the_scores_hold_no_reply_or_query_text(
+    tmp_path: Path,
+    rows: list[dict[str, Any]],
+    known: dict[tuple[str, int], baseline.Question],
+) -> None:
+    text = baseline.dumps(
+        scored(made_run(tmp_path / "w", rows, {KNOWN: fenced(WRONG)}), known)
+    )
+    assert "SELECT" not in text and "Hue" not in text and "Hanoi" not in text
+    assert all("text" not in r for r in json.loads(text)["rows"])
+
+
+def test_a_reply_to_a_prompt_not_in_the_manifest_is_refused(
+    tmp_path: Path,
+    rows: list[dict[str, Any]],
+    known: dict[tuple[str, int], baseline.Question],
+) -> None:
+    run = made_run(tmp_path / "bad", rows, {KNOWN: fenced(REFERENCE)}, cut=3)
+    lines = (run / "replies.jsonl").read_text().splitlines()
+    changed = json.loads(lines[1])
+    changed["hash"] = "0" * 16
+    lines[1] = json.dumps(changed)
+    (run / "replies.jsonl").write_text("\n".join(lines) + "\n")
+    with pytest.raises(ValueError, match="not the manifest's"):
+        scored(run, known)
+
+
+def test_every_committed_result_is_recomputed_from_its_scores() -> None:
+    results, text = baseline.report(baseline.RESULTS)
+    if not results["runs"]:
+        assert not (baseline.RESULTS / "results.json").exists()
+        return
+    committed = json.loads((baseline.RESULTS / "results.json").read_text("utf-8"))
+    assert results == committed
+    assert text == (baseline.RESULTS / "README.md").read_text("utf-8")
+
+
+def test_the_page_counts_the_rows_the_wall_stopped(
+    tmp_path: Path,
+    rows: list[dict[str, Any]],
+    known: dict[tuple[str, int], baseline.Question],
+) -> None:
+    scores = scored(
+        made_run(tmp_path / "w", rows, {KNOWN: fenced(REFERENCE)}, cut=64), known
+    )
+    scores["rows"][0]["status"] = "wall_limit"
+    scores["rows"][1]["reference_status"] = "wall_limit"
+    run = baseline.report_run(scores, rows)
+    assert run["parts"][KNOWN]["scores"]["walled"] == 2
+    text = baseline.page({"notice": "", "runs": {"w": run}})
+    assert "| known, no examples | 64 of 528, a drawn part |" in text
+    assert "Rows stopped by the 120 s wall: known, no examples 2." in text

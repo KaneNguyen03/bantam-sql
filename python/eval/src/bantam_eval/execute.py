@@ -11,6 +11,7 @@ STEP_LIMIT = 2_500_000_000
 ROW_LIMIT = 1_000_000
 HEAP_LIMIT = 1 << 30
 BYTE_LIMIT = 64 << 20
+TEMP_STORE = "MEMORY"
 WALL_LIMIT = 120.0
 ALLOWED = {
     sqlite3.SQLITE_SELECT,
@@ -63,11 +64,13 @@ def run_here(database: Path, sql: str, limits: Limits) -> Result:
         seconds = round(time.monotonic() - started, 3)
         return Result(status, tuple(columns), tuple(rows), error, counted[0], seconds)
 
-    connection = sqlite3.connect(f"file:{database}?mode=ro", uri=True)
+    connection = sqlite3.connect(
+        Path(database).resolve().as_uri() + "?mode=ro", uri=True
+    )
     try:
         connection.execute("PRAGMA query_only = ON")
         connection.execute(f"PRAGMA hard_heap_limit = {limits.heap}")
-        connection.execute("PRAGMA temp_store = MEMORY")
+        connection.execute(f"PRAGMA temp_store = {TEMP_STORE}")
         connection.set_authorizer(authorise)
         connection.set_progress_handler(progress, STEP_GRAIN)
         cursor = connection.execute(sql)

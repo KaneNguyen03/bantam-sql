@@ -95,6 +95,7 @@ REPLIES = [
         ("```sql\nUPDATE t SET a = 1\n```", "none", ""),
         ("```sql\nSELECT 1\n```\nBetter:\n```sql\nSELECT 2 FROM", "none", ""),
         ("```SELECT 1```", "none", ""),
+        ("```sql\nSELECT 1\n```\nThe part between the ``` marks is it.", "none", ""),
     ],
 )
 def test_the_reading_rule(reply: str, kind: str, sql: str) -> None:

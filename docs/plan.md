@@ -55,6 +55,15 @@ Entry 6 built the scorer, the statistics and the verdict words; its log is [qa/e
 - **A word needs 75 questions,** on a whole set and on a slice; the design brief's 30 is not taken (4).
 - **Risks and "Not verified" lines** follow (9, 10).
 
+## Changes on 29 December 2026, before the first evening on the card (entry 9, first part)
+
+Entry 9's first part builds what the first evening on the card needs, before the evening; its log is [qa/entry-09-baseline.md](qa/entry-09-baseline.md) and the runbook for the person at the card is [runbook-evening.md](runbook-evening.md). Each change below is marked "Amended 29 December 2026 (entry 9, first part)" where it stands.
+
+- **The evening's order** is fixed, so that a cut leaves whole answers to a drawn part of each set (7.1, entry 9).
+- **The replies' text is not committed:** it quotes BIRD's text. The repository holds each reply's hash and its scores (4).
+- **The memorisation probe waits** for the private questions it is to be compared with (4).
+- **Risks and "Not verified" lines** follow (9, 10).
+
 ## 1. What a visitor can do and see
 
 The demo in two minutes:
@@ -212,8 +221,10 @@ The 100,000 requests a day are per account, but static assets are free and unlim
 **Contamination.**
 - Zero train/test overlap (exact and normalised SQL, near-duplicate questions); CI fails on any. Amended 29 December 2026 (entry 4a): for the public sets against BIRD's published training questions, CI fails on a shared database, an exact normalised question or query, or a near copy on the same database; near copies across databases are listed (entry 4a log).
 - A memorisation probe: the model gets the question plus the first 30% of the reference SQL, and exact completions are counted. It runs on the base model (entry 9) and on the frontier models (entry 17), on mini-dev against the fresh set.
+  - Amended 29 December 2026 (entry 9, first part): the probe does not run on the first evening. It compares public questions with the private ones, which do not exist until after the pilot's decision (4.1); a rate on public questions alone cannot tell memory from skill on short queries; its prompt form (the question and 30% of the reference) is not pinned; and it would take minutes the evening needs for the rows that decide the pilot. It runs on the untuned model when the private questions exist, beside entry 17's probe of the frontier models.
 
 **Scoring (entry 6).**
+- Amended 29 December 2026 (entry 9, first part): **stored replies of the BIRD questions.** A reply quotes BIRD's text (its table and column names, the question's values), so the repository holds, for each reply, the hash of its prompt and of its text, its tokens, how it ended, its reading and its scores (`docs/results/entry-09/`), and no text. The replies themselves stay with Kane, and anybody holding them can check them against the hashes and score them again. They are scored where they are, with BIRD's databases fetched there; CI recomputes every figure from the stored scores.
 - The official BIRD EX is `set(predicted) == set(reference)`, with a 30 s timeout, and every error scores 0 ([evaluation_ex.py](https://raw.githubusercontent.com/bird-bench/mini_dev/main/evaluation/evaluation_ex.py)). It is kept for agreement with the official scorer.
 - Added: a strict variant (multiset comparison, order-sensitive when the reference has `ORDER BY`); EX with empty-reference items excluded; Soft-F1; valid-SQL rate; refusal accuracy; and a "suspected reference error" adjudication queue.
 - The SQLite version is pinned, and `sqlite_version()` is recorded in CI and in sql.js, because the browser's 5 s limit can disagree with the scorer's 30 s.
@@ -245,7 +256,7 @@ The 100,000 requests a day are per account, but static assets are free and unlim
 "Matches" is out of reach on the fresh set unless the models disagree on few items. The site therefore always prints the interval beside the word, and the generator emits "inconclusive" whenever the rules give nothing else. At 80% power, 150 items detect gaps of about 7 to 12.5 points.
 
 Amended 29 December 2026 (entry 6):
-- **The score.** The word is drawn from strict EX, as entry 6 proposes, because the official EX counts a list in the wrong order and a lost duplicate as right. The official EX is printed beside it. Amended 29 December 2026 (review of pull request 6, decided by the planner: this stands, and every number on the site names its score, "strict EX" or "BIRD's official EX" (entries 14 and 16). The pilot is decided by the official EX instead, as 4.1 fixes.
+- **The score.** The word is drawn from strict EX, as entry 6 proposes, because the official EX counts a list in the wrong order and a lost duplicate as right. The official EX is printed beside it. Amended 29 December 2026 (review of pull request 6, decided by the planner): this stands, and every number on the site names its score, "strict EX" or "BIRD's official EX" (entries 14 and 16). The pilot is decided by the official EX instead, as 4.1 fixes.
 - **The interval.** The percentile interval of 10,000 paired resamples with seed 20261229, rounded to two decimals before the rule is applied. Beside it stand the interval that resamples whole databases and McNemar's exact test.
 - **The minimum.** A word needs at least 75 paired questions, on a whole set and on a slice; below that the site prints the interval and no word. At 30, the design brief's proposal, the half-width at zero difference is about ±16 points when the models disagree on 20% of questions; at 75 it is about ±10 (normal approximation, computed by entry 6).
 - **Slices** are only those fixed before any run: the length band, the shape of the reference query, whether evidence is given, and the known or unknown group (`words.SLICES`). Any other is refused.
@@ -297,7 +308,7 @@ Added 29 December 2026 (entry 4a), after Kane chose to narrow the job and to try
     3. **One narrow adapter:** its data, its settings and its seed are frozen and hashed before the general adapter's result on the known questions is looked at. A second one is a second pilot, and the site and the log say that it is the second.
     4. **The bootstrap:** 10,000 resamples, seed 20261229, in the code.
   - Amended 29 December 2026 (review of pull request 6, decided by the planner before any number exists, because the large model's run and the general adapter still left choices to somebody who wants to go on):
-    1. **Haiku 5.5's request** sends no thinking parameter, no effort and no temperature, and `max_tokens` 16,000, so that no answer is cut and nobody can win by cutting one. `words.pilot` refuses a run of the large model without its stored request, or with any of those sent, or with another `max_tokens`.
+    1. **Haiku 5.5's request** sends no thinking parameter, no effort and no temperature, and `max_tokens` 16,000, so that no answer is cut and nobody can win by cutting one. `words.pilot` refuses a run of the large model without its stored request, or with any of those sent, or with another `max_tokens`. Amended 29 December 2026 (closing review of pull request 6): the stored request holds `model`, `max_tokens` and `messages` and nothing else, so no `stop_sequences`, no `system` prompt, no sampling or thinking field; `model` is `claude-haiku-5-5`; `max_tokens` is exactly 16,000; `messages` is one user message holding the pinned prompt, whose hash each stored answer carries and the manifest pins (`prompt_user`: BIRD's prompt less its two step sentences, with no chat tokens).
     2. **One run** of Haiku 5.5, its request and its answers stored whole. Every other run of it is a row that decides nothing.
     3. **One general adapter as well as one narrow adapter,** each frozen and hashed before the other's result on the known questions is seen. A second pair is a second pilot, and the site and the log call it that.
 - **No verdict word.** Large models may have seen these public questions, so the pilot gets no verdict word on the site. Its numbers go to `docs/qa/` with their intervals.
@@ -363,7 +374,7 @@ Each entry is one pull request, reviewed independently and merged after QA.
    - Amended 29 December 2026 (entry 4a): split in two. **4a, now:** the test files: BIRD dev 2025-11-06 and the October mini-dev pinned by revision and SHA-256, their databases pinned by checksum, the manifest, every reference query run read-only, the frozen prompt and its worked examples, and the overlap with BIRD's published training questions. **4b, after Anthropic's answer (4.1):** the training data builder, the token limit, the data card and the pairs for the known databases, from a local open-licence model. Amended 29 December 2026 (review of pull request 5): entry 12 owns the length limit (`max_seq_length`, 2.3); 4b builds the data under it and reports the lengths.
 5. **Fresh held-out set** (private), drafted, checked and adjudicated as in section 4. **Owner** (checking, home slot).
    - Verifiable: every reference runs and returns a non-empty result, and the adjudication log is in `docs/qa/`. Depends on: 4, Owner decision 7.
-   - Amended 29 December 2026 (entry 4a): split in two. **5a:** the three known databases, from open data, each 25 MiB or less, with descriptions from the publisher or a person (rule 9); Kane approves the topics. **5b:** the private questions, after the pilot's decision, frozen before any training pair for those databases; their size, mix and authors are decided here (4.1).
+   - Amended 29 December 2026 (entry 4a): split in two. **5a:** the three known databases, from open data, each 25 MiB or less, with descriptions from the publisher or a person (rule 9); Kane approves the topics. **5b:** the private questions, after the pilot's decision, frozen before any training pair for those databases; their size, mix and authors are decided here (4.1). Amended 29 December 2026 (closing review of pull request 6): limit for 5b: `words.load` reads only the sets in `testsets/manifest.json`, so the private questions' ids go into a manifest it reads before any run of them can be scored.
 
 **Phase B: evaluation before what it judges**
 
@@ -376,9 +387,11 @@ Each entry is one pull request, reviewed independently and merged after QA.
 8. **Frontier runner and cost calculator, with no key.** Tested on recorded API responses; zero-shot and 3-shot templates; a reasoning-settings field.
    - Verifiable: recorded fixtures produce the expected predictions and costs. Depends on: 6.
    - Amended 29 December 2026 (entry 4a): goes on now, with no key. Its worked examples come by the rule of entry 4a, so the large models see what the small one sees; the cheap large model of the pilot uses it.
+   - Amended 29 December 2026 (closing review of pull request 6): limit for this entry: the large model's one run is named in its log, with the hash of its stored request and answers, before the narrow adapter's result is seen. Nothing in the code can tell that run from another.
 9. **Base-model baseline and contamination probe** on both test sets. **Owner** (slot).
    - Verifiable: stored predictions and a probe report in `docs/results/`. Depends on: 2, 5, 6.
    - Amended 29 December 2026 (entry 4a): the untuned rows go on now, in one card evening: untuned Granite, without and with worked examples, on all 1,534 BIRD dev questions and on the October set. Amended 29 December 2026 (review of pull request 5): worked examples on BIRD dev only, since the October set has none (entry 4a log); and the length of a card evening for these replies is not measured. The tuned rows wait for 12. It no longer waits for 5.
+   - Amended 29 December 2026 (entry 9, first part): split in two. **The first part, now:** `training/generate.py` (the model loaded once, greedy, replies stored as they come, a stop loses at most the running batch, a new start goes on), the evening's order, the first minutes as a measurement, the command from stored replies to results (`uv run python -m bantam_eval.baseline`), and the runbook. **The second part, after the evening:** the stored scores, the results and the page, and the plan's figures. The order of the evening, each part whole before the next, each drawn by question so that a cut part is a fair sample: the 528 known questions; the 1,006 unknown; the October 500; the 528 known with worked examples; the 1,006 unknown with worked examples; last the extra row, the 528 known with BIRD's full template. A reply may be 1,024 tokens long, above every reference query of both sets. Amended 29 December 2026 (rehearsal of entry 9 on the training computer): 1,280 tokens. The longest reference, dev 55, takes 1,021 of Granite's tokens as an answer, so 1,024 held it with three to spare. Amended 29 December 2026 (review of pull request 6): the verdict and the page count the rows the 120 s wall stopped, and those rows are run again on a second machine before the figures are final.
 10. **CI smoke model.** `ggml-org/Qwen3.5-0.8B-GGUF`, which the llama.cpp README lists, or a Granite equivalent if entry 2 fails. Amended 29 December 2026 (entry 2): a Granite GGUF, because Granite 4.1-3B is the base model. As read on 29 December 2026, IBM publishes no Granite 4.1 GGUF smaller than [granite-4.1-3b-GGUF](https://huggingface.co/ibm-granite/granite-4.1-3b-GGUF) (Q4_K_M 2.10 GB). The smallest Granite GGUF is [granite-4.0-350m-GGUF](https://huggingface.co/ibm-granite/granite-4.0-350m-GGUF) (Apache 2.0, Q4_K_M 237 MB), whose config names another architecture (`granitemoehybrid`). Entry 10 chooses between them against its 10-minute limit.
     - Verifiable: the CI job passes in under 10 minutes, which is unmeasured until then. Depends on: 2, 6.
     - Amended 29 December 2026 (entry 4a): the code goes on now.
@@ -391,6 +404,7 @@ Each entry is one pull request, reviewed independently and merged after QA.
 12. **Full fine-tuning run.** Config, seeds, checkpoints, adapter, stored predictions, draft model card. **Owner** (slots). Amended 29 December 2026 (review of entry 2): before the real run, one step at the longest training example and a kill and resume, both on the card; it also sets `max_seq_length`.
     - Verifiable: CI scores the stored predictions. Depends on: 2, 4, 6, 9, Owner decision 9.
     - Amended 29 December 2026 (entry 4a): waits for Anthropic's answer (decision 13). Then it splits in three: the general adapter (BIRD's training set); the pilot's narrow adapter (pairs for the three BIRD databases, discarded after the pilot); and, if the pilot passes, the narrow adapter for entry 5's databases.
+    - Amended 29 December 2026 (closing review of pull request 6): limit for this entry: the two adapters' hashes are named in its log, the general adapter's before the narrow adapter's result on the known questions is seen and the narrow adapter's before the general one's; nothing in the code checks them.
 13. **Quantisation sweep:** predictions, size and RAM for each quantisation.
     - Verifiable: CI checks the paired interval of the drop. Depends on: 11, 12.
 
@@ -404,10 +418,10 @@ Each entry is one pull request, reviewed independently and merged after QA.
     - Verifiable: an end-to-end test and screenshots. Depends on: 13, 14.
 16. **Error gallery and method page.**
     - Verifiable: each card links to a prediction ID, and the accessibility check passes. Depends on: 13, 14.
+    - Amended 29 December 2026 (review of pull request 6): limit for this entry: the method page names the score at every number, strict EX for the word and BIRD's official EX beside it, and says why (49 of 70 answers with the order flipped and 12 of 404 real frontier answers right only as sets count as right under the official EX, by the review's count).
 
 **Phase E: frontier comparison, gated on the budget**
 
-    - Amended 29 December 2026 (review of pull request 6): limit for this entry: the method page names the score at every number, strict EX for the word and BIRD's official EX beside it, and says why (49 of 70 answers with the order flipped and 12 of 404 real frontier answers right only as sets count as right under the official EX, by the review's count).
 17. **Paid frontier run.** Prices and data terms re-read; zero-shot and 3-shot; reasoning fixed; memorisation probe. **Owner.** First entry that needs the budget.
     - Verifiable: predictions for every item, and cost within 5% of the console. Depends on: 5, 7, 8, Owner decision 4.
 18. **Frontier latency,** filling the frontier columns and regenerating the wording. **Owner** (small spend).
@@ -555,6 +569,7 @@ Amended 29 December 2026 (entry 2): the trial ran on 28 December 2026. What ran,
 - **The pilot flatters.** Added 29 December 2026 (entry 4a): its questions are public, so a large model, or the local model that writes the pilot's pairs, may already know them, and three BIRD databases are not entry 5's. Entry 4b checks the pilot's pairs for near copies of BIRD dev with entry 4a's overlap code, and the pilot gets no verdict word.
 - **Narrowing gains little.** Added 29 December 2026 (entry 4a): the rule of 4.1 stops the plan before Kane writes or checks a question.
 - **Published numbers depend on the computer that scored them.** Added 29 December 2026 (entry 6): BIRD's script stops a query after 30 s of wall time, so the same answers score differently on a slower computer (entry 6 log). This project's numbers use the step limit, and its official EX is labelled with it.
+- **The evening is cut short.** Added 29 December 2026 (entry 9, first part): one evening on the card, one try. The order puts the rows that decide the pilot first, and the figures count only whole blocks of a drawn order, so a cut gives a fair part. An untuned model that writes far past its query holds its whole batch to the 1,024-token limit; the first minutes measure how often, and the forecast says how far the evening gets.
 - **Anthropic's answer is no, or never comes.** Added 29 December 2026 (entry 4a): no training happens, entries 12 and 13 do not run, and the site can show only untuned and large-model rows. Rule 9 holds either way.
 - **The test material comes from the hand that writes the code.** Added 29 December 2026 (entry 4a): the public sets avoid it; entry 5's private questions need other authors, and results by drafter.
 
@@ -578,4 +593,5 @@ Amended 29 December 2026 (entry 2): the trial ran on 28 December 2026. What ran,
 - Added 29 December 2026 (entry 4a): Anthropic's answer on training (decision 13); whether a gain on three BIRD databases carries to entry 5's databases; what Granite 4.1-3B scores on any BIRD set, untuned or tuned.
 - The legal status of weights trained on CC BY-SA data; that needs a lawyer, not this plan.
 - Added 29 December 2026 (entry 6): how many seconds the step limit means on the home computer; the agreement with BIRD's code on answers of the models this project will run, since it was shown on other models' published answers; whether sqlglot's error kinds match a person's reading beyond the fixtures.
+- Added 29 December 2026 (entry 9, first part): any figure of generation on the card: speed, memory at the longest prompt, the batch that fits, how often an untuned reply runs to its limit; the estimates in the entry 9 log are arithmetic from the trial's training speed. Also the generator with the real model and library (it was tested with a stand-in), and the scorer on Windows. Amended 29 December 2026 (rehearsal): the generator ran with the real libraries on a tiny random Granite on a processor, and every argument and call held; the token counts are measured (10,776,446 prompt tokens). Still not verified: anything on the card.
 - That the 10-minute CI smoke limit holds; FINER-SQL's BIRD split; the ggml-org GGUF size.

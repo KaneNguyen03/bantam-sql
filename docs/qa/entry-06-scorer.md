@@ -43,22 +43,23 @@ One rule for every model, in `bantam_eval/answer.py`, written before any real re
 
 No answer and a refusal score 0 on every right-or-wrong score and stay in n. A refusal on a question that has an answer is wrong; a refusal on a guardrail question is right, and the refusal rate is its own score. The fixtures (`tests/fixtures/cases.json` and `tests/test_answer.py`) name each kind:
 
-| Kind of reply                              | Read as                            | Fixtures                                                           |
-| ------------------------------------------ | ---------------------------------- | ------------------------------------------------------------------ |
-| steps, then a fence, then words            | the fence                          | "steps, then the fence, then words"                                |
-| a draft fence and a final fence            | the last one, right or wrong       | "wrong draft, right final fence", "right draft, wrong final fence" |
-| a plain fence before an `sql` fence        | the `sql` fence                    | "wrong draft in a plain fence, right sql fence"                    |
-| `sqlite` tag, no tag                       | that fence                         | "sqlite tag", "untagged fence"                                     |
-| a query inside prose, no fence             | no answer (not a query)            | "query in prose, no fence"                                         |
-| the whole reply is a query                 | the query                          | "the whole reply is the query"                                     |
-| two statements                             | no answer                          | four "two statements" cases, one with each half right              |
-| a fence cut off                            | no answer                          | "fence cut off by the token limit"                                 |
-| a complete fence, then one cut off         | no answer ("unclosed fence")       | `test_answer.py`                                                   |
-| a fence on one line                        | no answer ("fence on one line")    | `test_answer.py`                                                   |
-| empty, or a fence with only a comment      | no answer                          | "empty reply", "a fence with a comment only"                       |
-| a statement that writes                    | no answer                          | "a statement that writes"                                          |
-| `-- CANNOT_ANSWER`, in prose or in a fence | refusal                            | three refusal cases, and the five guardrail cases                  |
-| `SELECT 'CANNOT_ANSWER'`                   | an answer (a query), scored as one | `test_answer.py`                                                   |
+| Kind of reply                                        | Read as                                            | Fixtures                                                           |
+| ---------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------ |
+| steps, then a fence, then words                      | the fence                                          | "steps, then the fence, then words"                                |
+| a draft fence and a final fence                      | the last one, right or wrong                       | "wrong draft, right final fence", "right draft, wrong final fence" |
+| a plain fence before an `sql` fence                  | the `sql` fence                                    | "wrong draft in a plain fence, right sql fence"                    |
+| `sqlite` tag, no tag                                 | that fence                                         | "sqlite tag", "untagged fence"                                     |
+| a query inside prose, no fence                       | no answer (not a query)                            | "query in prose, no fence"                                         |
+| the whole reply is a query                           | the query                                          | "the whole reply is the query"                                     |
+| two statements                                       | no answer                                          | four "two statements" cases, one with each half right              |
+| a fence cut off                                      | no answer                                          | "fence cut off by the token limit"                                 |
+| a complete fence, then one cut off                   | no answer ("unclosed fence")                       | `test_answer.py`                                                   |
+| a fence on one line                                  | no answer ("fence on one line")                    | `test_answer.py`                                                   |
+| a complete fence, then prose that mentions the marks | no answer ("unclosed fence"): every ` ``` ` counts | `test_answer.py`                                                   |
+| empty, or a fence with only a comment                | no answer                                          | "empty reply", "a fence with a comment only"                       |
+| a statement that writes                              | no answer                                          | "a statement that writes"                                          |
+| `-- CANNOT_ANSWER`, in prose or in a fence           | refusal                                            | three refusal cases, and the five guardrail cases                  |
+| `SELECT 'CANNOT_ANSWER'`                             | an answer (a query), scored as one                 | `test_answer.py`                                                   |
 
 **Real replies.** The seven reply files of nankris/text-to-sql-model-size-bird-minidev (MIT; Qwen2.5-Coder 7B and 14B and Gemma, commit `761ef8d6`) hold 205 replies to the October set, each with the query their authors extracted.
 
@@ -94,7 +95,7 @@ Each result has a status: `ok`, `empty`, `error`, `step_limit`, `row_limit`, `by
 
 **A result that does not depend on the machine.** A step count is the same on every computer for one SQLite version and one database file; seconds are not. The step limit was set from a calibration on a GitHub runner (`ubuntu-latest`, x86-64, 4 processors, SQLite 3.55.0), which ran all 2,034 reference queries with no step limit and the 120 s wall:
 
-- The runner of the confirming run did a median of about 42 million steps a second over the references that took a second or more, from 21 to 107 million depending on the query; the runner of the final run did a median of about 12 million, from 4 to 72 million. So no step limit is a fixed number of seconds, on one machine or between two. After the review of pull request 6 the check ran once more, with temporary data in memory and the 64 MiB cap (run 52424905599): a median of 16 million, from 7 to 74 million, the same step counts, and the same agreement.
+- The runner of the confirming run did a median of about 42 million steps a second over the references that took a second or more, from 21 to 107 million depending on the query; the runner of the final run did a median of about 12 million, from 4 to 72 million. So no step limit is a fixed number of seconds, on one machine or between two. After the review of pull request 6 the check ran once more, with temporary data in memory and the 64 MiB cap (run 52424905599): a median of 16 million, from 7 to 74 million, the same step counts but one, and the same agreement. Dev 154 counted one grain more with temporary data in memory (14,754,000 steps against 14,753,000), on the runner and on the reviewer's computer. The report's header was written before `byte_limit` and `temp_store` were recorded; the two values the run used, 64 MiB and `MEMORY` at `e53701e`, were added to it by hand after the closing review (N13), and `test_report.py` now compares them with the code.
 - On the faster runner, every reference that took under 30 s took at most 2,201,640,000 steps (October 40, 20.0 s), and dev 518 took 3,029,999,000 steps (87.6 s; 108.4 s on the slower one). 2,500,000,000 lies between, so the step limit sorts the references as BIRD's 30 s did on that runner. The step counts are the same in every run; `tests/test_report.py` checks that the limit stops dev 518, 701 and 1131 and no other reference.
 - In the calibration, which had no step limit, dev 701 and 1131 ran into the 120 s wall. Under the final constants dev 701 stops at the step limit, since it passes 2.5 billion steps within the wall. Dev 1131 still stops at the wall: its time goes into work SQLite does not count as steps, so only the wall stops it, and that depends on the computer. Such a status is stored as `wall_limit`, apart from a wrong answer, and listed.
 
