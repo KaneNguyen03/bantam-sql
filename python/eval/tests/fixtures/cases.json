@@ -254,6 +254,15 @@
       "valid": true
     },
     {
+      "name": "order only inside a subquery, rows in another order",
+      "reference": "SELECT name FROM (SELECT name, score FROM team ORDER BY score, name LIMIT 2)",
+      "reply": "```sql\nSELECT name FROM team WHERE id IN (3, 4)\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": 1,
+      "valid": true
+    },
+    {
       "name": "duplicates dropped",
       "reference": "SELECT city FROM team WHERE score >= 3 AND city <> ''",
       "reply": "```sql\nSELECT DISTINCT city FROM team WHERE score >= 3 AND city <> ''\n```",

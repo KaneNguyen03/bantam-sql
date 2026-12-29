@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from bantam_eval import words
+from bantam_eval import stats, words
 from bantam_eval.stats import Interval
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -84,9 +84,57 @@ def test_the_word_comes_from_the_stored_predictions(
 def test_a_missing_answer_counts_as_wrong_and_stays_in_n(
     manifest: list[dict[str, Any]], runs: tuple[dict[str, Any], dict[str, Any]]
 ) -> None:
-    small, large = runs
-    assert {r["id"] for r in small["rows"]} == {r["id"] for r in large["rows"]} - {7, 8}
-    assert words.verdict(small, large, manifest).n == 500
+    small = copy.deepcopy(runs[0])
+    small["rows"] = [r for r in small["rows"] if r["id"] not in (7, 8)]
+    assert words.verdict(small, runs[1], manifest).n == 500
+    assert words.verdict(small, runs[1], manifest) == words.verdict(*runs, manifest)
+
+
+def partial(name: str, right: range) -> dict[str, Any]:
+    rows = [
+        {"id": i, "db": "d", "official": int(i in right), "strict": int(i in right)}
+        for i in range(100)
+    ]
+    return {
+        "model": name,
+        "set": "minidev-2026",
+        "date": "2026-12-29",
+        "commit": "0" * 40,
+        "rows": rows,
+    }
+
+
+def test_a_question_neither_run_holds_stops_the_comparison(
+    manifest: list[dict[str, Any]],
+) -> None:
+    a = partial("a", range(56))
+    b = partial("b", range(60))
+    b["rows"] = [
+        {**r, "official": int(r["id"] < 50 or 56 <= r["id"] < 60)} for r in b["rows"]
+    ]
+    b["rows"] = [{**r, "strict": r["official"]} for r in b["rows"]]
+    found = stats.paired(
+        [float(r["strict"]) for r in a["rows"]], [float(r["strict"]) for r in b["rows"]]
+    )
+    assert (found.low, found.high, stats.word(found)) == (-4.0, 8.0, "inconclusive")
+    with pytest.raises(ValueError, match="question 100: neither run holds it"):
+        words.verdict(a, b, manifest)
+
+
+def test_a_stored_run_must_hold_the_whole_set_it_names(tmp_path: Path) -> None:
+    stored = json.loads((STORED / "made-small.json").read_text())
+    stored["rows"] = stored["rows"][:100]
+    (tmp_path / "run.json").write_text(json.dumps(stored))
+    with pytest.raises(
+        ValueError, match="holds 100 of the 500 questions of minidev-2026"
+    ):
+        words.load(tmp_path / "run.json")
+    stored["set"] = "dev-20251106"
+    (tmp_path / "run.json").write_text(json.dumps(stored))
+    with pytest.raises(
+        ValueError, match="holds 100 of the 1534 questions of dev-20251106"
+    ):
+        words.load(tmp_path / "run.json")
 
 
 def test_a_model_against_itself_matches(
@@ -202,7 +250,19 @@ def made_run(
         for r in manifest
         if r["set"] == "dev-20251106"
     ]
-    return {"model": name, "set": "dev-20251106", "date": "2026-12-29", "rows": rows}
+    run: dict[str, Any] = {
+        "model": name,
+        "set": "dev-20251106",
+        "date": "2026-12-29",
+        "rows": rows,
+    }
+    if name == words.LARGE:
+        run["request"] = {
+            "model": "claude-haiku-5-5",
+            "max_tokens": 16_000,
+            "messages": [],
+        }
+    return run
 
 
 @pytest.fixture(scope="module")
@@ -321,3 +381,29 @@ def test_the_queue_of_suspected_references(manifest: list[dict[str, Any]]) -> No
         r["id"] for r in manifest if r["set"] == "dev-20251106" and "T" in r["flags"]
     ]
     assert clock and all("the reference reads the clock" in queue[q] for q in clock)
+
+
+@pytest.mark.parametrize(
+    ("request_", "message"),
+    [
+        (None, "holds no stored request"),
+        ({"model": "m", "max_tokens": 4096, "messages": []}, "max_tokens of 16000"),
+        ({"model": "m", "max_tokens": 16_000, "temperature": 0}, "sent temperature"),
+        ({"model": "m", "max_tokens": 16_000, "thinking": {}}, "sent thinking"),
+        (
+            {"model": "m", "max_tokens": 16_000, "output_config": {"effort": "low"}},
+            "sent output_config",
+        ),
+    ],
+)
+def test_the_pilot_asks_for_the_large_models_request_as_fixed(
+    manifest: list[dict[str, Any]],
+    pilot_runs: dict[str, dict[str, Any]],
+    request_: dict[str, Any] | None,
+    message: str,
+) -> None:
+    large = {k: v for k, v in pilot_runs[words.LARGE].items() if k != "request"}
+    if request_ is not None:
+        large["request"] = request_
+    with pytest.raises(ValueError, match=message):
+        words.pilot({**pilot_runs, words.LARGE: large}, manifest)

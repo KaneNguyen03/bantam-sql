@@ -19,7 +19,7 @@ Written before the scorer, so that the scorer is tested against this list and no
 Both were given on 29 December 2026, on his project's item, before anybody had seen a number.
 
 - **sqlglot.** "Được, dùng" (yes, use it), for sqlglot 30.41.0 (MIT), on the home computer and in CI. It is the one new package: `python/eval/pyproject.toml` pins it, and `uv.lock` holds the hashes of its source archive (`82c34854…`) and wheel (`fe974bf4…`). It pulls in no other package (`uv tree --package bantam-eval` shows sqlglot alone).
-- **Decision 14.** "10 điểm" (ten points). I first proposed to hold the lower end of the 95% interval of (narrow adapter minus cheap large model) against the ten. After the review of pull request 5, the planner decided the rule whole instead: the measured gap, the large model's EX less the narrow adapter's on the 528 known questions, is at most 10.0 points, with its interval printed beside it; the large model is Haiku 5.5 with the same prompt and no examples; a failed part stops the pilot unless Kane writes otherwise. My proposal is withdrawn, and `stats.pilot_goes_on` follows the planner's rule. The closing review of pull request 5 then left four more choices, which the planner fixed and this entry's first commit writes into 4.1: the official score decides (`words.PILOT_SCORE`), Haiku 5.5 runs with no thinking parameter, one narrow adapter is frozen beforehand, and the bootstrap's 10,000 resamples and seed 20261229 are in the code (`stats.RESAMPLES`, `stats.SEED`).
+- **Decision 14.** "10 điểm" (ten points). I first proposed to hold the lower end of the 95% interval of (narrow adapter minus cheap large model) against the ten. After the review of pull request 5, the planner decided the rule whole instead: the measured gap, the large model's EX less the narrow adapter's on the 528 known questions, is at most 10.0 points, with its interval printed beside it; the large model is Haiku 5.5 with the same prompt and no examples; a failed part stops the pilot unless Kane writes otherwise. My proposal is withdrawn, and `stats.pilot_goes_on` follows the planner's rule. After the review of pull request 6 the planner fixed the rest: Haiku 5.5's request sends no thinking parameter, no effort and no temperature, with `max_tokens` 16,000, in one run stored whole; one general adapter as well as one narrow adapter, each frozen and hashed before the other's result is seen. `words.pilot` refuses a large model's run without that stored request. The closing review of pull request 5 then left four more choices, which the planner fixed and this entry's first commit writes into 4.1: the official score decides (`words.PILOT_SCORE`), Haiku 5.5 runs with no thinking parameter, one narrow adapter is frozen beforehand, and the bootstrap's 10,000 resamples and seed 20261229 are in the code (`stats.RESAMPLES`, `stats.SEED`).
 
 Every other change is marked "Amended 29 December 2026 (entry 6)" in `docs/plan.md`, with a list at the top:
 
@@ -35,7 +35,7 @@ Every other change is marked "Amended 29 December 2026 (entry 6)" in `docs/plan.
 One rule for every model, in `bantam_eval/answer.py`, written before any real reply was scored. No kindness for our own model: the rule never looks at which model wrote the reply.
 
 1. Take the last fenced block tagged `sql` or `sqlite`. If none is so tagged, take the last fenced block. If there is no fence, take the whole reply.
-2. A fence opened and never closed (a reply cut off by the token limit) is **no answer**.
+2. A reply whose last fence is never closed (cut off by the token limit) is **no answer**, whatever stood before it: the reply holds an odd number of fences. A fence on one line is no answer too.
 3. A candidate that holds `CANNOT_ANSWER` and does not begin with `SELECT` or `WITH` (comments and strings set aside) is a **refusal**.
 4. A candidate with no statement, or with more than one statement, is **no answer**. Semicolons inside strings, quoted names and comments do not count.
 5. A statement that does not begin with `SELECT` or `WITH` is **no answer** ("not a query"). SQLite itself refuses a statement that begins with `(SELECT`.
@@ -53,12 +53,20 @@ No answer and a refusal score 0 on every right-or-wrong score and stay in n. A r
 | the whole reply is a query                 | the query                          | "the whole reply is the query"                                     |
 | two statements                             | no answer                          | four "two statements" cases, one with each half right              |
 | a fence cut off                            | no answer                          | "fence cut off by the token limit"                                 |
+| a complete fence, then one cut off         | no answer ("unclosed fence")       | `test_answer.py`                                                   |
+| a fence on one line                        | no answer ("fence on one line")    | `test_answer.py`                                                   |
 | empty, or a fence with only a comment      | no answer                          | "empty reply", "a fence with a comment only"                       |
 | a statement that writes                    | no answer                          | "a statement that writes"                                          |
 | `-- CANNOT_ANSWER`, in prose or in a fence | refusal                            | three refusal cases, and the five guardrail cases                  |
 | `SELECT 'CANNOT_ANSWER'`                   | an answer (a query), scored as one | `test_answer.py`                                                   |
 
-**Real replies.** The seven reply files of nankris/text-to-sql-model-size-bird-minidev (MIT; Qwen2.5-Coder 7B and 14B and Gemma, commit `761ef8d6`) hold 205 replies to the October set, each with the query their authors extracted. The rule agrees with their extraction on 204: 183 queries read the same way, and 21 replies cut off inside a fence are no answer on both sides. The one difference is October 194, whose fence begins with `(SELECT`; they took it as a query, the rule calls it "not a query", and SQLite refuses it, so both score it wrong. `test_answer.py` fetches the files by pinned hash and checks that count.
+**Real replies.** The seven reply files of nankris/text-to-sql-model-size-bird-minidev (MIT; Qwen2.5-Coder 7B and 14B and Gemma, commit `761ef8d6`) hold 205 replies to the October set, each with the query their authors extracted.
+
+- **The same reading:** 169 queries read the same way, and 21 replies cut off inside their only fence are no answer on both sides.
+- **No answer here, a query there:** 15 replies whose last fence was cut off, after a complete one. The authors took the complete fence; the rule calls the reply no answer. They are Gemma 12B's 148, 220, 223 and 481 (twice) and Gemma 4B's 13, 66, 160, 194, 199, 218, 396, 441 (twice) and 487, each 3,100 to 3,900 characters long, so the token limit cut them. October 194's complete fence also begins with `(SELECT`, which SQLite refuses.
+- **No verdict changes:** all 15 scored 0 in the published runs.
+- **The test:** `test_answer.py` fetches the files by pinned hash and checks those counts and the 15 by file and id.
+- **An earlier version of this log** said 183 and 1: before the review of pull request 6, the code took the last complete fence and ignored a later one cut off, which the plan calls no answer (section 15).
 
 ## 4. Execution
 
@@ -69,8 +77,10 @@ No answer and a refusal score 0 on every right-or-wrong score and stay in n. A r
 - rows are fetched 10,000 at a time, up to 1,000,000 (the largest reference, dev 384, returns 228,765);
 - SQLite's progress handler runs every 1,000 virtual-machine steps and stops the query past `STEP_LIMIT`, 2,500,000,000 steps;
 - the parent waits at most 120 s of wall time, then kills the child.
+- temporary data (sorts, `DISTINCT`, materialised views) stays in memory (`PRAGMA temp_store = MEMORY`), under the 1 GiB heap limit, so a sort of everything against everything ends at `memory` and writes no temporary file;
+- the rows sent to the parent stop at 64 MiB (`byte_limit`), since a result is pickled through the pipe and the review measured the parent at twice its size.
 
-Each result has a status: `ok`, `empty`, `error`, `step_limit`, `row_limit`, `memory`, `wall_limit` or `crash`. Only `ok` and `empty` count as finished. `tests/test_execute.py` covers each hazard on the made database:
+Each result has a status: `ok`, `empty`, `error`, `step_limit`, `row_limit`, `byte_limit`, `memory`, `wall_limit` or `crash`. Only `ok` and `empty` count as finished. `tests/test_execute.py` covers each hazard on the made database:
 
 | Hazard                                                        | What happens                                                              | Test                                                            |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -84,9 +94,9 @@ Each result has a status: `ok`, `empty`, `error`, `step_limit`, `row_limit`, `me
 
 **A result that does not depend on the machine.** A step count is the same on every computer for one SQLite version and one database file; seconds are not. The step limit was set from a calibration on a GitHub runner (`ubuntu-latest`, x86-64, 4 processors, SQLite 3.55.0), which ran all 2,034 reference queries with no step limit and the 120 s wall:
 
-- The runner of the confirming run did a median of about 42 million steps a second over the references that took a second or more, from 21 to 107 million depending on the query; the runner of the final run did a median of about 12 million, from 4 to 72 million. So no step limit is a fixed number of seconds, on one machine or between two.
+- The runner of the confirming run did a median of about 42 million steps a second over the references that took a second or more, from 21 to 107 million depending on the query; the runner of the final run did a median of about 12 million, from 4 to 72 million. So no step limit is a fixed number of seconds, on one machine or between two. After the review of pull request 6 the check ran once more, with temporary data in memory and the 64 MiB cap (run 52424905599): a median of 16 million, from 7 to 74 million, the same step counts, and the same agreement.
 - On the faster runner, every reference that took under 30 s took at most 2,201,640,000 steps (October 40, 20.0 s), and dev 518 took 3,029,999,000 steps (87.6 s; 108.4 s on the slower one). 2,500,000,000 lies between, so the step limit sorts the references as BIRD's 30 s did on that runner. The step counts are the same in every run; `tests/test_report.py` checks that the limit stops dev 518, 701 and 1131 and no other reference.
-- Dev 701 and 1131 ran into the 120 s wall with steps uncounted: their time goes into work SQLite does not count as steps. Only the wall stops them, and that depends on the computer. Such a status is stored as `wall_limit`, apart from a wrong answer, and listed.
+- In the calibration, which had no step limit, dev 701 and 1131 ran into the 120 s wall. Under the final constants dev 701 stops at the step limit, since it passes 2.5 billion steps within the wall. Dev 1131 still stops at the wall: its time goes into work SQLite does not count as steps, so only the wall stops it, and that depends on the computer. Such a status is stored as `wall_limit`, apart from a wrong answer, and listed.
 
 What is recorded so that two runs agree: the SQLite version, the step limit, the row limit, the heap limit and the wall in the report header, and the SQLite version and step limit in every stored run (`words.load` refuses a run without them, and `words.verdict` refuses two runs scored under different ones). The home computer and CI use uv's Python 3.12.16, whose SQLite is 3.55.0 on both; `tests/test_report.py` fails if the local SQLite differs from the one recorded.
 
@@ -121,6 +131,7 @@ What each right-or-wrong score does, from the fixtures in `tests/fixtures/cases.
 | a column more than asked, but the order lost, a distinct row split or the asked one wrong | 0        | 0      | 0        | three more "a column more than asked" cases                                                                            |
 | duplicates dropped or added                                                               | 1        | 0      | 0        | three "duplicates" cases                                                                                               |
 | order asked, rows in another order                                                        | 1        | 0      | 0        | three "order asked" cases                                                                                              |
+| an `ORDER BY` only inside a subquery, rows in another order                               | 1        | 1      | 1        | "order only inside a subquery, rows in another order"                                                                  |
 | a clock read by both                                                                      | 1        | out    | out      | "the clock read by both"                                                                                               |
 | a year written in place of the clock                                                      | 0        | out    | out      | "a year written in place of the clock"                                                                                 |
 | an empty answer against an empty reference                                                | 1        | out    | out      | three cases                                                                                                            |
@@ -129,27 +140,27 @@ What each right-or-wrong score does, from the fixtures in `tests/fixtures/cases.
 
 "Out" means the question leaves n for that score. Floats are compared exactly by every score, as BIRD does: a tolerance would be a kindness BIRD does not give, and the official numbers would no longer compare.
 
-**The ten worst references of entry 4a**, run on the runner (`docs/results/entry-06-scorer-check.json`). Each was scored with the reference itself as the answer and, where a right answer reads it another way, with my other reading:
+**The ten worst references of entry 4a**, run on the runner (`docs/results/entry-06-scorer-check.json`). Each was scored with the reference itself as the answer and, where a right answer reads it another way, with my other reading. The other readings are kept as edits applied when the pinned reference is read: regular expressions of SQL keywords only, with the SHA-256 of what comes out (`agreement.ALTERNATIVES`). `test_alternatives.py` checks the hashes, that the edits hold only keywords, and that no eight tokens of any reference stand in `agreement.py`.
 
-| Reference   | Hazard                | Answer               | Official | Strict | Tolerant | Soft-F1 | Status                  |
-| ----------- | --------------------- | -------------------- | -------- | ------ | -------- | ------- | ----------------------- |
-| dev 178     | clock                 | the reference itself | 0        | out    | out      | 0.875   | ok, 1 of 1 rows         |
-| dev 392     | tie                   | the reference itself | 1        | 1      | 1        | 1.0     | ok, 3 of 3 rows         |
-| dev 392     | tie                   | another reading      | 0        | 0      | 0        | 0.0     | ok, 3 of 3 rows         |
-| dev 81      | tie, null-first       | the reference itself | 1        | 1      | 1        | 1.0     | ok, 1 of 1 rows         |
-| dev 81      | tie, null-first       | another reading      | 0        | 0      | 0        | 0.0     | ok, 1 of 1 rows         |
-| dev 751     | order                 | the reference itself | 1        | 1      | 1        | 1.0     | ok, 5 of 5 rows         |
-| dev 751     | order                 | another reading      | 0        | 0      | 0        | 0.06    | ok, 162 of 5 rows       |
-| dev 1004    | order, aggregate-bare | the reference itself | 1        | 1      | 1        | 1.0     | ok, 1 of 1 rows         |
-| dev 1004    | order, aggregate-bare | another reading      | 0        | 0      | 0        | 0.0     | ok, 1 of 1 rows         |
-| dev 1144    | order, extra-column   | the reference itself | 1        | 1      | 1        | 1.0     | ok, 1 of 1 rows         |
-| dev 1144    | order, extra-column   | another reading      | 0        | 0      | 0        | 0.364   | ok, 14 of 1 rows        |
-| dev 900     | repeated-column       | the reference itself | 1        | 1      | 1        | 1.0     | ok, 1 of 1 rows         |
-| dev 1131    | timeout               | the reference itself | 0        | out    | out      | 0.0     | wall_limit, 0 of 0 rows |
-| October 6   | float-order           | the reference itself | 1        | 1      | 1        | 1.0     | ok, 2 of 2 rows         |
-| October 6   | float-order           | another reading      | 1        | 1      | 1        | 1.0     | ok, 2 of 2 rows         |
-| October 315 | duplicates, rounding  | the reference itself | 1        | 1      | 1        | 1.0     | ok, 17 of 17 rows       |
-| October 315 | duplicates, rounding  | another reading      | 1        | 0      | 0        | 1.0     | ok, 16 of 17 rows       |
+| Reference   | Hazard                | Answer               | Official | Strict | Tolerant | Soft-F1 | Status            |
+| ----------- | --------------------- | -------------------- | -------- | ------ | -------- | ------- | ----------------- |
+| dev 178     | clock                 | the reference itself | 0        | out    | out      | 0.875   | ok, 1 of 1 rows   |
+| dev 392     | tie                   | the reference itself | 1        | 1      | 1        | 1.0     | ok, 3 of 3 rows   |
+| dev 392     | tie                   | another reading      | 0        | 0      | 0        | 0.0     | ok, 3 of 3 rows   |
+| dev 81      | tie, null-first       | the reference itself | 1        | 1      | 1        | 1.0     | ok, 1 of 1 rows   |
+| dev 81      | tie, null-first       | another reading      | 0        | 0      | 0        | 0.0     | ok, 1 of 1 rows   |
+| dev 751     | order                 | the reference itself | 1        | 1      | 1        | 1.0     | ok, 5 of 5 rows   |
+| dev 751     | order                 | another reading      | 0        | 0      | 0        | 0.06    | ok, 162 of 5 rows |
+| dev 1004    | order, aggregate-bare | the reference itself | 1        | 1      | 1        | 1.0     | ok, 1 of 1 rows   |
+| dev 1004    | order, aggregate-bare | another reading      | 0        | 0      | 0        | 0.0     | ok, 1 of 1 rows   |
+| dev 1144    | order, extra-column   | the reference itself | 1        | 1      | 1        | 1.0     | ok, 1 of 1 rows   |
+| dev 1144    | order, extra-column   | another reading      | 0        | 0      | 0        | 0.364   | ok, 14 of 1 rows  |
+| dev 900     | repeated-column       | the reference itself | 1        | 1      | 1        | 1.0     | ok, 1 of 1 rows   |
+| dev 1131    | timeout               | the reference itself | 0        | out    | out      | 0.0     | ok, 1 of 0 rows   |
+| October 6   | float-order           | the reference itself | 1        | 1      | 1        | 1.0     | ok, 2 of 2 rows   |
+| October 6   | float-order           | another reading      | 1        | 1      | 1        | 1.0     | ok, 2 of 2 rows   |
+| October 315 | duplicates, rounding  | the reference itself | 1        | 1      | 1        | 1.0     | ok, 17 of 17 rows |
+| October 315 | duplicates, rounding  | another reading      | 1        | 0      | 0        | 1.0     | ok, 16 of 17 rows |
 
 What the table shows:
 
@@ -157,7 +168,7 @@ What the table shows:
 - **Ties, NULL first, "at least five", the bare aggregate (dev 392, 81, 751, 1004):** an answer that a person would call right scores 0 on every score. The scores cannot tell; the queue sends these to a person.
 - **The extra column and the arbitrary row (dev 1144):** my reading returns every attribute row of the heaviest player, 14 rows, so even the tolerant score says 0; Soft-F1 gives it 0.364.
 - **Repeated column names (dev 900):** compared by position, so the reference scores 1.
-- **The time-out (dev 1131):** stopped by the wall on the runner; every answer scores 0 on official EX, and strict leaves it out.
+- **The time-out (dev 1131):** its reference was stopped by the wall on the runner, so every answer scores 0 on official EX and strict leaves it out. In the last run the same query, run as an answer, finished just inside the wall: the wall decides by the computer's speed, which is why entry 9 counts the rows it stopped and runs them again on a second machine (the review's N2).
 - **Floats in another order (October 6):** `count / enrollment * 100` gives the same two floats as the reference's `count * 100 / enrollment`, so my reading scores 1. A float that differs in its last bit scores 0 on every score (the fixture "float computed in another order").
 - **Duplicates (October 315):** `SELECT DISTINCT` loses one of two identical rows; official EX and BIRD's Soft-F1 score it right, strict and tolerant wrong.
 
@@ -165,9 +176,9 @@ What the table shows:
 
 BIRD's `evaluation_ex.py` and `evaluation_f1.py` (with `evaluation_utils.py`) are fetched at commit `1c49a375`, checked by SHA-256 and size, and imported with stand-ins for `func_timeout`, `psycopg2` and `pymysql`; they are never committed, since that repository has no licence (`bantam_eval/official.py`).
 
-**On every fixture.** `tests/test_scores.py` runs BIRD's `execute_model` on each of the 69 cases and compares it with our official EX: they agree on all 68 it can run. The 69th never ends; BIRD's code would leave a thread spinning for its 30 s, so the test skips that case before the call. Ours stops it at the step limit, and both score it 0. BIRD's `calculate_f1_score` agrees with our Soft-F1 on every case, faults included.
+**On every fixture.** `tests/test_scores.py` runs BIRD's `execute_model` on each of the 70 cases and compares it with our official EX: they agree on all 69 it can run. The 70th never ends; BIRD's code would leave a thread spinning for its 30 s, so the test skips that case before the call. Ours stops it at the step limit, and both score it 0. BIRD's `calculate_f1_score` agrees with our Soft-F1 on every case, faults included.
 
-**On real answers.** Run on the runner (`docs/results/entry-06-scorer-check.json`, run 52403929503). AlessandroTrimarco/bird-minidev-sql publishes Haiku 5.5's and Sonnet 5.5's queries for the October set at five stages, with the official verdicts it computed (code MIT, predictions CC BY-SA 4.0, commit `5b384ee8`). That makes 1,999 distinct (question, query) pairs behind 5,000 verdicts. Each pair was scored three ways: by our scorer; by BIRD's `execute_model` run again on the runner, one process per query with its 30 s; and by the published verdict.
+**On real answers.** Run on the runner (`docs/results/entry-06-scorer-check.json`, run 52424905599 after the review of pull request 6; run 52403929503 before it gave the same counts). AlessandroTrimarco/bird-minidev-sql publishes Haiku 5.5's and Sonnet 5.5's queries for the October set at five stages, with the official verdicts it computed (code MIT, predictions CC BY-SA 4.0, commit `5b384ee8`). That makes 1,999 distinct (question, query) pairs behind 5,000 verdicts. Each pair was scored three ways: by our scorer; by BIRD's `execute_model` run again on the runner, one process per query with its 30 s; and by the published verdict.
 
 | Pair of scorers                                      | Verdicts that agree |
 | ---------------------------------------------------- | ------------------- |
@@ -179,7 +190,7 @@ Every difference, with its cause (`tests/test_report.py` recomputes the causes f
 
 - **October 171, Sonnet at stage B (1 verdict):** ours 1, BIRD's code 0, published 0. The answer finishes within the step limit after 113 s on the runner; BIRD's 30 s stops it. This is the price of a result that does not depend on the computer.
 - **October 219, Sonnet at stages A and B (2 verdicts):** ours 1, BIRD's code 1, published 0. On the runner the pair took 28.5 s, just under 30 s; on the authors' computer it did not finish in time.
-- **October 94, 110, 152 and 207 (9 verdicts):** ours 1, BIRD's code 1, published 0. Each pair runs in under a second, and BIRD's own code, run again on the pinned October databases, says 1. The published verdicts came from the authors' own run, on their computer and their copy of the databases; I could not find why they differ.
+- **October 94, 110, 152 and 207 (9 verdicts):** ours 1, BIRD's code 1, published 0. Each pair runs in under a second here, and BIRD's own code, run again on the pinned October databases, says 1. The cause is the authors' SQLite, found by the review of pull request 6. All nine pairs are in their repository's `results/timeouts_during_run.json`: they hit 30 s during their run. Under SQLite 3.45.1 each answer runs as a correlated scalar subquery with a full scan, 115 to 980 million steps, stopped at 60 to 90 s. Under 3.55.0 the same answer uses a Bloom filter and an automatic partial covering index: 2 to 9 million steps. Step counts move 50 to 130 times between SQLite versions, which is why `test_report.py` checks the version.
 
 The first runner check, with a limit of 1,000,000,000 steps, disagreed on 7 more verdicts (October 40, whose reference stopped at that limit) and gave October 219 as 0. That is how the step limit was chosen (section 4).
 
@@ -227,11 +238,11 @@ The first runner check, with a limit of 1,000,000,000 steps, disagreed on 7 more
 | many each way          | 200, 60, 25, 20 | [−4.00, 9.00]  | inconclusive |
 | too few questions      | 50, 20, 5, 0    | [2.00, 20.00]  | none         |
 
-It also checks the bootstrap against the normal approximation for n of 75 and more, that the seed fixes the interval, that the database interval widens when one database holds the whole gain (paired [2.00, 8.00], by database [0.00, 15.00]), McNemar's exact values, the word rule at each edge, and the pilot's rule at each edge.
+It also checks the bootstrap against the normal approximation for n of 75 and more, that the seed fixes the interval, that the database interval widens when one database holds the whole gain (paired [2.00, 8.00], by database [0.00, 15.00]), McNemar's exact values, the word rule at each edge, the pilot's rule at each edge, and a percentile that falls between two draws, which is interpolated (a nearest-rank percentile fails it).
 
 **The minimum, 75 against 30.** At 30 paired questions, the half-width at zero difference is about ±16 points if the models disagree on 20% of questions (±11 at 10%); at 75 it is about ±10 (±7 at 10%). So a word at 30 says nothing that the interval does not contradict, and in the fixtures the bootstrap parted from the normal approximation at 50. The plan and the design brief now say 75, for a whole set and a slice alike.
 
-**Gaps.** A missing answer counts 0 and stays in n. A question both runs leave out (strict EX on a reference that returns nothing) leaves n; a question only one run leaves out stops the comparison with an error, since it means the two runs were scored differently. A model against itself gives [0, 0] and "matches".
+**Gaps.** A missing answer counts 0 and stays in n. A question both runs leave out (a row whose strict EX is set aside, on a reference that returns nothing) leaves n; a question only one run leaves out stops the comparison with an error, since it means the two runs were scored differently. A question that neither run holds at all stops the comparison with a message naming it, and `words.load` refuses a stored run that does not hold every question of its set. Before the review of pull request 6 such a question counted as a tie: two runs holding the same 100 of 500 questions, with 6 against 4 discordant pairs, gave [−0.8, 1.6] and "matches" on the whole set, against [−4.0, 8.0] and "inconclusive" on the 100 (`test_words.py`). A model against itself gives [0, 0] and "matches".
 
 ## 9. Words
 
@@ -241,21 +252,21 @@ CI recomputes the words from two made stored runs (`tests/fixtures/stored/`, mad
 
 ## 10. Twenty broken scorers
 
-`tests/test_broken.py` bends the true scorer twenty ways. The true scorer fails none of the 69 cases and none of the statistics fixtures; each broken one must fail at least three.
+`tests/test_broken.py` bends the true scorer twenty ways. The true scorer fails none of the 70 cases and none of the statistics fixtures; each broken one must fail at least three.
 
 | Broken scorer                                         | Fixtures failed |
 | ----------------------------------------------------- | --------------- |
 | sets where lists are due                              | 6               |
-| lists where sets are due                              | 9               |
+| lists where sets are due                              | 10              |
 | order ignored                                         | 3               |
-| order always asked                                    | 3               |
+| order always asked                                    | 4               |
 | NULL equal to an empty string                         | 3               |
 | floats rounded                                        | 3               |
 | column order ignored                                  | 3               |
 | an error counted as an empty result                   | 3               |
-| an empty reference counted right for an empty answer  | 3               |
+| an empty reference counted right for an empty answer  | 5               |
 | the first of two queries taken                        | 4               |
-| a fence not removed                                   | 51              |
+| a fence not removed                                   | 52              |
 | duplicates collapsed in the strict score              | 3               |
 | a refusal counted right on a question with an answer  | 3               |
 | no answer left out of n                               | 9               |
@@ -275,7 +286,7 @@ Counts only are committed: `docs/results/entry-06-scorer-check.json` holds quest
 - **The reading rule holds on real replies:** it agrees with the authors' own extraction on 204 of 205 small-model replies, and the one difference scores the same (section 3).
 - **Our official EX is BIRD's:** 4,999 of 5,000 frontier verdicts and 320 of 320 small-model verdicts agree; the one difference is BIRD's wall clock against our step limit (section 6).
 - **A published verdict depends on the computer that made it:** three verdicts differ from BIRD's own code run on the runner because of the 30 s limit, and October 40 would change on two runners of the same type. The authors' own check scored the references as answers 100% one at a time and 99.8% with four workers at once (their `scorer_check`).
-- **Nine published verdicts differ for a reason I could not find** (October 94, 110, 152, 207). They are listed in the report.
+- **Nine published verdicts come from an older SQLite** (October 94, 110, 152, 207): a slower plan passed 30 s on the authors' computer (section 6).
 - **A single `1` is a real hazard:** six of the 500 October references return the single value 1, so the authors' `SELECT 1` scored 1.2%.
 
 ## 12. Departures
@@ -294,13 +305,12 @@ Counts only are committed: `docs/results/entry-06-scorer-check.json` holds quest
 - **Soft-F1 keeps BIRD's faults** (issues #15 and #60), to agree with BIRD's numbers.
 - **`bantam-data` is declared** as a dependency of `bantam-eval`, which imported it already; `uv.lock` gains the edge, no package.
 - **The made stored runs and the fixtures are formatted by Prettier,** about 80 KB each, readable rather than compact.
-- **The runner check ran through a temporary workflow** on this branch, five times (the first two failed: the test files were not fetched, then BIRD's scorer was fetched by four processes at once); it is removed before the pull request, as the brief asked. `bantam_eval.agreement` runs again wherever the databases are.
+- **The runner check ran through a temporary workflow** on this branch, five times before the review of pull request 6 and once after it (the first two failed: the test files were not fetched, then BIRD's scorer was fetched by four processes at once); it is removed before the pull request, as the brief asked. `bantam_eval.agreement` runs again wherever the databases are.
 
 ## 13. Not verified
 
 - How many seconds the step limit means on the home computer, or on any computer but the runner.
 - Agreement with BIRD's code on answers of the models this project will run; it was shown on Haiku 5.5 and Sonnet 5.5 answers published by others, and on four small open models.
-- Why the published verdicts on October 94, 110, 152 and 207 differ from BIRD's own code run again here (section 6).
 - Whether sqlglot's error kinds match a person's reading beyond the fixtures; no real answer was given kinds and checked by a person.
 - That the made stored runs look like real ones in the way the words depend on: their right and wrong answers fall by a rule, not by difficulty.
 - The tolerant score on real answers; no published number exists to compare it with.
@@ -313,11 +323,11 @@ Run on 29 December 2026 on Linux (arm64), uv 0.14.0, Python 3.12.16, SQLite 3.55
 | Command             | Result                                                                                    |
 | ------------------- | ----------------------------------------------------------------------------------------- |
 | `npm run lint`      | pass; `ruff`, `ruff format` and `tools/no_comments.py` read the new package and its tests |
-| `npm run typecheck` | pass; `mypy` (strict) reads 36 source files                                               |
-| `npm test`          | pass: Vitest 158 tests; pytest 328 tests, of which 133 are entry 6's                      |
+| `npm run typecheck` | pass; `mypy` (strict) reads 37 source files                                               |
+| `npm test`          | pass: Vitest 158 tests; pytest 347 tests, of which 152 are entry 6's                      |
 | `npm run build`     | pass                                                                                      |
 
-The whole suite then ran three times in a row on the pull request's head; that and CI are in the pull request's "logs" comment, with the five runner runs.
+The whole suite then ran three times in a row on the pull request's head; that and CI are in the pull request's "logs" comment, with the six runner runs.
 
 **Attacks.** The twenty broken scorers of section 10 are the planted faults of the scorer and the statistics. These faults were planted in the committed tree as well, the named tests run, and the file restored with `git checkout`:
 
@@ -333,4 +343,32 @@ The whole suite then ran three times in a row on the pull request's head; that a
 | BIRD's pinned scorer changed by one character of its hash | red: the fetch refuses it in `test_official_ex_agrees_with_birds_own_code_on_every_case` |
 | the pilot's ten points read as the interval's lower end   | red: `test_the_pilots_rule_holds_the_measured_gap_against_ten_points`                    |
 
+| After the review of pull request 6: the last complete fence read past a cut one | red: `test_the_reading_rule` |
+| a question neither run holds counted as a tie | red: `test_a_question_neither_run_holds_stops_the_comparison` |
+| a stored run not checked against its set | red: `test_a_stored_run_must_hold_the_whole_set_it_names` |
+| the large model's request not checked | red: `test_the_pilot_asks_for_the_large_models_request_as_fixed` |
+| an alternative's edit changed, with or without its hash check | red: `test_each_alternative_is_an_edit_of_its_pinned_reference` |
+| temporary data written to disk (`temp_store` left out) | red: `test_a_sort_of_everything_ends_at_the_heap_limit_not_on_disk` |
+| no byte cap | red: `test_a_result_too_big_for_the_parent_ends_at_the_byte_limit` |
+| a nested `ORDER BY` read as the reference's order | red: `test_every_case_scores_as_written` |
+| a nearest-rank percentile | red: `test_a_percentile_between_two_draws_is_interpolated` |
+| a fence on one line called unclosed | red: `test_the_reason_names_the_kind_of_fence` |
+| the exit code read before the process is joined | red: `test_a_process_that_dies_names_its_exit_code` |
+
+One fault of that round stays green: taking out an alternative's hash check alone, since the test compares the same hash; a changed edit turns it red.
 Limits: the report is checked for its own consistency and against the code's limits, not run again in CI, since the databases stay on runners; a careful forgery of the report together with its test shows only in review, or when `bantam_eval.agreement` runs again.
+
+## 15. The review of pull request 6
+
+The review passed with four conditions at `ddd73e6`; its own scorer, written from the plan, agreed with this one on all 1,834 official scores. Where the plan was open, the planner decided on 29 December 2026, before any number existed. Each fix was shown failing first: the new test red before the fix, or the fix taken out again and the test red (section 14).
+
+- **S1, the reading rule:** the plan stands. A reply whose last fence is never closed is no answer, whatever stood before it: an odd number of fences. A fence on one line is no answer too, and its reason says so (N7). 15 public replies change from a query to no answer, all 0 in the published runs (section 3).
+- **S2, a question neither run holds:** it stops the comparison with a message that names it, and `words.load` refuses a stored run that does not hold every question of its set (section 8).
+- **S3, the rule for going on, whole:** Haiku 5.5's request and one run, one general adapter as well as one narrow one, in plan 4.1; `words.pilot` asks for the stored request (section 2).
+- **S4, the alternatives:** edits of SQL keywords applied to the pinned reference, with the hash of what comes out; no BIRD text in the file (section 5).
+- **N1:** the nine published verdicts are an older SQLite's slower plan (section 6).
+- **N3:** temporary data in memory under the heap limit, and a 64 MiB cap on the rows sent back (section 4). The scorer check ran again on a runner with both.
+- **N5:** a reference ordered only inside a subquery (section 5), and an interpolated percentile (section 8).
+- **N8:** dev 701 (section 4). **N9:** a process that dies names its exit code: the parent joins it before reading the code.
+- **N2** goes to entry 9: its verdict and page count the rows the wall stopped, and those run again on a second machine.
+- **N4 and N6** are limits for entries 14 and 16, in the plan. The word comes from strict EX, with BIRD's official EX named beside it at every number.

@@ -10,6 +10,7 @@ STEP_GRAIN = 1_000
 STEP_LIMIT = 2_500_000_000
 ROW_LIMIT = 1_000_000
 HEAP_LIMIT = 1 << 30
+BYTE_LIMIT = 64 << 20
 WALL_LIMIT = 120.0
 ALLOWED = {
     sqlite3.SQLITE_SELECT,
@@ -25,6 +26,7 @@ class Limits:
     steps: int = STEP_LIMIT
     rows: int = ROW_LIMIT
     heap: int = HEAP_LIMIT
+    bytes: int = BYTE_LIMIT
     wall: float = WALL_LIMIT
 
 
@@ -67,15 +69,22 @@ def run_here(database: Path, sql: str, limits: Limits) -> Result:
     try:
         connection.execute("PRAGMA query_only = ON")
         connection.execute(f"PRAGMA hard_heap_limit = {limits.heap}")
+        connection.execute("PRAGMA temp_store = MEMORY")
         connection.set_authorizer(authorise)
         connection.set_progress_handler(progress, STEP_GRAIN)
         cursor = connection.execute(sql)
         columns = [d[0] for d in cursor.description or ()]
         rows: list[tuple[Any, ...]] = []
+        size = 0
         while batch := cursor.fetchmany(10_000):
             rows.extend(tuple(r) for r in batch)
+            size += sum(
+                len(v) if isinstance(v, str | bytes) else 8 for r in batch for v in r
+            )
             if len(rows) > limits.rows:
                 return result("row_limit", f"more than {limits.rows} rows")
+            if size > limits.bytes:
+                return result("byte_limit", f"more than {limits.bytes} bytes")
         return result("ok" if rows else "empty", rows=rows, columns=columns)
     except MemoryError:
         return result("memory", "heap limit")
@@ -107,6 +116,7 @@ def execute(database: Path, sql: str, limits: Limits = Limits()) -> Result:
             return received
         status, error = "wall_limit", f"no answer within {limits.wall} s"
     except EOFError:
+        process.join(limits.wall)
         status, error = (
             "crash",
             f"the query's process ended with code {process.exitcode}",
