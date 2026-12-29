@@ -29,6 +29,11 @@ FULL_TEMPLATE_FORM = (
     "entry 9's extra row, on the known questions only: the same chat form"
     " holding BIRD's prompt_template.txt whole"
 )
+TABLE_LINES_FORM = (
+    "the gate of plan entry 4b, on the known questions only: the same chat form"
+    " and prompt, with each table's names and keys once more on one line, in the"
+    " schema text's own words, right before the question"
+)
 PROMPT_FORM = (
     "Granite 4.1 chat, one user turn holding BIRD's prompt_template.txt"
     " less its two sentences that ask for steps"
@@ -85,6 +90,8 @@ def row(
         if out["group"] == "known" and full_template:
             whole = prompt.zero_shot(full_template, schemas, current)
             out["prompt_full_template"] = prompt.digest(whole)
+            lined = prompt.table_lines_prompt(template, schemas, current)
+            out["prompt_table_lines"] = prompt.digest(lined)
     return out
 
 
@@ -129,6 +136,7 @@ def build(root: Path) -> dict[str, Any]:
             "form": PROMPT_FORM,
             "examples": f"{prompt.EXAMPLES} from the same database, {prompt.DRAW_SALT}",
             "full_template": FULL_TEMPLATE_FORM,
+            "table_lines": TABLE_LINES_FORM,
             "user": USER_FORM,
         },
         "counts": {

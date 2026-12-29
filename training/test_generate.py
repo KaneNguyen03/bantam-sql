@@ -13,7 +13,7 @@ from types import ModuleType, SimpleNamespace
 from typing import Any
 
 import pytest
-from bantam_data import evening
+from bantam_data import evening, fetch
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -31,6 +31,25 @@ def load_generate() -> ModuleType:
 
 g = load_generate()
 GIB = 1 << 30
+FIRST_RUN_PROMPTS = "7246f2ad05e458879aa2d92f7d6d0b369790962360c2616ba49341b72322851e"
+FIRST_RUN_BUDGET = 17461
+FIRST_RUN_ASKED = "1820bfa95dd1630d"
+FIRST_RUN_STORED = "9c0ee8f4818a56b1"
+FIRST_RUN_FIELDS = [
+    "part",
+    "form",
+    "set",
+    "id",
+    "hash",
+    "text",
+    "tokens_in",
+    "tokens_out",
+    "finish",
+    "batch_rows",
+    "batch_seconds",
+    "session",
+    "time",
+]
 
 
 def digest(text: str) -> str:
@@ -51,7 +70,10 @@ def made_rows() -> list[dict[str, Any]]:
                 "prompt": digest(text),
                 "prompt_examples": digest("examples " + text),
                 **(
-                    {"prompt_full_template": digest("full " + text)}
+                    {
+                        "prompt_full_template": digest("full " + text),
+                        "prompt_table_lines": digest("lines " + text),
+                    }
                     if group == "known"
                     else {}
                 ),
@@ -77,6 +99,7 @@ def text_for(turn: Any) -> str:
         "no examples": base,
         "worked examples": "examples " + base,
         "full template": "full " + base,
+        "table lines": "lines " + base,
     }
     return forms[turn.form]
 
@@ -571,9 +594,10 @@ def test_the_runbook_names_only_flags_and_exit_codes_the_script_has() -> None:
         1,
     }
     assert f"`{g.REVISION}`" in text
+    assert f"`{g.sha256_file(ROOT / 'training' / 'generate.py')}`" in text
 
 
-@pytest.fixture
+@pytest.fixture(autouse=True)
 def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
     fake = Clock()
     real = g.time
@@ -978,3 +1002,97 @@ def test_no_batch_crosses_a_block(made: dict[str, Path]) -> None:
 
     assert go(made, Watching()) == g.EXIT_DONE
     assert calls and all(len(c) == 1 for c in calls)
+
+
+class Noting(StandIn):
+    def __init__(self, clock: Clock) -> None:
+        super().__init__(clock=clock, capacity=10**12)
+        self.asked: list[Any] = []
+
+    def count(self, texts: Sequence[str]) -> list[int]:
+        self.asked.append(["count", [digest(t) for t in texts]])
+        return super().count(texts)
+
+    def generate(
+        self,
+        texts: Sequence[str],
+        limit: int,
+        stop: Callable[[], bool],
+        force: bool = False,
+    ) -> list[Any]:
+        self.asked.append(["generate", [digest(t) for t in texts], limit, force])
+        return super().generate(texts, limit, stop, force)
+
+    def free_and_total(self) -> tuple[int, int]:
+        return g.RESERVE_BYTES + 24_945_000, 12 * GIB
+
+
+def test_the_first_runs_prompts_are_asked_and_stored_as_they_were(
+    tmp_path: Path, clock: Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(g.os, "fsync", lambda handle: None)
+    data = fetch.data_root()
+    fetch.fetch_small(data)
+    prompts = tmp_path / "prompts.jsonl"
+    rows = json.loads(g.MANIFEST.read_text("utf-8"))["rows"]
+    assert evening.write(data, rows, prompts) == 4096
+    assert g.sha256_file(prompts) == FIRST_RUN_PROMPTS
+    run = {"prompts": prompts, "run": tmp_path / "run", "slot": tmp_path / "busy"}
+    engine = Noting(clock)
+    assert go(run, engine) == g.EXIT_DONE
+    calibrated = record(run)["sessions"][0]["calibration"]["budget_tokens"]
+    assert calibrated == FIRST_RUN_BUDGET
+    stored = replies(run)
+    assert all(list(r) == FIRST_RUN_FIELDS for r in stored) and len(stored) == 4096
+    timeless = [{k: v for k, v in r.items() if k != "time"} for r in stored]
+    assert digest(json.dumps(engine.asked)) == FIRST_RUN_ASKED
+    assert digest(json.dumps(timeless)) == FIRST_RUN_STORED
+
+
+def test_the_model_gets_the_arguments_of_the_first_run(card: Any) -> None:
+    card.generate(["a b c", "d"], 5, lambda: False)
+    given = card.model.called
+    given.pop("input_ids")
+    given.pop("stopping_criteria")
+    assert given == {
+        "attention_mask": None,
+        "max_new_tokens": 5,
+        "min_new_tokens": None,
+        "do_sample": False,
+        "num_beams": 1,
+        "temperature": None,
+        "top_p": None,
+        "top_k": None,
+        "pad_token_id": 0,
+        "eos_token_id": 9,
+    }
+
+
+def test_the_gates_prompts_run_alone_and_every_reference_is_counted_once(
+    made: dict[str, Path],
+) -> None:
+    turns = evening.order(made_rows(), evening.GATE)
+    with made["prompts"].open("w") as handle:
+        for turn in turns:
+            line = {
+                **turn.__dict__,
+                "text": text_for(turn),
+                "reference": "SELECT " + "1" * (4 * turn.id + 1),
+            }
+            handle.write(json.dumps(line) + "\n")
+    assert go(made, StandIn()) == g.EXIT_DONE
+    assert [r["form"] for r in replies(made)] == ["table lines"] * 70
+    assert {r["id"] for r in replies(made)} == set(range(70))
+    longest = len("SELECT " + "1" * (4 * 69 + 1)) // 4
+    session = record(made)["sessions"][0]
+    assert session["references"] == {"max_tokens": longest, "over_limit": 0}
+
+
+def test_an_empty_prompts_file_is_refused_before_the_slot_and_the_load(
+    made: dict[str, Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    made["prompts"].write_text("")
+    created: list[str] = []
+    assert g.run(args(made), counting(created), healthy) == g.EXIT_REFUSED
+    assert created == [] and not made["slot"].exists() and not made["run"].exists()
+    assert "REFUSED the prompts file holds no prompt" in capsys.readouterr().out

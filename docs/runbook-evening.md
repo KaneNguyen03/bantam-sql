@@ -1,8 +1,10 @@
-# Runbook: the measuring run on the card (plan entry 9)
+# Runbook: the measuring runs on the card (plan entries 9 and 4b)
 
 One process loads untuned Granite 4.1-3B once and answers 4,096 prompts in a fixed order. Each batch's answers are saved the moment the batch ends. A stop loses at most the running batch, and starting again goes on where it stopped. The numbers count even if the run ends after forty minutes.
 
 `<python>` below is the Python of the training environment built from `training/uv.lock` (entry 2). Commands run in the repository folder, on the commit named in the request. Use one checkout for a run folder from start to end.
+
+The run of entry 9 is done. The next one is [the gate's run](#the-gates-run-plan-entry-4b), at the end; it follows the same steps with another prompts file.
 
 ## Before the run (no card needed)
 
@@ -101,3 +103,24 @@ Never send or commit `replies.jsonl`, `alone.jsonl` or `.data/evening-prompts.js
 
 - Whether to stop early if `OUT OF MEMORY`, `SLOW batch` or `NOT ANSWERED` lines keep coming.
 - Whether to go on in a later run, with the same folder, if the order is not finished.
+
+## The gate's run (plan entry 4b)
+
+One more run of the untuned model: the 528 known questions with the other form of the prompt. It decides whether that form is adopted, by the rule at plan entry 4b. The same script, model, revision and settings; only the prompts file is another. Everything above holds, with these differences:
+
+1. **The script is a new one.** The copy on the home computer is the first run's. Take the commit named in the request and check the script's SHA-256, counted with LF line ends (Windows may have checked it out with CRLF, so `Get-FileHash` can differ):
+
+   `<python> -c "import hashlib, pathlib; print(hashlib.sha256(pathlib.Path('training/generate.py').read_bytes().replace(b'\r\n', b'\n')).hexdigest())"`
+
+   - It must print `568e68eaf36230f2cd1a09a2bf49239b3262dbb8b815064cbbc781f6cd7cfb72`.
+   - The first run's was `d4adbbc2c07e948ac652aeb51a0c3f421924ad7f50facd5eb1426764b4521327`. That one refuses these prompts.
+
+2. **The prompts.** `uv run python -m bantam_data prompts --gate`, or any Python 3.12 as in step 1 above. It prints the full path of `.data/gate-prompts.jsonl` and 528.
+3. **The check.** `<python> -I training/generate.py --prompts .data/gate-prompts.jsonl --run-dir <run folder> --slot-file <slot file> --check`. It prints `CHECK 528 prompts, every hash in the manifest: {'known, table lines': 528}`.
+4. **A new run folder.** The first run's folder refuses these prompts (23).
+5. **Before the start and at the start:** the checks, the sleeper, the command file and the start through WMI as above. In the command file, `--prompts` names `gate-prompts.jsonl`, and the time is `--max-minutes 30`.
+6. **How long:** about 13 minutes. One for the load, the count and the probe, 11 for the 528 replies, and one for the twenty asked alone. The 11 are reckoned from the first run's batch times. Ask for a slot of 30 minutes: replies that run to 1,280 tokens cost up to 45 s for each batch that holds one.
+7. **What the lines say:** `CALIBRATED` as above. The longest prompt has 4,608 tokens, below the 5,412 the card held in the first run.
+8. **Where the replies go:** `replies.jsonl` in the run folder, as before. They hold BIRD's text: never in the repository, a pull request or a log. Send back what "What to send back" names, without `docs/results/`; the replies go to the computer that scores them the way the first run's did.
+9. **To stop it:** the file `STOP` in the run folder, as above. A start in the same folder goes on, and it is still the same run. It is finished when `replies.jsonl` has 528 lines.
+10. **One run.** Do not start it again in another folder, whatever it shows: a second run decides nothing.

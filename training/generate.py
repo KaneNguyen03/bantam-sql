@@ -56,6 +56,7 @@ FORM_KEYS = {
     "no examples": "prompt",
     "worked examples": "prompt_examples",
     "full template": "prompt_full_template",
+    "table lines": "prompt_table_lines",
 }
 SETTINGS = ("model", "revision", "answer_limit", "max_rows", "prompts", "manifest")
 
@@ -172,7 +173,7 @@ def load_prompts(path: Path) -> list[Prompt]:
 
 def check_hashes(prompts: list[Prompt], rows: list[dict[str, Any]]) -> list[str]:
     pinned = {(r["set"], r["id"]): r for r in rows}
-    problems = []
+    problems = [] if prompts else ["the prompts file holds no prompt"]
     seen = set()
     for p in prompts:
         row = pinned.get((p.set, p.id))
@@ -948,7 +949,7 @@ def run(
         for p, n in zip(prompts, engine.count([p.text for p in prompts]), strict=True):
             p.tokens = n
         reference_tokens = sorted(
-            engine.count([p.reference for p in prompts if p.form == "no examples"])
+            engine.count(list({(p.set, p.id): p.reference for p in prompts}.values()))
         )
         session["references"] = {
             "max_tokens": reference_tokens[-1],

@@ -85,6 +85,7 @@ def main() -> int:
     diff.add_argument("--report", type=Path, required=True)
     prompts = commands.add_parser("prompts")
     prompts.add_argument("--out", type=Path)
+    prompts.add_argument("--gate", action="store_true")
     check = commands.add_parser("references")
     check.add_argument("--out", type=Path, default=REFERENCES)
     check.add_argument("--workers", type=int, default=os.cpu_count() or 1)
@@ -106,8 +107,13 @@ def main() -> int:
     if args.command == "prompts":
         fetch.fetch_small(root)
         rows = json.loads(MANIFEST.read_text("utf-8"))["rows"]
-        out = args.out or root / "evening-prompts.jsonl"
-        print(out, evening.write(root, rows, out))
+        name, parts = (
+            ("gate-prompts.jsonl", evening.GATE)
+            if args.gate
+            else ("evening-prompts.jsonl", evening.PARTS)
+        )
+        out = args.out or root / name
+        print(out, evening.write(root, rows, out, parts))
         return 0
     if args.command == "databases":
         report = fetch.fetch_databases(root, args.discover)
