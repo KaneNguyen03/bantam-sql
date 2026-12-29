@@ -318,7 +318,7 @@ def part_line(name: str, entry: dict[str, Any]) -> str:
     return (
         f"| {name} | {size} | {cell(s.get('official'))} | {cell(s.get('strict'))} | "
         f"{cell(s.get('tolerant'))} | {s['soft_f1']:.1f} | {cell(s.get('valid'))} | "
-        f"{s['no_answer']} |"
+        f"{s['no_answer']} | {s['finish'].get('length', 0)} |"
     )
 
 
@@ -343,8 +343,8 @@ def page(results: dict[str, Any]) -> str:
             f"(CUDA {hardware.get('cuda')}).",
             "",
             "| Part | Questions counted | Official EX | Strict EX | Tolerant EX | "
-            "Soft-F1 | Valid SQL | No answer |",
-            "|---|---|---|---|---|---|---|---|",
+            "Soft-F1 | Valid SQL | No answer | Cut at the limit |",
+            "|---|---|---|---|---|---|---|---|---|",
         ]
         lines += [part_line(k, v) for k, v in run["parts"].items()]
         stopped = {k: v["scores"]["walled"] for k, v in run["parts"].items()}

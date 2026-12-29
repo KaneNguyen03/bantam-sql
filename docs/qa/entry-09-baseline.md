@@ -71,7 +71,7 @@ Every cut must leave whole answers to whole questions, and a cut part must be a 
 **What can go wrong in a batch.**
 
 - _It runs out of memory:_ it is halved and retried, down to one prompt, and the budget drops to 75% of the size that failed. The budget never falls below what the largest prompt of that batch needs alone.
-- _One prompt alone does not fit:_ it is tried once more, since a failure can be passing. If it fails again, it is stored as `out_of_memory` and scores as no answer. Before the rehearsal, one passing failure lowered the budget to one prompt a batch for the rest of the night.
+- _One prompt alone does not fit:_ it is tried once more, since a failure can be passing. If it fails again, it is not stored: it is counted in the session (`out_of_memory_rows`), and the next start asks it again. A batch with no prompt answered, after the longest prompt fitted alone in the calibration, ends the run as `out-of-memory` (22). Before the rehearsal, one passing failure lowered the budget to one prompt a batch for the rest of the night.
 - _A batch takes three times what its own decoding steps predict:_ likely a spill into system memory on Windows. The budget is halved, and that batch stays out of the speed fit.
   - Before the rehearsal, a batch was judged by the mean steps. A batch holding one reply at the limit then looked slow, and with 1 to 3% runaways the budget fell to one prompt a batch, the rehearsal's simulation showed.
 - _The budget grows back:_ after ten calm batches it grows by a quarter, up to the measured budget.
@@ -85,8 +85,9 @@ Every cut must leave whole answers to whole questions, and a cut part must be a 
 - **The stop file.** `STOP`, or `STOP.txt`, which a file manager makes when extensions are hidden. A watcher thread checks it every 2 s. The model's own stopping criterion asks the watcher at every decoding step, so a stop lands within seconds: at most the prefill of the running batch plus one step.
 - **`--end-by` and `--max-minutes`.** They are looked at before the load: with less than six minutes left, nothing is loaded. No batch starts that its forecast says would end within a minute of the end.
 - **Memory and drive.**
-  - The run stops if less than 2 GB of memory stays available for 30 s, or if the system drive falls under 50 GB.
-  - It does not load the model with less than 66.6 GB free on the system drive. Entry 2 saw each load take 13 to 18 GB while the page file grew.
+  - The run stops if less than 2 GB of memory stays available for 30 s, or if the system drive stays under 25 GB for 30 s.
+  - It does not load the model with less than 41.6 GB free on the system drive (25 GB plus the 16.6 GB the load may take). Entry 2 saw each load take 13 to 18 GB while the page file grew.
+  - Decided 29 December 2026 by the planner, before the run: the floor is 25 GB, not the trial's 50 GB, which was the trial's own margin. 25 GB left after the page file has grown is enough for Windows, and the guard keeps watching. The training computer's drive had 37 to 51 GB free in the rehearsal, under the old 66.6 GB.
 - **Priority.** Below normal on Windows.
 - **Errors.** Any error, a failed load among them, ends as a named stop (`error: <kind>: <message>`, exit 22). The slot is given back and `run.json` saved. Before the rehearsal such an error printed "END None status=0" and then a traceback.
 - **Saving.** `run.json` is saved through a temporary file, retried five times if it is held open. If it still cannot be saved, it is written beside it as `run-unsaved-<time>.json`.
@@ -107,7 +108,7 @@ What changed from the trial's scripts:
   - The commit, read from `.git`.
   - Each session: start, end, seconds, why it stopped, the library and CUDA versions, the card, the load time, the calibration, the reference token count, the forecast, and the lowest memory and drive seen.
   - A run folder started with other settings is refused.
-- **`alone.jsonl` and `alone` in `run.json`.** After the first 100 answers, twenty replies that ran in a batch are generated again one at a time, and their texts compared. In bf16 the logits drift by about 0.01 between a prompt alone and in a batch, the rehearsal measured, so a reply can depend on its batch. The count of differing replies says how much; each stored reply keeps its batch size.
+- **`alone.jsonl` and `alone` in `run.json`.** After the first 100 answers, twenty replies that ran in a batch are generated again one at a time, and their texts compared. In bf16 the logits drift by about 0.01 between a prompt alone and in a batch, the rehearsal measured, so a reply can depend on its batch. The count of differing replies says how much; each stored reply keeps its batch size. A prompt that runs out of memory alone is counted apart and skipped: the check never ends the run.
 
 ## 4. How long, expected, and why
 
@@ -235,7 +236,7 @@ It runs on the untuned model when the private questions exist, beside entry 17's
   - `torch.OutOfMemoryError`;
   - the numerical drift of batched greedy decoding: a reply can differ in a late token with the batch it ran in.
 
-`training/test_generate.py`, 42 tests, with the stand-in in place of `torch` and `transformers`, which CI does not install:
+`training/test_generate.py`, 49 tests, with the stand-in in place of `torch` and `transformers`, which CI does not install:
 
 - **The order:**
   - the six parts in order, with their counts;
@@ -272,7 +273,9 @@ It runs on the untuned model when the private questions exist, beside entry 17's
   - the store reads a byte-order mark, keeps every whole line and a copy;
   - `STOP.txt` stops the run;
   - twenty prompts are answered alone and compared, with and without a drift;
-  - the manifest's hash is the same with either line end.
+  - the manifest's hash is the same with either line end;
+  - a load starts at 41.7 GB free on the system drive and not at 41.5;
+  - an out of memory in the alone check does not end the run.
 
 `python/data/tests/test_evening.py`, 3 tests:
 
@@ -335,7 +338,7 @@ Run on 29 December 2026 on Linux (arm64), uv 0.14.0, Python 3.12.16, with `UV_LO
 | ------------------- | ------------------------------------------------------------------------------ |
 | `npm run lint`      | pass; `ruff`, `ruff format` and `tools/no_comments.py` read the new files      |
 | `npm run typecheck` | pass; `mypy` (strict) reads 43 source files, `training/generate.py` among them |
-| `npm test`          | pass: Vitest 158 tests; pytest 401 tests, of which 53 are entry 9's            |
+| `npm test`          | pass: Vitest 158 tests; pytest 408 tests, of which 60 are entry 9's            |
 | `npm run build`     | pass                                                                           |
 
 The whole suite then ran three times in a row on the head; the results go in the pull request's "logs" comment.
@@ -369,6 +372,8 @@ The whole suite then ran three times in a row on the head; the results go in the
 | the manifest hashed with its line ends                                  | red: `test_the_manifest_hash_is_the_same_from_either_line_ending`                       |
 | After the review of pull request 6: the verdict does not count the wall | red: `test_the_verdict_counts_the_rows_the_wall_stopped`                                |
 | the page does not count the wall                                        | red: `test_the_page_counts_the_rows_the_wall_stopped`                                   |
+| Before the run: the trial's 50 GB floor back                            | red: `test_the_drive_floor_lets_a_load_start_at_forty_two_gigabytes`                    |
+| an out of memory in the alone check not caught                          | red: `test_an_out_of_memory_in_the_alone_check_does_not_end_the_run`                    |
 
 - **A fault no test here can catch:** the stop not passed to the real model's `generate`. That line runs only with `torch` and `transformers`, which CI does not install. The stand-in checks the stop itself, so the test of the stop holds for the stand-in only. The evening's own end shows the real stop: the run record gives the moment of the stop and the last stored reply.
 - **A fault that was not one:** keeping the torn bytes before parsing. The parser drops the torn line anyway; what matters is cutting it from the file, the attack above.
@@ -394,3 +399,20 @@ The whole suite then ran three times in a row on the head; the results go in the
 - **Also from the rehearsal:**
   - the tokens are counted 256 prompts at a time (one call for all 4,096 took about 1.5 GB);
   - the manifest's hash does not change with line ends.
+
+## 14. Before the run: the drive floor and the attack on the script
+
+On 29 December 2026, before the measuring run, the planner set the drive floor at 25 GB (section 3). Three readers then attacked the script at `950b2b4`, each claim tried by a second reader. Seven changes came out of it, in the last commit before the run.
+
+1. **Recovery after an out-of-memory error runs after the `except`,** in `attempt`, `calibrate` and the alone check. Inside it, the failed call's cache was still held by the exception while the halves ran, so a whole batch could end as empty answers. The stand-in now holds its memory as live objects in the failing call. With the recovery inside the `except`, three tests failed; with it after, they pass (`test_the_halves_run_after_the_failed_batch_has_let_go_of_its_memory`).
+2. **An out-of-memory row is not an answer:** not stored, counted, and asked again at the next start. A batch with no row answered ends the run.
+3. **A cap on the card:** `torch.cuda.set_per_process_memory_fraction(0.85)` before the load, recorded in `describe()`, and the budget measured under it. At the cap PyTorch releases its cached blocks and tries again, instead of spilling slowly into shared memory.
+4. **Windows kept awake:** `SetThreadExecutionState(0x80000001)` beside the priority. It ends with the process.
+5. **The drive's guard** has the 30 seconds of grace that memory has. The runbook asks for 55 GB before the start.
+6. **The append to `replies.jsonl`** waits, as the other writes do, until the file can be opened.
+7. **The end time is read before the slot is taken,** and one not written HH:MM is refused (23).
+8. **The page** counts the replies cut at 1,280 tokens, part by part.
+
+The runbook gives the start in the attack's order: detached and hidden with both outputs in files, `-X utf8`, the card's two looks, memory, no restart pending, the drive, the calibration's figures, the alone check, and `--max-minutes` on every further start.
+
+Points 3 and 4 run only on the card and on Windows, so no test here covers them. The others each have a test against the stand-in, red with the change taken out.

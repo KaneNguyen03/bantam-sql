@@ -4,6 +4,7 @@ import json
 import re
 import sys
 import time
+import weakref
 from collections import Counter
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -98,6 +99,11 @@ def made(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Path]:
     }
 
 
+class Block:
+    def __init__(self, size: int) -> None:
+        self.size = size
+
+
 class Clock:
     def __init__(self) -> None:
         self.now = 0.0
@@ -118,18 +124,23 @@ class StandIn:
         fail_at: int | None = None,
         transient: frozenset[str] = frozenset(),
         drift: bool = False,
+        alone_fails: bool = False,
+        starve_after: int | None = None,
         clock: "Clock | None" = None,
         revision: str | None = g.REVISION,
     ) -> None:
         self.fail_at = fail_at
         self.transient = set(transient)
         self.drift = drift
+        self.alone_fails = alone_fails
+        self.starve_after = starve_after
         self.clock = clock
         self.revision = revision
         self.capacity = capacity
         self.never_ends = never_ends
         self.on_call = on_call
         self.step_seconds = step_seconds
+        self.blocks: weakref.WeakSet[Block] = weakref.WeakSet()
         self.calls = 0
         self.steps_after_stop = 0
         self.extra = 0
@@ -145,8 +156,14 @@ class StandIn:
         force: bool = False,
     ) -> list[Any]:
         widest = max(self.count(texts))
-        if len(texts) * (widest + limit) > self.capacity:
+        held = Block(len(texts) * (widest + limit))
+        self.blocks.add(held)
+        if sum(b.size for b in self.blocks) > self.capacity:
             raise MemoryError("CUDA out of memory (stand-in)")
+        if self.starve_after is not None and self.calls >= self.starve_after:
+            raise MemoryError("CUDA out of memory, the card taken (stand-in)")
+        if self.alone_fails and len(texts) == 1 and not force:
+            raise MemoryError("CUDA out of memory, alone (stand-in)")
         if len(texts) == 1 and texts[0] in self.transient:
             self.transient.discard(texts[0])
             raise MemoryError("CUDA out of memory, once (stand-in)")
@@ -329,14 +346,15 @@ def test_a_batch_out_of_memory_is_halved_and_the_budget_lowered(
     assert max(r["batch_rows"] for r in stored) < g.MAX_ROWS
 
 
-def test_a_prompt_too_long_for_the_card_alone_is_stored_as_out_of_memory(
+def test_a_prompt_too_long_for_the_card_alone_is_counted_and_not_stored(
     made: dict[str, Path],
 ) -> None:
     engine = StandIn(capacity=40 + 64)
     assert go(made, engine, "--limit", "64") == g.EXIT_DONE
-    finishes = Counter(r["finish"] for r in replies(made))
-    assert finishes["out_of_memory"] > 0 and finishes["eos"] > 0
-    assert sum(finishes.values()) == 70 * 3 + 170 * 2 + 40
+    stored = replies(made)
+    missed = record(made)["sessions"][0]["out_of_memory_rows"]
+    assert missed > 0 and {r["finish"] for r in stored} == {"eos"}
+    assert len(stored) + missed == 70 * 3 + 170 * 2 + 40
 
 
 def test_a_reply_that_never_ends_stops_at_the_limit(made: dict[str, Path]) -> None:
@@ -434,7 +452,7 @@ def test_the_budget_comes_from_the_probe_at_the_longest_prompt(
 
 def test_a_drive_too_full_for_the_load_means_no_load(made: dict[str, Path]) -> None:
     created: list[str] = []
-    code = g.run(args(made), counting(created), lambda: g.Health(64.0, 60.0))
+    code = g.run(args(made), counting(created), lambda: g.Health(64.0, 41.5))
     assert code == g.EXIT_ABORTED and created == []
     assert record(made)["sessions"][0]["stop"] == "disk-before-load"
     assert not made["slot"].exists()
@@ -759,3 +777,89 @@ def test_the_manifest_hash_is_the_same_from_either_line_ending(tmp_path: Path) -
     (tmp_path / "lf").write_bytes(b'{"a": 1,\n "b": 2}\n')
     (tmp_path / "crlf").write_bytes(b'{"a": 1,\r\n "b": 2}\r\n')
     assert g.sha256_file(tmp_path / "lf") == g.sha256_file(tmp_path / "crlf")
+
+
+def test_the_drive_floor_lets_a_load_start_at_forty_two_gigabytes(
+    made: dict[str, Path],
+) -> None:
+    assert g.DRIVE_FLOOR_GB + g.LOAD_DROP_GB == 41.6
+    assert go(made, StandIn(), health=lambda: g.Health(64.0, 41.7)) == g.EXIT_DONE
+
+
+def test_an_out_of_memory_in_the_alone_check_does_not_end_the_run(
+    made: dict[str, Path],
+) -> None:
+    assert go(made, StandIn(alone_fails=True)) == g.EXIT_DONE
+    found = record(made)["alone"]
+    assert found["compared"] == 0 and found["out_of_memory"] == 20
+
+
+def test_the_halves_run_after_the_failed_batch_has_let_go_of_its_memory() -> None:
+    prompts = [
+        g.Prompt("a", "no examples", "s", i, 0, i, "h", f"t{i}" * 20, "r", tokens=10)
+        for i in range(4)
+    ]
+    engine = StandIn(capacity=2 * (10 + 64) + 10)
+    pairs, failed = g.attempt(engine, prompts, 64, lambda: False)
+    assert [r.finish for _, r, _, _ in pairs] == ["eos"] * 4
+    assert failed == 4 * (10 + 64)
+
+
+def test_a_batch_with_no_row_answered_ends_the_run_as_out_of_memory(
+    made: dict[str, Path],
+) -> None:
+    assert go(made, StandIn(starve_after=4)) == g.EXIT_ABORTED
+    session = record(made)["sessions"][0]
+    assert session["stop"] == "out-of-memory" and session["out_of_memory_rows"] > 0
+    assert {r["finish"] for r in replies(made)} == {"eos"}
+
+
+def test_a_drive_low_for_thirty_seconds_stops_but_a_dip_does_not(
+    tmp_path: Path,
+) -> None:
+    slot = g.Slot(tmp_path / "busy")
+    assert slot.take()
+    moment = [0.0]
+    drive = [20.0]
+    guard = g.Guard(
+        tmp_path / "STOP",
+        slot,
+        None,
+        lambda: g.Health(64.0, drive[0]),
+        clock=lambda: moment[0],
+    )
+    assert guard.check() is None
+    moment[0] = 20.0
+    drive[0] = 40.0
+    assert guard.check() is None
+    drive[0] = 20.0
+    moment[0] = 25.0
+    assert guard.check() is None
+    moment[0] = 56.0
+    assert guard.check() == "disk"
+
+
+def test_the_append_waits_for_a_file_held_open(
+    made: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(g, "RETRY_SECONDS", 0.0)
+    held = [2]
+    real_open = Path.open
+
+    def opening(self: Path, mode: str = "r", *rest: Any, **named: Any) -> Any:
+        if self.name == "replies.jsonl" and mode == "a" and held[0]:
+            held[0] -= 1
+            raise PermissionError("held open (stand-in)")
+        return real_open(self, mode, *rest, **named)
+
+    monkeypatch.setattr(Path, "open", opening)
+    assert go(made, StandIn()) == g.EXIT_DONE
+    assert len(replies(made)) == 70 * 3 + 170 * 2 + 40
+
+
+def test_an_end_time_that_is_not_hh_mm_is_refused_before_the_slot(
+    made: dict[str, Path],
+) -> None:
+    created: list[str] = []
+    code = g.run([*args(made), "--end-by", "17h15"], counting(created), healthy)
+    assert code == g.EXIT_REFUSED and created == [] and not made["slot"].exists()

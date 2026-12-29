@@ -45,8 +45,11 @@ EXIT_ABORTED = 22
 EXIT_REFUSED = 23
 MEM_FLOOR_GB = 2.0
 MEM_LOW_SECONDS = 30.0
-DRIVE_FLOOR_GB = 50.0
+DRIVE_FLOOR_GB = 25.0
 LOAD_DROP_GB = 16.6
+DRIVE_LOW_SECONDS = 30.0
+MEMORY_FRACTION = 0.85
+AWAKE = 0x80000001
 JOB_TAG = "job=bantam-generate"
 WINDOWS_DLL = "windll"
 FORM_KEYS = {
@@ -258,6 +261,9 @@ class Store:
         return {(r["form"], r["set"], r["id"]) for r in self.records}
 
     def write(self, records: list[dict[str, Any]]) -> None:
+        failure = retried(lambda: self.path.open("a", encoding="utf-8").close())
+        if failure is not None:
+            raise failure
         with self.path.open("a", encoding="utf-8", newline="\n") as handle:
             for r in records:
                 handle.write(json.dumps(r, ensure_ascii=False) + "\n")
@@ -323,6 +329,7 @@ class Guard:
         self.reason: str | None = None
         self.misses = 0
         self.low_since: float | None = None
+        self.drive_low_since: float | None = None
         self.lowest = Health(1e9, 1e9)
         self.event = threading.Event()
         self.thread = threading.Thread(target=self.watch, daemon=True)
@@ -336,6 +343,12 @@ class Guard:
             min(self.lowest.drive_gb, state.drive_gb),
         )
         moment = self.clock()
+        if state.drive_gb < DRIVE_FLOOR_GB:
+            self.drive_low_since = (
+                self.drive_low_since if self.drive_low_since is not None else moment
+            )
+        else:
+            self.drive_low_since = None
         if state.memory_gb < MEM_FLOOR_GB:
             self.low_since = self.low_since if self.low_since is not None else moment
         else:
@@ -347,7 +360,10 @@ class Guard:
             self.reason = "slot-lost"
         elif self.deadline is not None and moment >= self.deadline:
             self.reason = "deadline"
-        elif state.drive_gb < DRIVE_FLOOR_GB:
+        elif (
+            self.drive_low_since is not None
+            and moment - self.drive_low_since >= DRIVE_LOW_SECONDS
+        ):
             self.reason = "disk"
         elif self.low_since is not None and moment - self.low_since >= MEM_LOW_SECONDS:
             self.reason = "memory"
@@ -494,11 +510,14 @@ def attempt(
     again: bool = False,
 ) -> tuple[list[tuple[Prompt, Reply, float, int]], int | None]:
     started = time.monotonic()
+    replies: list[Reply] | None = None
     try:
         replies = engine.generate([p.text for p in batch], limit, stop)
     except Stopped:
         raise
     except engine.out_of_memory:
+        pass
+    if replies is None:
         engine.reset()
         if len(batch) == 1:
             if not again:
@@ -531,9 +550,19 @@ def alone(
     chosen = batched[::step][:ALONE]
     differing = []
     lines = []
+    failed = 0
     for r in chosen:
         prompt = by_key[(r["form"], r["set"], r["id"])]
-        reply = engine.generate([prompt.text], limit, stop)[0]
+        replies: list[Reply] | None = None
+        try:
+            replies = engine.generate([prompt.text], limit, stop)
+        except engine.out_of_memory:
+            pass
+        if replies is None:
+            engine.reset()
+            failed += 1
+            continue
+        reply = replies[0]
         if stop():
             raise Stopped
         same = reply.text == r["text"]
@@ -544,7 +573,12 @@ def alone(
         )
     with (run_dir / "alone.jsonl").open("w", encoding="utf-8", newline="\n") as handle:
         handle.writelines(json.dumps(x, ensure_ascii=False) + "\n" for x in lines)
-    return {"compared": len(chosen), "differ": len(differing), "differing": differing}
+    return {
+        "compared": len(lines),
+        "differ": len(differing),
+        "differing": differing,
+        "out_of_memory": failed,
+    }
 
 
 def calibrate(
@@ -556,9 +590,13 @@ def calibrate(
     tried = []
     for probe in probes:
         started = time.monotonic()
+        fitted = False
         try:
             engine.generate([probe.text], limit, stop, force=True)
+            fitted = True
         except engine.out_of_memory:
+            pass
+        if not fitted:
             engine.reset()
             tried.append({"part": probe.part, "id": probe.id, "tokens": probe.tokens})
             continue
@@ -645,6 +683,7 @@ def below_normal_priority() -> None:
     if sys.platform == "win32":
         kernel = getattr(ctypes, WINDOWS_DLL).kernel32
         kernel.SetPriorityClass(kernel.GetCurrentProcess(), 0x00004000)
+        kernel.SetThreadExecutionState(AWAKE)
 
 
 class Card:
@@ -658,6 +697,7 @@ class Card:
             model, revision=revision
         )
         self.tokenizer.padding_side = "left"
+        self.torch.cuda.set_per_process_memory_fraction(MEMORY_FRACTION)
         self.model = self.transformers.AutoModelForCausalLM.from_pretrained(
             model, revision=revision, dtype=self.torch.bfloat16, device_map="cuda"
         ).eval()
@@ -728,7 +768,8 @@ class Card:
 
     def free_and_total(self) -> tuple[int, int]:
         free, total = self.torch.cuda.mem_get_info()
-        return int(free), int(total)
+        capped = int(total * MEMORY_FRACTION) - int(self.torch.cuda.memory_reserved())
+        return min(int(free), capped), int(total)
 
     def allocated(self) -> int:
         return int(self.torch.cuda.memory_allocated())
@@ -753,6 +794,7 @@ class Card:
             "device": self.torch.cuda.get_device_name(0),
             "cuda": self.torch.version.cuda,
             "load_seconds": self.load_seconds,
+            "memory_fraction": MEMORY_FRACTION,
             "versions": versions,
         }
 
@@ -857,12 +899,16 @@ def run(
     if stop_requested(stop_file):
         say(f"STOP file present ({stop_file}): not starting")
         return EXIT_STOPPED
+    start = time.time()
+    try:
+        deadline = deadline_from(args.max_minutes, args.end_by, start)
+    except ValueError:
+        say(f"REFUSED --end-by {args.end_by!r} is not HH:MM")
+        return EXIT_REFUSED
     slot = Slot(args.slot_file)
     if not slot.take():
         say(f"BUSY {args.slot_file} exists: not starting")
         return EXIT_BUSY
-    start = time.time()
-    deadline = deadline_from(args.max_minutes, args.end_by, start)
     session: dict[str, Any] = {
         "start": now(),
         "deadline": dt.datetime.fromtimestamp(deadline).isoformat(timespec="seconds"),
@@ -950,8 +996,19 @@ def run(
                 if failed is not None:
                     budget.shrink(int(failed * 0.75), batch)
                     say(f"OUT OF MEMORY at {failed} tokens: budget now {budget.tokens}")
+                missed = [p for p, r, _, _ in pairs if r.finish == "out_of_memory"]
+                if missed:
+                    count = session.get("out_of_memory_rows", 0) + len(missed)
+                    session["out_of_memory_rows"] = count
+                    say(f"NOT ANSWERED, out of memory: {len(missed)} ({count} now)")
+                fits = not session["calibration"]["out_of_memory_alone"]
+                if fits and len(missed) == len(pairs):
+                    guard.reason = "out-of-memory"
+                    raise Stopped
                 records = []
                 for p, reply, seconds, rows in pairs:
+                    if reply.finish == "out_of_memory":
+                        continue
                     records.append(
                         {
                             "part": p.part,

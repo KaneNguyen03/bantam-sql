@@ -133,7 +133,9 @@ def test_a_model_cut_off_halfway_counts_only_whole_blocks(
     assert scores["parts"][KNOWN] == {"total": 528, "answered": cut, "counted": 256}
     assert len(scores["rows"]) == 256
     results = {"notice": "", "runs": {"half": baseline.report_run(scores, rows)}}
-    assert "| known, no examples | 256 of 528, a drawn part |" in baseline.page(results)
+    text = baseline.page(results)
+    assert "| known, no examples | 256 of 528, a drawn part |" in text
+    assert "| No answer | Cut at the limit |" in text and text.count(" | 0 | 0 |") == 1
 
 
 def test_the_gain_of_worked_examples_is_paired_on_the_same_questions(
