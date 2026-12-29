@@ -118,3 +118,27 @@ Changed in `training/generate.py` with the coordinator's word, and nothing else 
 - **The minutes,** which are reckoned.
 - **What the tokenizer script does on other text** than the 4,096 prompts it was checked on. It is not in the repository.
 - **The command that scores the gate's run** and computes the paired interval across two runs. It is not built; it comes with the run's results, and the plan fixes what it computes.
+
+## 9. Gates and planted faults
+
+Each fault was planted on commit `63d6c51`, whose code is this head's, and put back. Every one turned the named test red.
+
+| Planted fault                                    | Test that failed                                                          |
+| ------------------------------------------------ | ------------------------------------------------------------------------- |
+| the lines lose the foreign keys                  | `test_the_lines_hold_every_table_column_and_key_of_the_schema`            |
+| a line the form does not know skipped in silence | `test_a_line_the_form_would_lose_stops_it`                                |
+| a heading of our own                             | `test_the_new_prompt_is_the_frozen_one_and_the_lines_before_the_question` |
+| the lines after the question                     | `test_the_new_prompt_is_the_frozen_one_and_the_lines_before_the_question` |
+| the gate asks the unknown questions              | `test_the_gate_asks_the_known_questions_in_the_first_runs_order`          |
+| one pinned hash edited                           | `test_the_gates_prompts_render_to_their_pinned_hashes`                    |
+| the generator does not know the form             | `test_the_gates_prompts_run_alone_and_every_reference_is_counted_once`    |
+| references counted only without examples         | `test_the_gates_prompts_run_alone_and_every_reference_is_counted_once`    |
+| an empty prompts file let through to the load    | `test_an_empty_prompts_file_is_refused_before_the_slot_and_the_load`      |
+| the generator packs fifteen rows, not sixteen    | `test_the_first_runs_prompts_are_asked_and_stored_as_they_were`           |
+| a stored field renamed                           | `test_the_first_runs_prompts_are_asked_and_stored_as_they_were`           |
+| another argument to the model                    | `test_the_model_gets_the_arguments_of_the_first_run`                      |
+| the runbook names the old script                 | `test_the_runbook_names_only_flags_and_exit_codes_the_script_has`         |
+| rows and counts not compared (N33)               | `test_a_stored_file_that_lost_its_rows_is_refused`                        |
+| the gate's replies dropped in silence            | `test_the_gates_replies_are_not_dropped_without_a_word`                   |
+
+Before the change, two tests of the generator and the two of N33 were red for the reasons given above. The gates and CI of the last head are in the pull request's comment named "logs".
