@@ -65,6 +65,15 @@ def test_the_manifest_counts_agree_with_its_rows() -> None:
     )
 
 
+def test_the_extra_rows_prompts_are_pinned_for_the_known_questions() -> None:
+    pinned = [
+        r for r in committed("manifest.json")["rows"] if "prompt_full_template" in r
+    ]
+    known = [r for r in rows("dev-20251106") if r["group"] == "known"]
+    assert pinned == known and len(known) == 528
+    assert all(r["prompt_full_template"] != r["prompt"] for r in known)
+
+
 def test_the_reference_check_covers_every_question_as_pinned() -> None:
     report = committed("reference-check.json")
     assert report["sqlite_version"] == SQLITE_VERSION

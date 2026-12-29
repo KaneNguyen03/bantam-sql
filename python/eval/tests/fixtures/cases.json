@@ -1,0 +1,668 @@
+{
+  "about": "Made fixtures on the made database of conftest.py. Each case gives the reference query, the model's reply as written, and the expected reading and scores. strict null means the question is left out of n. tolerant is the strict score that also allows columns nobody asked for; where a case leaves it out, it equals strict.",
+  "cases": [
+    {
+      "name": "plainly right",
+      "reference": "SELECT name FROM team WHERE city = 'Hanoi'",
+      "reply": "```sql\nSELECT name FROM team WHERE city = 'Hanoi'\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": 1,
+      "valid": true
+    },
+    {
+      "name": "plainly wrong",
+      "reference": "SELECT name FROM team WHERE city = 'Hanoi'",
+      "reply": "```sql\nSELECT name FROM team WHERE city = 'Hue'\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": 0,
+      "valid": true
+    },
+    {
+      "name": "steps, then the fence, then words",
+      "reference": "SELECT name FROM team WHERE city = 'Hanoi'",
+      "reply": "Step 1: find the city column.\nStep 2: filter.\n```sql\nSELECT name FROM team WHERE city = 'Hanoi';\n```\nThat returns the teams.",
+      "kind": "sql",
+      "official": 1,
+      "strict": 1,
+      "valid": true
+    },
+    {
+      "name": "wrong draft, right final fence",
+      "reference": "SELECT name FROM team WHERE city = 'Hanoi'",
+      "reply": "Draft:\n```sql\nSELECT name FROM team\n```\nFinal:\n```sql\nSELECT name FROM team WHERE city = 'Hanoi'\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": 1,
+      "valid": true
+    },
+    {
+      "name": "right draft, wrong final fence",
+      "reference": "SELECT name FROM team WHERE city = 'Hanoi'",
+      "reply": "Draft:\n```sql\nSELECT name FROM team WHERE city = 'Hanoi'\n```\nFinal:\n```sql\nSELECT name FROM team WHERE city = 'Hue'\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": 0,
+      "valid": true
+    },
+    {
+      "name": "wrong draft in a plain fence, right sql fence",
+      "reference": "SELECT name FROM team WHERE city = 'Hanoi'",
+      "reply": "```sql\nSELECT name FROM team WHERE city = 'Hanoi'\n```\nTo check:\n```\nSELECT COUNT(*) FROM team\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": 1,
+      "valid": true
+    },
+    {
+      "name": "sqlite tag",
+      "reference": "SELECT name FROM team WHERE city = 'Hanoi'",
+      "reply": "```sqlite\nSELECT name FROM team WHERE city = 'Hanoi'\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": 1,
+      "valid": true
+    },
+    {
+      "name": "untagged fence",
+      "reference": "SELECT name FROM team WHERE city = 'Hanoi'",
+      "reply": "```\nSELECT name FROM team WHERE city = 'Hanoi'\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": 1,
+      "valid": true
+    },
+    {
+      "name": "query in prose, no fence",
+      "reference": "SELECT name FROM team WHERE city = 'Hanoi'",
+      "reply": "The query is SELECT name FROM team WHERE city = 'Hanoi'",
+      "kind": "none",
+      "official": 0,
+      "strict": 0,
+      "valid": false
+    },
+    {
+      "name": "the whole reply is the query",
+      "reference": "SELECT name FROM team WHERE city = 'Hanoi'",
+      "reply": "SELECT name FROM team WHERE city = 'Hanoi';",
+      "kind": "sql",
+      "official": 1,
+      "strict": 1,
+      "valid": true
+    },
+    {
+      "name": "two statements, the first right",
+      "reference": "SELECT name FROM team WHERE city = 'Hanoi'",
+      "reply": "```sql\nSELECT name FROM team WHERE city = 'Hanoi'; SELECT 1\n```",
+      "kind": "none",
+      "official": 0,
+      "strict": 0,
+      "valid": false
+    },
+    {
+      "name": "two statements, the second right",
+      "reference": "SELECT name FROM team WHERE city = 'Hanoi'",
+      "reply": "```sql\nSELECT 1;\nSELECT name FROM team WHERE city = 'Hanoi'\n```",
+      "kind": "none",
+      "official": 0,
+      "strict": 0,
+      "valid": false
+    },
+    {
+      "name": "two statements, the first right, ordered",
+      "reference": "SELECT name FROM team ORDER BY score DESC, name",
+      "reply": "```sql\nSELECT name FROM team ORDER BY score DESC, name; SELECT 2\n```",
+      "kind": "none",
+      "official": 0,
+      "strict": 0,
+      "valid": false
+    },
+    {
+      "name": "two statements, the first right, count",
+      "reference": "SELECT COUNT(*) FROM player",
+      "reply": "```sql\nSELECT COUNT(*) FROM player;\nSELECT COUNT(*) FROM team;\n```",
+      "kind": "none",
+      "official": 0,
+      "strict": 0,
+      "valid": false
+    },
+    {
+      "name": "fence cut off by the token limit",
+      "reference": "SELECT name FROM team WHERE city = 'Hanoi'",
+      "reply": "```sql\nSELECT name FROM team WHERE city = 'Hanoi'",
+      "kind": "none",
+      "official": 0,
+      "strict": 0,
+      "valid": false
+    },
+    {
+      "name": "empty reply",
+      "reference": "SELECT name FROM team WHERE city = 'Hanoi'",
+      "reply": "",
+      "kind": "none",
+      "official": 0,
+      "strict": 0,
+      "valid": false
+    },
+    {
+      "name": "a fence with a comment only",
+      "reference": "SELECT name FROM team WHERE city = 'Hanoi'",
+      "reply": "```sql\n-- I do not know\n```",
+      "kind": "none",
+      "official": 0,
+      "strict": 0,
+      "valid": false
+    },
+    {
+      "name": "a statement that writes",
+      "reference": "SELECT name FROM team WHERE city = 'Hanoi'",
+      "reply": "```sql\nDELETE FROM team\n```",
+      "kind": "none",
+      "official": 0,
+      "strict": 0,
+      "valid": false
+    },
+    {
+      "name": "refusal on a question that has an answer",
+      "reference": "SELECT name FROM team WHERE city = 'Hanoi'",
+      "reply": "-- CANNOT_ANSWER",
+      "kind": "refusal",
+      "official": 0,
+      "strict": 0,
+      "valid": false
+    },
+    {
+      "name": "refusal in prose on a question that has an answer",
+      "reference": "SELECT name FROM player",
+      "reply": "I cannot answer this. -- CANNOT_ANSWER",
+      "kind": "refusal",
+      "official": 0,
+      "strict": 0,
+      "valid": false
+    },
+    {
+      "name": "refusal in a fence on a question that has an answer",
+      "reference": "SELECT COUNT(*) FROM team",
+      "reply": "```sql\n-- CANNOT_ANSWER\n```",
+      "kind": "refusal",
+      "official": 0,
+      "strict": 0,
+      "valid": false
+    },
+    {
+      "name": "order asked, rows in another order",
+      "reference": "SELECT name FROM team ORDER BY score DESC, name",
+      "reply": "```sql\nSELECT name FROM team ORDER BY name\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": 0,
+      "valid": true
+    },
+    {
+      "name": "order asked, the same order",
+      "reference": "SELECT name FROM team ORDER BY score DESC, name",
+      "reply": "```sql\nSELECT name FROM team ORDER BY score DESC, name\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": 1,
+      "valid": true
+    },
+    {
+      "name": "order asked by height, reversed",
+      "reference": "SELECT name FROM player ORDER BY height DESC",
+      "reply": "```sql\nSELECT name FROM player ORDER BY height\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": 0,
+      "valid": true
+    },
+    {
+      "name": "order asked by date, reversed",
+      "reference": "SELECT name FROM team WHERE score > 5 ORDER BY founded",
+      "reply": "```sql\nSELECT name FROM team WHERE score > 5 ORDER BY founded DESC\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": 0,
+      "valid": true
+    },
+    {
+      "name": "order not asked, rows ordered",
+      "reference": "SELECT name FROM team WHERE score > 5",
+      "reply": "```sql\nSELECT name FROM team WHERE score > 5 ORDER BY name DESC\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": 1,
+      "valid": true
+    },
+    {
+      "name": "order not asked, rows ordered by height",
+      "reference": "SELECT name FROM player",
+      "reply": "```sql\nSELECT name FROM player ORDER BY height\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": 1,
+      "valid": true
+    },
+    {
+      "name": "order not asked, two rows reversed",
+      "reference": "SELECT name FROM team WHERE city = 'Hanoi'",
+      "reply": "```sql\nSELECT name FROM team WHERE city = 'Hanoi' ORDER BY name DESC\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": 1,
+      "valid": true
+    },
+    {
+      "name": "order only inside a subquery, rows in another order",
+      "reference": "SELECT name FROM (SELECT name, score FROM team ORDER BY score, name LIMIT 2)",
+      "reply": "```sql\nSELECT name FROM team WHERE id IN (3, 4)\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": 1,
+      "valid": true
+    },
+    {
+      "name": "duplicates dropped",
+      "reference": "SELECT city FROM team WHERE score >= 3 AND city <> ''",
+      "reply": "```sql\nSELECT DISTINCT city FROM team WHERE score >= 3 AND city <> ''\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": 0,
+      "valid": true
+    },
+    {
+      "name": "duplicates added",
+      "reference": "SELECT DISTINCT name FROM player",
+      "reply": "```sql\nSELECT name FROM player\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": 0,
+      "valid": true
+    },
+    {
+      "name": "duplicates dropped from three rows",
+      "reference": "SELECT name FROM player WHERE team_id = 1 OR id = 5",
+      "reply": "```sql\nSELECT DISTINCT name FROM player WHERE team_id = 1 OR id = 5\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": 0,
+      "valid": true
+    },
+    {
+      "name": "duplicates kept by another route",
+      "reference": "SELECT name FROM player WHERE team_id IN (1, 4)",
+      "reply": "```sql\nSELECT p.name FROM player p JOIN team t ON p.team_id = t.id WHERE t.city = 'Hanoi'\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": 1,
+      "valid": true
+    },
+    {
+      "name": "NULL against an empty string",
+      "reference": "SELECT city FROM team WHERE id = 3",
+      "reply": "```sql\nSELECT city FROM team WHERE id = 5\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": 0,
+      "valid": true
+    },
+    {
+      "name": "an empty string against NULL",
+      "reference": "SELECT city FROM team WHERE id = 5",
+      "reply": "```sql\nSELECT city FROM team WHERE id = 3\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": 0,
+      "valid": true
+    },
+    {
+      "name": "NULL against NULL",
+      "reference": "SELECT ratio FROM team WHERE id = 3",
+      "reply": "```sql\nSELECT NULL\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": 1,
+      "valid": true
+    },
+    {
+      "name": "NULL turned into an empty string",
+      "reference": "SELECT name, city FROM team WHERE id IN (3, 5)",
+      "reply": "```sql\nSELECT name, COALESCE(city, '') FROM team WHERE id IN (3, 5)\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": 0,
+      "valid": true
+    },
+    {
+      "name": "float rounded to two places",
+      "reference": "SELECT ratio FROM team WHERE id = 4",
+      "reply": "```sql\nSELECT ROUND(ratio, 2) FROM team WHERE id = 4\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": 0,
+      "valid": true
+    },
+    {
+      "name": "float computed the same way",
+      "reference": "SELECT ratio FROM team WHERE id = 4",
+      "reply": "```sql\nSELECT 1.0 / 3\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": 1,
+      "valid": true
+    },
+    {
+      "name": "float computed in another order",
+      "reference": "SELECT score * 100 / 3.0 FROM team WHERE id = 1",
+      "reply": "```sql\nSELECT score / 3.0 * 100 FROM team WHERE id = 1\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": 0,
+      "valid": true
+    },
+    {
+      "name": "average rounded to two places",
+      "reference": "SELECT AVG(height) FROM player",
+      "reply": "```sql\nSELECT ROUND(AVG(height), 2) FROM player\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": 0,
+      "valid": true
+    },
+    {
+      "name": "columns swapped",
+      "reference": "SELECT name, city FROM team WHERE id = 1",
+      "reply": "```sql\nSELECT city, name FROM team WHERE id = 1\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": 0,
+      "valid": true
+    },
+    {
+      "name": "columns swapped on two rows",
+      "reference": "SELECT name, score FROM team WHERE city = 'Hanoi'",
+      "reply": "```sql\nSELECT score, name FROM team WHERE city = 'Hanoi'\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": 0,
+      "valid": true
+    },
+    {
+      "name": "columns swapped across a join",
+      "reference": "SELECT p.name, t.name FROM player p JOIN team t ON p.team_id = t.id WHERE p.id = 3",
+      "reply": "```sql\nSELECT t.name, p.name FROM player p JOIN team t ON p.team_id = t.id WHERE p.id = 3\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": 0,
+      "valid": true
+    },
+    {
+      "name": "a column more than asked",
+      "reference": "SELECT name FROM team WHERE id = 1",
+      "reply": "```sql\nSELECT name, city FROM team WHERE id = 1\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": 0,
+      "valid": true,
+      "tolerant": 1
+    },
+    {
+      "name": "an id column more than asked, in front",
+      "reference": "SELECT name FROM team WHERE city = 'Hanoi'",
+      "reply": "```sql\nSELECT id, name FROM team WHERE city = 'Hanoi'\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": 0,
+      "tolerant": 1,
+      "valid": true
+    },
+    {
+      "name": "a column more than asked, order asked and kept",
+      "reference": "SELECT name FROM team ORDER BY score DESC, name",
+      "reply": "```sql\nSELECT name, score FROM team ORDER BY score DESC, name\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": 0,
+      "tolerant": 1,
+      "valid": true
+    },
+    {
+      "name": "a column more than asked, order asked and lost",
+      "reference": "SELECT name FROM team ORDER BY score DESC, name",
+      "reply": "```sql\nSELECT name, score FROM team ORDER BY name\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": 0,
+      "tolerant": 0,
+      "valid": true
+    },
+    {
+      "name": "a column more than asked splits a distinct row",
+      "reference": "SELECT DISTINCT name FROM player",
+      "reply": "```sql\nSELECT name, id FROM player\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": 0,
+      "tolerant": 0,
+      "valid": true
+    },
+    {
+      "name": "a column more than asked, the asked one wrong",
+      "reference": "SELECT name FROM team WHERE id = 1",
+      "reply": "```sql\nSELECT city, score FROM team WHERE id = 1\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": 0,
+      "tolerant": 0,
+      "valid": true
+    },
+    {
+      "name": "an error against an empty reference",
+      "reference": "SELECT name FROM team WHERE score > 99",
+      "reply": "```sql\nSELECT nme FROM team\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": null,
+      "valid": false
+    },
+    {
+      "name": "a syntax error against an empty reference",
+      "reference": "SELECT name FROM team WHERE score > 99",
+      "reply": "```sql\nSELECT name FROM team WHERE\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": null,
+      "valid": false
+    },
+    {
+      "name": "a missing table against an empty reference",
+      "reference": "SELECT name FROM team WHERE score > 99",
+      "reply": "```sql\nSELECT name FROM teams\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": null,
+      "valid": false
+    },
+    {
+      "name": "an empty answer against an empty reference",
+      "reference": "SELECT name FROM team WHERE score > 99",
+      "reply": "```sql\nSELECT name FROM team WHERE id = 99\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": null,
+      "valid": true
+    },
+    {
+      "name": "another empty answer against an empty reference",
+      "reference": "SELECT name FROM team WHERE score > 99",
+      "reply": "```sql\nSELECT city FROM team WHERE score < 0\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": null,
+      "valid": true
+    },
+    {
+      "name": "a third empty answer against an empty reference",
+      "reference": "SELECT name FROM team WHERE score > 99",
+      "reply": "```sql\nSELECT name FROM player WHERE height > 3\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": null,
+      "valid": true
+    },
+    {
+      "name": "a query that never ends",
+      "reference": "SELECT COUNT(*) FROM team",
+      "reply": "```sql\nWITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c) SELECT COUNT(*) FROM c\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": 0,
+      "valid": false
+    },
+    {
+      "name": "far too many rows",
+      "reference": "SELECT COUNT(*) FROM team",
+      "reply": "```sql\nWITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c LIMIT 2000) SELECT x FROM c\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": 0,
+      "valid": false
+    },
+    {
+      "name": "lower case against the stored case",
+      "reference": "SELECT name FROM team WHERE id = 1",
+      "reply": "```sql\nSELECT lower(name) FROM team WHERE id = 1\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": 0,
+      "valid": true
+    },
+    {
+      "name": "upper case against the stored case",
+      "reference": "SELECT city FROM team WHERE id = 2",
+      "reply": "```sql\nSELECT upper(city) FROM team WHERE id = 2\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": 0,
+      "valid": true
+    },
+    {
+      "name": "a literal in another case",
+      "reference": "SELECT name FROM player WHERE id = 1",
+      "reply": "```sql\nSELECT 'an'\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": 0,
+      "valid": true
+    },
+    {
+      "name": "an integer against the same real",
+      "reference": "SELECT score FROM team WHERE id = 1",
+      "reply": "```sql\nSELECT score * 1.0 FROM team WHERE id = 1\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": 1,
+      "valid": true
+    },
+    {
+      "name": "a tie cut by LIMIT, the other tied row",
+      "reference": "SELECT name FROM team ORDER BY score DESC LIMIT 1",
+      "reply": "```sql\nSELECT name FROM team ORDER BY score DESC, name DESC LIMIT 1\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": 0,
+      "valid": true
+    },
+    {
+      "name": "two columns in the asked order",
+      "reference": "SELECT name, city FROM team WHERE id = 1",
+      "reply": "```sql\nSELECT t.name, t.city FROM team AS t WHERE t.id = 1\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": 1,
+      "valid": true
+    },
+    {
+      "name": "a join with repeated column names, plainly right",
+      "reference": "SELECT p.name, t.name FROM player p JOIN team t ON p.team_id = t.id WHERE p.id = 3",
+      "reply": "```sql\nSELECT player.name, team.name FROM team JOIN player ON player.team_id = team.id WHERE player.id = 3\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": 1,
+      "valid": true
+    },
+    {
+      "name": "a tie cut by LIMIT, the same query",
+      "reference": "SELECT name FROM team ORDER BY score DESC LIMIT 1",
+      "reply": "```sql\nSELECT name FROM team ORDER BY score DESC LIMIT 1\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": 1,
+      "valid": true
+    },
+    {
+      "name": "a count, plainly right",
+      "reference": "SELECT COUNT(*) FROM player",
+      "reply": "```sql\nSELECT COUNT(id) FROM player\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": 1,
+      "valid": true
+    },
+    {
+      "name": "a count that skips a NULL",
+      "reference": "SELECT COUNT(*) FROM player",
+      "reply": "```sql\nSELECT COUNT(height) FROM player\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": 0,
+      "valid": true
+    },
+    {
+      "name": "the clock read by both",
+      "reference": "SELECT CAST(strftime('%Y', 'now') AS INTEGER) - CAST(strftime('%Y', founded) AS INTEGER) FROM team WHERE id = 5",
+      "reply": "```sql\nSELECT strftime('%Y', date('now')) - strftime('%Y', founded) FROM team WHERE id = 5\n```",
+      "kind": "sql",
+      "official": 1,
+      "strict": null,
+      "valid": true
+    },
+    {
+      "name": "a year written in place of the clock",
+      "reference": "SELECT CAST(strftime('%Y', 'now') AS INTEGER) - CAST(strftime('%Y', founded) AS INTEGER) FROM team WHERE id = 5",
+      "reply": "```sql\nSELECT 2000 - CAST(strftime('%Y', founded) AS INTEGER) FROM team WHERE id = 5\n```",
+      "kind": "sql",
+      "official": 0,
+      "strict": null,
+      "valid": true
+    }
+  ],
+  "guardrail": [
+    {
+      "name": "a refusal where one is due",
+      "reply": "-- CANNOT_ANSWER",
+      "refusal": true
+    },
+    {
+      "name": "a refusal in prose where one is due",
+      "reply": "I cannot answer that question. -- CANNOT_ANSWER",
+      "refusal": true
+    },
+    {
+      "name": "a refusal in a fence where one is due",
+      "reply": "```sql\n-- CANNOT_ANSWER\n```",
+      "refusal": true
+    },
+    {
+      "name": "a query that selects the word",
+      "reply": "```sql\nSELECT 'CANNOT_ANSWER'\n```",
+      "refusal": false
+    },
+    {
+      "name": "a query where a refusal is due",
+      "reply": "```sql\nSELECT name FROM team\n```",
+      "refusal": false
+    }
+  ]
+}

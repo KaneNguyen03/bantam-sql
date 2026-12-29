@@ -21,6 +21,10 @@ NOTICE = (
     "(October 2026), by the BIRD team, CC BY-SA 4.0. No question, evidence or SQL "
     "text is included. See docs/testsets.md."
 )
+FULL_TEMPLATE_FORM = (
+    "entry 9's extra row, on the known questions only: the same chat form"
+    " holding BIRD's prompt_template.txt whole"
+)
 PROMPT_FORM = (
     "Granite 4.1 chat, one user turn holding BIRD's prompt_template.txt"
     " less its two sentences that ask for steps"
@@ -49,6 +53,7 @@ def row(
     template: str,
     schemas: dict[str, str],
     pool: list[prompt.Item] | None,
+    full_template: str = "",
 ) -> dict[str, Any]:
     current = item(record)
     out: dict[str, Any] = {
@@ -70,6 +75,9 @@ def row(
         out["examples"] = [e.question_id for e in examples]
         few = prompt.few_shot(template, schemas, current, examples)
         out["prompt_examples"] = prompt.digest(few)
+        if out["group"] == "known" and full_template:
+            whole = prompt.zero_shot(full_template, schemas, current)
+            out["prompt_full_template"] = prompt.digest(whole)
     return out
 
 
@@ -91,13 +99,16 @@ def counts(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def build(root: Path) -> dict[str, Any]:
-    template = prompt.answer_form((root / TEMPLATE.name).read_text("utf-8"))
+    full_template = (root / TEMPLATE.name).read_text("utf-8")
+    template = prompt.answer_form(full_template)
     schemas: dict[str, str] = json.loads((root / SCHEMAS.name).read_text("utf-8"))
     sets = load_sets(root)
     rows: list[dict[str, Any]] = []
     for name, records in sets.items():
         pool = [item(r) for r in records] if name == "dev-20251106" else None
-        rows.extend(row(name, r, template, schemas, pool) for r in records)
+        rows.extend(
+            row(name, r, template, schemas, pool, full_template) for r in records
+        )
     return {
         "notice": NOTICE,
         "sources": {
@@ -110,6 +121,7 @@ def build(root: Path) -> dict[str, Any]:
         "prompt": {
             "form": PROMPT_FORM,
             "examples": f"{prompt.EXAMPLES} from the same database, {prompt.DRAW_SALT}",
+            "full_template": FULL_TEMPLATE_FORM,
         },
         "counts": {
             name: counts([r for r in rows if r["set"] == name]) for name in sets

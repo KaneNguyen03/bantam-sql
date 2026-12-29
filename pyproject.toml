@@ -16,6 +16,7 @@ select = ["E", "F", "W", "I", "B", "UP", "PGH", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
 "python/data/src/bantam_data/sources.py" = ["E501"]
+"python/eval/src/bantam_eval/agreement.py" = ["E501"]
 
 [tool.mypy]
 strict = true
