@@ -217,3 +217,166 @@ def test_the_page_counts_the_rows_the_wall_stopped(
     text = baseline.page({"notice": "", "runs": {"w": run}})
     assert "| known, no examples | 64 of 528, a drawn part |" in text
     assert "Rows still stopped by the wall: known, no examples 2." in text
+
+
+def test_a_hole_in_an_early_block_counts_no_block_after_it(
+    rows: list[dict[str, Any]],
+) -> None:
+    turns = [t for t in evening.order(rows) if t.part == KNOWN]
+    replied = [(t.part, t.id) for t in turns if t.position != 70]
+    found = baseline.fair(replied, rows)[KNOWN]
+    assert (found["answered"], len(found["counted"])) == (527, 64)
+
+
+def test_gains_are_drawn_from_the_official_score_not_the_strict_one(
+    tmp_path: Path,
+    rows: list[dict[str, Any]],
+    known: dict[tuple[str, int], baseline.Question],
+) -> None:
+    run = made_run(
+        tmp_path / "g",
+        rows,
+        {KNOWN: fenced(REFERENCE), EXAMPLES: fenced(REFERENCE)},
+        cut=64,
+    )
+    scores = scored(run, known)
+    for r in scores["rows"]:
+        if r["part"] == EXAMPLES:
+            r["strict"] = 0
+    assert [g["difference"] for g in baseline.report_run(scores, rows)["gains"]] == [
+        0.0
+    ]
+
+
+def test_a_reply_stored_twice_is_refused(
+    tmp_path: Path,
+    rows: list[dict[str, Any]],
+    known: dict[tuple[str, int], baseline.Question],
+) -> None:
+    run = made_run(tmp_path / "twice", rows, {KNOWN: fenced(REFERENCE)}, cut=64)
+    text = (run / "replies.jsonl").read_text()
+    (run / "replies.jsonl").write_text(text + text.splitlines()[0] + "\n")
+    with pytest.raises(ValueError, match="stored twice"):
+        scored(run, known)
+
+
+def test_the_page_lists_the_parts_not_reached_and_why_the_run_ended(
+    tmp_path: Path,
+    rows: list[dict[str, Any]],
+    known: dict[tuple[str, int], baseline.Question],
+) -> None:
+    run = made_run(tmp_path / "p", rows, {KNOWN: fenced(REFERENCE)}, cut=70)
+    record = json.loads((run / "run.json").read_text())
+    record["sessions"][0]["stop"] = "deadline"
+    (run / "run.json").write_text(json.dumps(record))
+    results = {
+        "notice": "",
+        "runs": {"p": baseline.report_run(scored(run, known), rows)},
+    }
+    text = baseline.page(results)
+    note = "a drawn part, 6 answered beyond the last whole block, not counted"
+    assert f"| known, no examples | 528 | 70 | 64 | {note} |" in text
+    assert text.count("| 0 | 0 | not reached |") == 5
+    assert "ended by `deadline`" in text
+
+
+def test_two_halves_scored_apart_join_into_one(
+    tmp_path: Path,
+    rows: list[dict[str, Any]],
+    known: dict[tuple[str, int], baseline.Question],
+    database: Path,
+) -> None:
+    both = {
+        **known,
+        **{
+            (r["set"], r["id"]): baseline.Question(database, REFERENCE, "")
+            for r in rows
+        },
+    }
+    run = made_run(
+        tmp_path / "h",
+        rows,
+        {KNOWN: fenced(REFERENCE), "October, no examples": fenced(WRONG)},
+        cut=64,
+    )
+    halves = [
+        baseline.score_run(run, both, here, Limits(steps=2_000_000), 2, (name,))
+        for name in ("dev-20251106", "minidev-2026")
+    ]
+    joined = baseline.joined(*halves)
+    whole = baseline.score_run(run, both, here, Limits(steps=2_000_000), 2)
+    assert joined == whole
+    with pytest.raises(ValueError, match="both halves score"):
+        baseline.joined(halves[0], halves[0])
+
+
+def test_the_rows_the_wall_stopped_run_again_alone(
+    tmp_path: Path,
+    rows: list[dict[str, Any]],
+    known: dict[tuple[str, int], baseline.Question],
+) -> None:
+    run = made_run(tmp_path / "w", rows, {KNOWN: fenced(REFERENCE)}, cut=64)
+    scores = scored(run, known)
+    for k in (0, 1):
+        scores["rows"][k].update(status="wall_limit", official=0, strict=0)
+    scores["rows"][2].update(reference_status="wall_limit", official=0, strict=None)
+    after = baseline.again(scores, run, known, here, Limits(steps=2_000_000))
+    assert after["again"]["rows"] == 3 and sum(after["again"]["moves"].values()) == 3
+    assert all(r["official"] == 1 for r in after["rows"])
+    assert "official 0 -> 1" in next(iter(after["again"]["moves"]))
+
+
+def test_the_trivial_answerer_and_the_failures_are_counted(
+    tmp_path: Path,
+    rows: list[dict[str, Any]],
+    known: dict[tuple[str, int], baseline.Question],
+) -> None:
+    replies: list[Callable[[Any], str]] = [
+        fenced(REFERENCE),
+        fenced(WRONG),
+        fenced("SELECT nme FROM team"),
+        fenced("SELECT name FROM team WHERE"),
+        lambda t: "I would join the tables.",
+        lambda t: "-- CANNOT_ANSWER",
+    ]
+    turns = [t for t in evening.order(rows) if t.part == KNOWN]
+    order = {t.id: k for k, t in enumerate(turns)}
+    run = made_run(
+        tmp_path / "f", rows, {KNOWN: lambda t: replies[order[t.id] % 6](t)}, cut=64
+    )
+    scores = scored(run, known)
+    run_report = baseline.report_run(scores, rows)
+    assert run_report["parts"][KNOWN]["failures"] == {
+        "right": 11,
+        "other rows": 11,
+        "fails on the database": 11,
+        "does not parse": 11,
+        "not one statement": 10,
+        "refused": 10,
+    }
+    assert run_report["trivial"] == {
+        "dev-20251106": {"questions": 64, "one": 0, "count": 0}
+    }
+
+
+def test_a_slice_the_prompt_makes_worse_stands_on_the_page(
+    tmp_path: Path,
+    rows: list[dict[str, Any]],
+    known: dict[tuple[str, int], baseline.Question],
+) -> None:
+    run = made_run(
+        tmp_path / "s",
+        rows,
+        {KNOWN: fenced(REFERENCE), EXAMPLES: fenced(WRONG)},
+        cut=128,
+    )
+    results = {
+        "notice": "",
+        "runs": {"s": baseline.report_run(scored(run, known), rows)},
+    }
+    text = baseline.page(results)
+    worse = text.split("makes the model worse there:")[1].split(
+        "And wholly above zero"
+    )[0]
+    assert "| known, worked examples | " in worse and "-100.0" in worse
+    assert "Nowhere." in text.split("And wholly above zero, better:")[1][:40]

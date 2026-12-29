@@ -1,3 +1,4 @@
+import contextlib
 import hashlib
 import importlib.util
 import json
@@ -863,3 +864,117 @@ def test_an_end_time_that_is_not_hh_mm_is_refused_before_the_slot(
     created: list[str] = []
     code = g.run([*args(made), "--end-by", "17h15"], counting(created), healthy)
     assert code == g.EXIT_REFUSED and created == [] and not made["slot"].exists()
+
+
+class Ids:
+    device = "cpu"
+
+    def __init__(self, rows: list[list[int]]) -> None:
+        self.rows = rows
+        self.shape = (len(rows), len(rows[0]))
+
+    def __getitem__(self, key: tuple[slice, slice]) -> "Ids":
+        return Ids([row[key[1]] for row in self.rows])
+
+    def tolist(self) -> list[list[int]]:
+        return self.rows
+
+
+class Encoded(dict[str, Any]):
+    def to(self, device: str) -> "Encoded":
+        return self
+
+
+class FakeTokenizer:
+    padding_side = "right"
+    eos_token_id = 9
+    pad_token_id = 0
+
+    def __call__(self, texts: list[str], **named: Any) -> Any:
+        rows = [[1] * len(t.split()) for t in texts]
+        if named.get("return_tensors") is None:
+            return {"input_ids": rows}
+        width = max(len(r) for r in rows)
+        padded = [
+            [0] * (width - len(r)) + r
+            if self.padding_side == "left"
+            else r + [0] * (width - len(r))
+            for r in rows
+        ]
+        return Encoded(input_ids=Ids(padded), attention_mask=None)
+
+    def decode(self, ids: list[int], skip_special_tokens: bool) -> str:
+        return " ".join(str(i) for i in ids)
+
+
+class FakeModel:
+    def __init__(self, outputs: list[list[int]]) -> None:
+        self.outputs = outputs
+        self.called: dict[str, Any] = {}
+
+    def eval(self) -> "FakeModel":
+        return self
+
+    def generate(self, **named: Any) -> Ids:
+        self.called = named
+        given = named["input_ids"].rows
+        return Ids([p + o for p, o in zip(given, self.outputs, strict=True)])
+
+
+@pytest.fixture
+def card(monkeypatch: pytest.MonkeyPatch) -> Any:
+    model = FakeModel([[5, 6, 9, 0, 0], [5, 6, 7, 8, 8]])
+    tokenizer = FakeTokenizer()
+    cuda = SimpleNamespace(set_per_process_memory_fraction=lambda fraction: None)
+    torch = SimpleNamespace(
+        bfloat16="bf16",
+        bool="bool",
+        OutOfMemoryError=MemoryError,
+        cuda=cuda,
+        inference_mode=contextlib.nullcontext,
+        full=lambda shape, value, **named: [value] * shape[0],
+    )
+    transformers = SimpleNamespace(
+        AutoTokenizer=SimpleNamespace(from_pretrained=lambda *a, **k: tokenizer),
+        AutoModelForCausalLM=SimpleNamespace(from_pretrained=lambda *a, **k: model),
+        StoppingCriteria=object,
+        StoppingCriteriaList=list,
+    )
+    path = f"/cache/snapshots/{g.REVISION}/config.json"
+    hub = SimpleNamespace(try_to_load_from_cache=lambda *a, **k: path)
+    for name, module in (
+        ("torch", torch),
+        ("transformers", transformers),
+        ("huggingface_hub", hub),
+    ):
+        monkeypatch.setitem(sys.modules, name, module)
+    return g.Card("model", g.REVISION)
+
+
+def test_the_card_pads_left_decodes_greedily_and_labels_each_reply(card: Any) -> None:
+    replies = card.generate(["a b c", "d"], 5, lambda: False)
+    called = card.model.called
+    assert card.tokenizer.padding_side == "left"
+    assert called["input_ids"].rows == [[1, 1, 1], [0, 0, 1]]
+    assert (called["do_sample"], called["num_beams"], called["temperature"]) == (
+        False,
+        1,
+        None,
+    )
+    assert called["max_new_tokens"] == 5
+    assert replies == [g.Reply("5 6", 3, "eos"), g.Reply("5 6 7 8 8", 5, "length")]
+    assert card.revision == g.REVISION
+
+
+def test_no_batch_crosses_a_block(made: dict[str, Path]) -> None:
+    where = {text_for(t): (t.part, t.block) for t in evening.order(made_rows())}
+    calls: list[set[tuple[str, int]]] = []
+
+    class Watching(StandIn):
+        def generate(self, texts: Sequence[str], *rest: Any, **named: Any) -> list[Any]:
+            if not named.get("force"):
+                calls.append({where[t] for t in texts})
+            return super().generate(texts, *rest, **named)
+
+    assert go(made, Watching()) == g.EXIT_DONE
+    assert calls and all(len(c) == 1 for c in calls)
