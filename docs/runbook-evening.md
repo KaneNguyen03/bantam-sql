@@ -13,22 +13,35 @@ One process loads untuned Granite 4.1-3B once and answers 4,096 prompts in a fix
 
 The run folder must be outside the repository, and outside any synced or backed-up folder; the script refuses one inside the repository. Use a new folder for a new run, and the same folder to go on.
 
-## The start, in this order
+## The checks, before the start
 
-1. **Detached and hidden,** with both outputs in files: never as the child of a console window or of an agent's shell, which can close, freeze on a click, or end it. In Windows PowerShell, after `New-Item -ItemType Directory <run folder>` and with `HF_HOME` set in the same window:
+1. **The card:** `nvidia-smi` twice, a minute apart. Both times under 1,500 MiB used and under 5% busy.
+2. **Memory:** 8 GB available.
+3. **The system drive:** 55 GB free (`Get-PSDrive C`): the 25 GB floor, the 17 GB the load can take, and 13 GB that other programs moved during the rehearsal. The script will not load below 41.6 GB, and during the run it stops if the drive stays under 25 GB for 30 s.
+4. **No restart of Windows pending,** and updates paused until the end time.
 
-   `Start-Process -FilePath <python> -ArgumentList '-I','-X','utf8','training/generate.py','--prompts','.data/evening-prompts.jsonl','--run-dir','<run folder>','--slot-file','<slot file>','--end-by','HH:MM' -WindowStyle Hidden -RedirectStandardOutput <run folder>\out.txt -RedirectStandardError <run folder>\err.txt -PassThru`
+## The start
 
-   The end time is the one given when the run starts.
+1. **Not from a pane that can take the run with it.** A window that belongs to Orca or to an agent puts its processes in its job object, and they die with it; `Start-Process` from there is not enough. Start either from a PowerShell window opened from the Start menu, or through WMI (`Win32_Process.Create`) as below.
+2. **First a harmless sleeper, started the same way.** For example, a command file holding `ping -n 600 127.0.0.1 > nul` (ten minutes; `timeout` needs a console and ends at once without one). Close the pane you started it from, and check in Task Manager that it still runs. Only then start the run.
+3. **A small command file with full paths,** one per start, each with its own output files (`out-1.txt` and `err-1.txt` for the first start, `out-2.txt` and `err-2.txt` for the next). A path with spaces needs quotes inside the quotes. For example, `start-1.cmd`:
 
-2. **`-X utf8`,** as in that line: `-I` ignores `PYTHONIOENCODING`, and a redirected output would otherwise use the Windows code page.
-3. **The card:** `nvidia-smi` twice, a minute apart. Both times under 1,500 MiB used and under 5% busy.
-4. **Memory:** 8 GB available.
-5. **No restart of Windows pending,** and updates paused until the end time.
-6. **The system drive:** 55 GB free (`Get-PSDrive C`): the 25 GB floor, the 17 GB the load can take, and 13 GB that other programs moved during the rehearsal. The script will not load below 41.6 GB, and during the run it stops if the drive stays under 25 GB for 30 s.
-7. **In `out.txt`, `CALIBRATED`:** `probe_seconds` about 35 to 55, and above 70, stop. `budget_tokens` about 18,000 to 28,000.
-8. **In `out.txt`, `ALONE`:** twenty compared, and the smaller part different.
-9. **On every further start,** `--max-minutes` is the minutes left until the end time.
+   `set "HF_HOME=<full path of the model cache>"`
+
+   `cd /d "<full path of the repository>"`
+
+   `"<full path of python.exe>" -I -X utf8 training\generate.py --prompts "<full path>\.data\evening-prompts.jsonl" --run-dir "<run folder>" --slot-file "<slot file>" --end-by HH:MM --max-minutes <minutes to the end time> > "<run folder>\out-1.txt" 2> "<run folder>\err-1.txt"`
+
+   - `-X utf8`: `-I` ignores `PYTHONIOENCODING`, and a redirected output would otherwise use the Windows code page.
+   - `--max-minutes` on the first start too, as the minutes until the end time. Without it, the run ends after 180 minutes whatever `--end-by` says.
+   - The end time is the one given when the run starts.
+
+4. **Started through WMI,** from any PowerShell window: `Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = 'cmd.exe /c ""<full path of start-1.cmd>""' }`. The doubled quotes keep a path with spaces whole.
+5. **In `out-1.txt`, `CALIBRATED`:**
+   - `probe_seconds` about 35 to 55, and above 70, stop.
+   - Under the 85% cap, a healthy `budget_tokens` is 16,000 to 19,000; under 12,000, stop.
+   - `out_of_memory_alone` must be empty.
+6. **In `out-1.txt`, `ALONE`:** twenty compared, and the smaller part different.
 
 The script keeps Windows awake while it runs, and caps its own share of the card at 85%. Nobody touches the driver's sysmem fallback setting.
 
@@ -36,7 +49,7 @@ Then `PROGRESS` comes after every block, and `FORECAST by 40 min: … | by 90 mi
 
 ## While it runs
 
-- **Do not open** `run.json`, the slot file or `replies.jsonl` in a tool that keeps a file open, saves it, reads it whole or hashes it. Follow `out.txt`, or the size of `replies.jsonl` in a directory listing. The script retries a few times; if it cannot save `run.json`, it writes `run-unsaved-<time>.json`.
+- **Do not open** `run.json`, the slot file or `replies.jsonl` in a tool that keeps a file open, saves it, reads it whole or hashes it. Follow the start's `out-<n>.txt`, or the size of `replies.jsonl` in a directory listing. The script retries a few times; if it cannot save `run.json`, it writes `run-unsaved-<time>.json`.
 - **After ten minutes, look at:**
   - The `FORECAST` line: how far the run will get by the end time.
   - `OUT OF MEMORY` and `SLOW batch` lines. Each is handled: the batch is halved or the batch size lowered, and it grows back after ten calm batches. If they keep coming, stop.
@@ -56,17 +69,17 @@ Then `PROGRESS` comes after every block, and `FORECAST by 40 min: … | by 90 mi
 - **To go on later:**
   1. Copy `replies.jsonl` somewhere safe.
   2. Delete `STOP`.
-  3. Start as above, with the same run folder and `--max-minutes` the minutes left.
+  3. Start as above, with the same run folder, a new command file with its own output files, and `--max-minutes` the minutes left.
   - If the settings changed, it refuses (23).
   - If `replies.jsonl` was damaged, the script keeps every whole line, keeps a copy of the file as it was, and says `REPAIRED`.
 - **A slot file left behind:** if the slot file's first line reads `job=bantam-generate` with the process number of a run that has ended, delete it. The script says `SLOT FILE NOT REMOVED` when it could not.
 - **Exit codes:**
-  - 0: all done.
+  - 0: all done, but only if no `NOT ANSWERED` line came and 4,096 replies are stored (after the end, count the lines of `replies.jsonl`). Otherwise it is not finished: start again with the same folder.
   - 20: the slot was busy, and nothing was loaded.
   - 21: stopped by `STOP`, by `--end-by` (before or after the load) or by Ctrl+C.
   - 22: stopped by a guard (memory, drive, slot lost, out of memory, no prompt fitting the card) or by an error. The last line names it: `STOP error: <kind>: <message>`.
   - 23: refused (a prompt not in the manifest, other settings, a folder inside the repository, an end time not written HH:MM, or a model revision that is not the pinned one).
-  - 1: a crash the script could not catch, with a traceback in `err.txt`. Send it.
+  - 1: a crash the script could not catch, with a traceback in that start's `err-<n>.txt`. Send it.
 
 ## After the run (no card needed)
 
@@ -79,7 +92,7 @@ Then `PROGRESS` comes after every block, and `FORECAST by 40 min: … | by 90 mi
 
 - `docs/results/entry-09/`.
 - `run.json` from the run folder.
-- The last 50 lines of `out.txt`, and `err.txt`.
+- The last 50 lines of each `out-<n>.txt`, and each `err-<n>.txt`.
 
 Never send or commit `replies.jsonl`, `alone.jsonl` or `.data/evening-prompts.jsonl`. They hold BIRD's text, and replies quoting it. Keep `replies.jsonl`: the scores can be checked and made again only from it.
 
