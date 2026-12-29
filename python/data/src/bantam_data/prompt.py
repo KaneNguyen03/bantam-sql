@@ -1,4 +1,5 @@
 import hashlib
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
@@ -13,6 +14,12 @@ STEP_SENTENCES = (
     " of how to write the query.\n",
     "\nTake a deep breath and think step by step to find the correct SQL query.\n",
 )
+SCHEMA_HEADING = "Database Schema:\n"
+QUESTION_HEADING = "Question:\n{question_block}"
+NAME = r"`(?:[^`]|``)+`"
+TABLE_LINE = re.compile(rf"CREATE TABLE ({NAME}) \(")
+COLUMN_LINE = re.compile(rf"    ({NAME})(?: [A-Z]+)?,?(?: --.*)?")
+KEY_LINE = re.compile(r"    ((?:PRIMARY|FOREIGN) KEY .*?),?")
 
 
 @dataclass(frozen=True)
@@ -58,6 +65,40 @@ def bird_prompt(template: str, schema: str, item: Item) -> str:
     return template.format(
         engine="SQLite", schema=schema, question_block=question_block(item)
     )
+
+
+def table_lines(schema: str) -> str:
+    lines: list[str] = []
+    parts: list[str] | None = None
+    for line in schema.split("\n"):
+        if parts is None:
+            if opened := TABLE_LINE.fullmatch(line):
+                name, parts = opened.group(1), []
+            elif line:
+                raise ValueError("the schema text holds a line outside a table")
+        elif line == ");":
+            lines.append(f"{name} ({', '.join(parts)})")
+            parts = None
+        elif found := COLUMN_LINE.fullmatch(line) or KEY_LINE.fullmatch(line):
+            parts.append(found.group(1))
+        else:
+            raise ValueError("the schema text holds a line that is no column or key")
+    if parts is not None:
+        raise ValueError("the schema text ends inside a table")
+    return "\n".join(lines)
+
+
+def with_table_lines(template: str, schema: str) -> str:
+    if template.count(SCHEMA_HEADING) != 1 or template.count(QUESTION_HEADING) != 1:
+        raise ValueError("BIRD's template no longer holds its two headings")
+    lines = table_lines(schema).replace("{", "{{").replace("}", "}}")
+    return template.replace(
+        QUESTION_HEADING, f"{SCHEMA_HEADING}{lines}\n\n{QUESTION_HEADING}"
+    )
+
+
+def table_lines_prompt(template: str, schemas: Mapping[str, str], item: Item) -> str:
+    return zero_shot(with_table_lines(template, schemas[item.db_id]), schemas, item)
 
 
 def answer(item: Item) -> str:
