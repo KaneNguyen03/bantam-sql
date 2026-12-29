@@ -135,7 +135,12 @@ def test_a_model_cut_off_halfway_counts_only_whole_blocks(
     results = {"notice": "", "runs": {"half": baseline.report_run(scores, rows)}}
     text = baseline.page(results)
     assert "| known, no examples | 256 of 528, a drawn part |" in text
-    assert "| No answer | Cut at the limit |" in text and text.count(" | 0 | 0 |") == 1
+    line = next(
+        x
+        for x in text.splitlines()
+        if x.startswith("| known, no examples | 256 of 528")
+    )
+    assert "| No answer | Cut at the limit |" in text and line.endswith(" | 0 | 0 |")
 
 
 def test_the_gain_of_worked_examples_is_paired_on_the_same_questions(
@@ -211,4 +216,4 @@ def test_the_page_counts_the_rows_the_wall_stopped(
     assert run["parts"][KNOWN]["scores"]["walled"] == 2
     text = baseline.page({"notice": "", "runs": {"w": run}})
     assert "| known, no examples | 64 of 528, a drawn part |" in text
-    assert "Rows stopped by the 120 s wall: known, no examples 2." in text
+    assert "Rows still stopped by the wall: known, no examples 2." in text
