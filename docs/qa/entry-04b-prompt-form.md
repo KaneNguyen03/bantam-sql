@@ -121,7 +121,7 @@ Changed in `training/generate.py` with the coordinator's word, and nothing else 
 
 ## 9. Gates and planted faults
 
-Each fault was planted on commit `63d6c51`, whose code is this head's, and put back. Every one turned the named test red.
+Each fault was planted on commit `63d6c51` and put back. Since then only the clock of the generator's tests has changed. Every one turned the named test red.
 
 | Planted fault                                    | Test that failed                                                          |
 | ------------------------------------------------ | ------------------------------------------------------------------------- |
@@ -140,5 +140,7 @@ Each fault was planted on commit `63d6c51`, whose code is this head's, and put b
 | the runbook names the old script                 | `test_the_runbook_names_only_flags_and_exit_codes_the_script_has`         |
 | rows and counts not compared (N33)               | `test_a_stored_file_that_lost_its_rows_is_refused`                        |
 | the gate's replies dropped in silence            | `test_the_gates_replies_are_not_dropped_without_a_word`                   |
+
+**A test that failed once, and why.** In the third run of the touched tests, on a computer with a load of 50, `test_an_out_of_memory_in_the_alone_check_does_not_end_the_run` failed. The test is older than this change. It timed the stand-in's batches with the real clock, so the noise of the busy computer looked like slow batches; the generator halved its budget each time, down to one prompt a batch, and this stand-in fails every prompt that is alone. A made-up noisy clock brings the same end every time. All tests of the generator now use the stand-in clock. The generator itself is not touched by this.
 
 Before the change, two tests of the generator and the two of N33 were red for the reasons given above. The gates and CI of the last head are in the pull request's comment named "logs".

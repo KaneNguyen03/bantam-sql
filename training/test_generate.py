@@ -597,7 +597,7 @@ def test_the_runbook_names_only_flags_and_exit_codes_the_script_has() -> None:
     assert f"`{g.sha256_file(ROOT / 'training' / 'generate.py')}`" in text
 
 
-@pytest.fixture
+@pytest.fixture(autouse=True)
 def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
     fake = Clock()
     real = g.time
