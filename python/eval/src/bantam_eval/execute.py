@@ -61,7 +61,9 @@ def run_here(database: Path, sql: str, limits: Limits) -> Result:
         seconds = round(time.monotonic() - started, 3)
         return Result(status, tuple(columns), tuple(rows), error, counted[0], seconds)
 
-    connection = sqlite3.connect(f"file:{database}?mode=ro", uri=True)
+    connection = sqlite3.connect(
+        Path(database).resolve().as_uri() + "?mode=ro", uri=True
+    )
     try:
         connection.execute("PRAGMA query_only = ON")
         connection.execute(f"PRAGMA hard_heap_limit = {limits.heap}")
