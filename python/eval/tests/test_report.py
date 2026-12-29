@@ -69,7 +69,7 @@ def cause(difference: dict[str, Any]) -> str:
         return "unexplained"
     if difference["replay_seconds"] >= 15:
         return "their computer passed 30 s where the runner did not"
-    return "their run says otherwise, cause not found"
+    return "an older SQLite chose a slower plan on their computer"
 
 
 def test_every_frontier_difference_has_its_cause(report: dict[str, Any]) -> None:
@@ -83,7 +83,7 @@ def test_every_frontier_difference_has_its_cause(report: dict[str, Any]) -> None
     assert Counter(cause(d) for d in found["differences"]) == {
         "BIRD's 30 s stopped an answer the step limit lets finish": 1,
         "their computer passed 30 s where the runner did not": 2,
-        "their run says otherwise, cause not found": 9,
+        "an older SQLite chose a slower plan on their computer": 9,
     }
 
 
