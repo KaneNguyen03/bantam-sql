@@ -43,12 +43,18 @@ Every cut must leave whole answers to whole questions, and a cut part must be a 
 - `ibm-granite/granite-4.1-3b` at `c0650403e44e78ec0262dab1c90914c65b196c4e`, bf16, straight to the card. Its tokenizer is at the same revision.
 - `HF_HUB_OFFLINE=1` and `USE_HUB_KERNELS=NO` are set by the script itself. Entry 2 needed the second, or the run failed at once.
 - Greedy decoding (`do_sample=False`, one beam), left padding.
-- The prompt is the rendered text, already in Granite's chat form, tokenised without extra special tokens. If the loaded model's commit is not the pinned one, the script refuses.
+- The prompt is the rendered text, already in Granite's chat form, tokenised without extra special tokens. The loaded revision is read from the path of the cached `config.json` (`huggingface_hub.try_to_load_from_cache`): `model.config._commit_hash` is always empty in transformers 5.27.1, the rehearsal found. If the revision is not the pinned one, or cannot be read, the script refuses.
 
-**The answer's limit: 1,024 tokens.**
+**The answer's limit: 1,280 tokens.** Raised from 1,024 after the rehearsal.
 
-- The longest reference query of either set is 3,690 characters (dev 188), with heavy indentation. The answer form is one code block and nothing else.
-- At the 3.3 to 4 characters a token assumed for indented SQL, 1,024 tokens hold every reference.
+- The rehearsal counted every reference with the real tokenizer. The longest is dev 55: 1,016 tokens (3,388 characters), and 1,021 as an answer with its fence and end token. So 1,024 held it with three to spare.
+  - Next come dev 188 (995 tokens; the longest in characters), 183 (908), 146 (902) and 111 (863). The median is 56, and the 99th percentile 667.
+- 1,280 holds the longest with 259 to spare, so a right answer written a quarter longer than the reference is not cut.
+- **The cost falls on runaways only,** each holding its batch to the limit. In the middle case of section 4, the whole order takes:
+  - with no runaways, 114 min at any limit;
+  - with 2% of replies running away, 148 min at 1,024, 158 at 1,280 and 168 at 1,536;
+  - with 5%, 193, 216 and 239 min.
+- 1,536 would cost the deciding rows at 90 minutes more than it buys, so it is not taken.
 - The script counts every reference in the model's tokens at the start and records how many would not fit with a fence. A reply cut at the limit ends with `length`; the reading rule then finds an unclosed fence and calls it no answer.
 
 **Batches.**
@@ -58,25 +64,32 @@ Every cut must leave whole answers to whole questions, and a cut part must be a 
 
 **The budget is measured, not set.**
 
-- Before any real batch, the longest of the 4,096 prompts runs once with its answer forced to the full 1,024 tokens. That probe is not stored.
+- Before any real batch, the longest of the 4,096 prompts (5,412 tokens) runs once with its answer forced to the full 1,280 tokens. That probe is not stored.
 - From its peak memory comes the memory a token costs. The budget is the card's free memory after the load, less 1 GiB, at 70%.
 - If even that prompt does not fit, the probe tries the median one.
 
 **What can go wrong in a batch.**
 
-- _It runs out of memory:_ it is halved and retried, down to one prompt, and the budget drops to 75% of the size that failed.
-- _One prompt alone does not fit:_ it is stored as `out_of_memory` and scores as no answer.
-- _A batch takes three times its forecast:_ likely a spill into system memory on Windows. The budget is halved.
+- _It runs out of memory:_ it is halved and retried, down to one prompt, and the budget drops to 75% of the size that failed. The budget never falls below what the largest prompt of that batch needs alone.
+- _One prompt alone does not fit:_ it is tried once more, since a failure can be passing. If it fails again, it is stored as `out_of_memory` and scores as no answer. Before the rehearsal, one passing failure lowered the budget to one prompt a batch for the rest of the night.
+- _A batch takes three times what its own decoding steps predict:_ likely a spill into system memory on Windows. The budget is halved, and that batch stays out of the speed fit.
+  - Before the rehearsal, a batch was judged by the mean steps. A batch holding one reply at the limit then looked slow, and with 1 to 3% runaways the budget fell to one prompt a batch, the rehearsal's simulation showed.
+- _The budget grows back:_ after ten calm batches it grows by a quarter, up to the measured budget.
 
 **The guards.** Taken over from the trial's `spike_common.py` and `spike_launch.py`, reviewed; their numbers are kept.
 
-- **The queue's slot file.** It is taken by exclusive create, with a line naming this job, the time and the process. The script holds it while its first line is that line. It gives the file back only if it is still its own, and never takes over another job's file.
-- **The stop file.** A watcher thread checks it every 2 s. The model's own stopping criterion asks the watcher at every decoding step, so a stop lands within seconds: at most the prefill of the running batch plus one step.
-- **`--end-by` and `--max-minutes`.** No batch starts that its forecast says would end within a minute of the end.
+- **The queue's slot file.**
+  - It is taken by exclusive create, with a line naming this job, the time and the process.
+  - The script holds it while its first line is that line; two failed reads in a row, not one, mean it is lost (a tool holding the file open reads as empty).
+  - It gives the file back only if it is still its own, retrying five times if the file is held open, and never takes over another job's file.
+- **The stop file.** `STOP`, or `STOP.txt`, which a file manager makes when extensions are hidden. A watcher thread checks it every 2 s. The model's own stopping criterion asks the watcher at every decoding step, so a stop lands within seconds: at most the prefill of the running batch plus one step.
+- **`--end-by` and `--max-minutes`.** They are looked at before the load: with less than six minutes left, nothing is loaded. No batch starts that its forecast says would end within a minute of the end.
 - **Memory and drive.**
   - The run stops if less than 2 GB of memory stays available for 30 s, or if the system drive falls under 50 GB.
   - It does not load the model with less than 66.6 GB free on the system drive. Entry 2 saw each load take 13 to 18 GB while the page file grew.
 - **Priority.** Below normal on Windows.
+- **Errors.** Any error, a failed load among them, ends as a named stop (`error: <kind>: <message>`, exit 22). The slot is given back and `run.json` saved. Before the rehearsal such an error printed "END None status=0" and then a traceback.
+- **Saving.** `run.json` is saved through a temporary file, retried five times if it is held open. If it still cannot be saved, it is written beside it as `run-unsaved-<time>.json`.
 
 What changed from the trial's scripts:
 
@@ -88,21 +101,22 @@ What changed from the trial's scripts:
 
 **What is stored, in the run folder,** which must be outside the repository (the script refuses one inside):
 
-- **`replies.jsonl`.** One line a reply: part, form, set, id, prompt hash, text, tokens in and out, the batch's size and seconds, the session, the time, and how it ended (`eos`, `length` or `out_of_memory`). Each batch is flushed and `fsync`ed. A torn last line is cut off at the next start, and its batch answered again.
+- **`replies.jsonl`.** One line a reply: part, form, set, id, prompt hash, text, tokens in and out, the batch's size and seconds, the session, the time, and how it ended (`eos`, `length` or `out_of_memory`). Each batch is flushed and `fsync`ed. At the next start every whole line is kept and any broken one dropped. A copy of the file as it was is kept first, and a byte-order mark is read. A torn last line's batch is answered again. Before the rehearsal, a byte-order mark emptied the file, and a broken middle line dropped every line after it.
 - **`run.json`.**
-  - The settings: model, revision, the answer limit, at most 16 prompts a batch, the prompts file's SHA-256 and the manifest's.
+  - The settings: model, revision, the answer limit, at most 16 prompts a batch, the prompts file's SHA-256 and the manifest's. The hashes are taken with line ends made LF, so a checkout with CRLF line ends does not change them.
   - The commit, read from `.git`.
   - Each session: start, end, seconds, why it stopped, the library and CUDA versions, the card, the load time, the calibration, the reference token count, the forecast, and the lowest memory and drive seen.
   - A run folder started with other settings is refused.
+- **`alone.jsonl` and `alone` in `run.json`.** After the first 100 answers, twenty replies that ran in a batch are generated again one at a time, and their texts compared. In bf16 the logits drift by about 0.01 between a prompt alone and in a batch, the rehearsal measured, so a reply can depend on its batch. The count of differing replies says how much; each stored reply keeps its batch size.
 
 ## 4. How long, expected, and why
 
-There are no generating figures from the trial. These estimates are arithmetic, and the first five minutes of the evening replace them.
+There are no generating figures from the trial. These estimates are arithmetic, and the first five minutes of the evening replace them. The token counts are now measured: the rehearsal counted every prompt with the real tokenizer.
 
 **The inputs.**
 
 - **Prompt length, measured:** the 4,096 prompts hold 38,668,499 characters. By part: known 5.38 M, unknown 7.68 M, October 4.33 M, known with examples 6.15 M, unknown with examples 9.66 M, extra row 5.47 M. The median known prompt is 10,833 characters, and the longest prompt 18,731.
-- **Characters a token, not measured:** 3.3 to 4.0 assumed. The script counts the real tokens at the start.
+- **Tokens, measured by the rehearsal:** 10,776,446, or 3.588 characters a token. By part: known 3.521 (median 2,904 tokens), unknown 3.571 (2,098), October 3.577 (2,174), known with examples 3.595 (3,242), unknown with examples 3.672 (2,481, the longest 5,412), extra row 3.537 (2,940).
 - **Prefill speed:**
   - Entry 2 trained at 1,320 tokens a second at 658 tokens, and 1,153 at 6,615.
   - With LoRA, a training step is about three forward passes (forward, recompute, backward through the activations).
@@ -113,21 +127,28 @@ There are no generating figures from the trial. These estimates are arithmetic, 
   - That leaves about 3.2 GB after the reserve, and a budget near 18,000 tokens at about 120 KiB a token with the prefill's activations: five or six prompts a batch.
 - **Decoding:**
   - Each step reads the 6.8 GB of weights: at least 13.5 ms at the card's 504 GB/s, so 25 to 40 ms with the library's overhead.
-  - A batch decodes as long as its longest reply: about 150 to 250 steps if replies are a query of 50 to 100 tokens and runaways are rare, and 1,024 when one runs away.
+  - A batch decodes as long as its longest reply: about 150 steps if replies are a query of 50 to 100 tokens, and the limit, 1,280, when one runs away.
+  - The share of replies that run away is not known, so the table gives 0%, 2% and 5%.
 
-| Case        | Characters a token | Prefill (tokens/s) | Budget (tokens) | A step | Steps a batch | All done | By 40 min                               | By 90 min                                          | By 180 min                                         |
-| ----------- | ------------------ | ------------------ | --------------- | ------ | ------------- | -------- | --------------------------------------- | -------------------------------------------------- | -------------------------------------------------- |
-| optimistic  | 4.0                | 4,000              | 22,000          | 25 ms  | 180           | 89 min   | steps 1 and 2 whole, October 384 of 500 | everything                                         | everything                                         |
-| middle      | 3.6                | 3,500              | 18,000          | 30 ms  | 240           | 150 min  | known 528, unknown 588 of 1,006         | steps 1 to 3 whole, known with examples 464 of 528 | everything                                         |
-| pessimistic | 3.3                | 3,000              | 14,000          | 40 ms  | 350           | 332 min  | known 448 of 528                        | known whole, unknown 672 of 1,006                  | steps 1 to 3 whole, known with examples 295 of 528 |
+Measured tokens, a limit of 1,280; minutes for the whole order, then what each mark reaches (K known, U unknown, O October, KE and UE with worked examples, F the extra row):
 
-Each case includes 2.5 minutes for the load, the token count and the probe. The deciding rows of the pilot are steps 1 and 4: version 1 and version 2 on the known questions.
+| Case        | Prefill (tokens/s) | Budget (tokens) | A step | Runaways | All done | By 40 min   | By 90 min           | By 180 min           |
+| ----------- | ------------------ | --------------- | ------ | -------- | -------- | ----------- | ------------------- | -------------------- |
+| optimistic  | 4,000              | 22,000          | 25 ms  | 0%       | 90       | K, U, O 380 | everything          | everything           |
+| optimistic  | 4,000              | 22,000          | 25 ms  | 2%       | 126      | K, U 800    | K, U, O, KE, UE 379 | everything           |
+| middle      | 3,500              | 18,000          | 30 ms  | 0%       | 114      | K, U 959    | K, U, O, KE, UE 697 | everything           |
+| middle      | 3,500              | 18,000          | 30 ms  | 2%       | 158      | K, U 500    | K, U, O, KE 336     | everything           |
+| middle      | 3,500              | 18,000          | 30 ms  | 5%       | 216      | K, U 192    | K, U, O 235         | all but UE 128 and F |
+| pessimistic | 3,000              | 14,000          | 40 ms  | 2%       | 225      | K, U 175    | K, U, O 179         | K, U, O, KE, UE 743  |
+| pessimistic | 3,000              | 14,000          | 40 ms  | 5%       | 306      | K 495       | K, U 714            | K, U, O, KE 412      |
 
-- **After 40 minutes**, the evening very likely has the 528 known questions without examples. That is the first half of the comparison, and a figure with its interval on its own.
-- **After 90 minutes**, it likely has all three sets without examples, and most of the known questions with examples. That is a paired gain on the questions both reached.
-- **After 180 minutes**, everything but the extra row in the middle case, and all of it in the optimistic one.
+Each case includes 2.5 minutes for the load, the token count and the probe, and leaves out the two minutes of the alone check. The deciding rows of the pilot are K and KE: version 1 and version 2 on the known questions.
 
-The biggest unknown is how often untuned Granite writes past its query: every runaway holds its whole batch to 1,024 steps.
+- **After 40 minutes**, the evening has the 528 known questions without examples in every case but the worst. That is the first half of the comparison, and a figure with its interval on its own.
+- **After 90 minutes**, it has the three sets without examples in most cases, and part or all of the known questions with examples. That gives a paired gain on the questions both reached.
+- **After 180 minutes**, everything in the middle case with up to 2% runaways.
+
+The biggest unknown is still how often untuned Granite writes past its query.
 
 **The first five minutes as the measurement.**
 
@@ -170,7 +191,8 @@ The page gives, for each part:
 - the questions counted out of the part's total;
 - official, strict and tolerant EX, with their 95% bootstrap interval (10,000 resamples, seed 20261229) and the interval over databases;
 - Soft-F1, valid SQL, and no answer;
-- the slices by length band, shape and evidence, on the official score.
+- the slices by length band, shape and evidence, on the official score;
+- the rows the 120 s wall stopped, part by part. The wall depends on the computer, so those rows are run again on a second machine before the figures are final (the review of pull request 6, N2). `words.verdict` counts them too (`walled`).
 
 The gains are worked examples minus none, on the known and on the unknown questions, and the extra row minus none on the known. Each is paired on the questions counted in both, with its paired interval, database interval and McNemar's p. These are pilot rows: no verdict word.
 
@@ -181,7 +203,7 @@ The gains are worked examples minus none, on the known and on the unknown questi
 - one cut after four and a half blocks: 256 counted of 288 answered, "256 of 528, a drawn part";
 - a gain of 100 points paired on 192 questions.
 
-It also checks that a reply to a prompt not in the manifest is refused, and that no text reaches the scores. A last test recomputes `results.json` and `README.md` from every committed `scores.json`; none is committed yet.
+It also checks that a reply to a prompt not in the manifest is refused, that no text reaches the scores, and that the page counts the rows the wall stopped. A last test recomputes `results.json` and `README.md` from every committed `scores.json`; none is committed yet.
 
 ## 7. The memorisation probe waits
 
@@ -202,8 +224,10 @@ It runs on the untuned model when the private questions exist, beside entry 17's
 - **Memory:**
   - It runs out at a fixed token count, never by fragmentation, and leaves nothing behind.
   - The real cache grows with each reply's actual length; the stand-in charges every row the full limit.
+  - Its passing failure comes once, on the prompt the test names; a real one comes when it likes.
 - **Stops:** it checks the stop at every step from the first. The real model checks only after the prefill, which can take seconds for a large batch.
-- **Speed:** its seconds are near zero, so the forecast's fit is tested on made timings.
+- **Speed:** its seconds come from a made clock that grows with the steps and the prefill, exactly linear. Real batches scatter around their forecast.
+- **Files held open:** a held file is made by refusing `unlink` and `replace` a set number of times. Windows holds a file for as long as the other program keeps it.
 - **What it does not show:**
   - a spill into system memory;
   - the page file;
@@ -211,7 +235,7 @@ It runs on the untuned model when the private questions exist, beside entry 17's
   - `torch.OutOfMemoryError`;
   - the numerical drift of batched greedy decoding: a reply can differ in a late token with the batch it ran in.
 
-`training/test_generate.py`, 26 tests, with the stand-in in place of `torch` and `transformers`, which CI does not install:
+`training/test_generate.py`, 42 tests, with the stand-in in place of `torch` and `transformers`, which CI does not install:
 
 - **The order:**
   - the six parts in order, with their counts;
@@ -235,6 +259,20 @@ It runs on the untuned model when the private questions exist, beside entry 17's
 - **The guards:** low memory for 30 s stops the run, but a dip does not.
 - **Timing:** the deadline stops before a batch; the forecast says how far each mark gets; a block is packed by length under the budget and at most 16 a batch.
 - **The runbook** names only flags and exit codes the script has, and the pinned revision.
+- **What the rehearsal found:**
+  - replies at the limit do not shrink the budget;
+  - a slow batch halves it, and it grows back;
+  - the budget never falls below one prompt;
+  - a one-row failure is tried once more;
+  - a late error and a load error end as named stops;
+  - a loaded revision that is not the pinned one, or none, is refused;
+  - an end time too near stops before the load;
+  - one unreadable read of the slot file is not a loss;
+  - the slot and the run record survive a file held open, and a file held for good is reported, with nothing lost;
+  - the store reads a byte-order mark, keeps every whole line and a copy;
+  - `STOP.txt` stops the run;
+  - twenty prompts are answered alone and compared, with and without a drift;
+  - the manifest's hash is the same with either line end.
 
 `python/data/tests/test_evening.py`, 3 tests:
 
@@ -242,7 +280,7 @@ It runs on the untuned model when the private questions exist, beside entry 17's
 - a prompt that does not match the manifest stops the file;
 - the blocks hold 64 questions and the last one the rest.
 
-`python/eval/tests/test_baseline.py`, 7 tests: section 6.
+`python/eval/tests/test_baseline.py`, 8 tests: section 6.
 
 ## 9. What the person at the card decides
 
@@ -262,18 +300,32 @@ What the person does not decide: the order, the limit, the settings. They are fi
 - **The generator and the scorer share the order** through `bantam_data/evening.py`. `generate.py` follows the prompts file and checks every hash against the manifest.
 - **`--check`** checks the prompts and stops before the slot and the load.
 - **The plan's "half a set" is "a drawn part" on the page,** with its count. A part cut inside a block counts the whole blocks before it.
+- **An answer may be 1,280 tokens,** not 1,024 (section 3).
+- **The computer-specific parts of the rehearsal** stay out of the repository: the folders, the drives and their free space, and what else uses the card. They went to the coordinator in a note.
 
 ## 11. Not verified
 
-- **Any figure of generating on the card:** speed, memory at the longest prompt, the batch that fits, how often an untuned reply runs to its limit, characters a token.
-- **The generator with the real model and library.** Every path was tested with a stand-in. In particular:
-  - `transformers`' `StoppingCriteria` with a boolean tensor;
-  - `dtype=` in `from_pretrained` at transformers 5.27.1;
-  - `min_new_tokens` in the probe;
-  - `model.config._commit_hash` as the loaded revision.
+- **Anything on the card:**
+  - the 6.8 GB load and the page file's growth;
+  - real CUDA out-of-memory errors and fragmentation;
+  - the probe's real peak and the budget it gives;
+  - prefill and step speeds, and the forecast's fit;
+  - how often untuned Granite runs away;
+  - the bf16 drift on real logits;
+  - the stop during a long prefill;
+  - Ctrl+C during generation;
+  - the memory guard under a real load;
+  - the driver's fallback setting.
+- **What the rehearsal did show, on the training computer.** It ran the generator with the real libraries, a tiny random Granite and the real tokenizer, on a processor, without the card. What held:
+  - `dtype=`, `min_new_tokens` and the boolean `StoppingCriteria`;
+  - left padding and the mask;
+  - the hashes on Windows, and a checkout with CRLF line ends;
+  - the stops, the resume and the refusals.
+
+  What it found is fixed above. Rows of one batch ending at different steps, and the stop latency during a prefill, were not shown.
+
+- **The revision read from the cache path** (`try_to_load_from_cache`) is not run here; the rehearsal's finding that `_commit_hash` is empty is.
 - **The scorer and `bantam_data databases` on Windows.**
-- **That batched greedy decoding gives the same reply as one prompt at a time.** It need not, in bf16, and the stored batch size says which batch each reply ran in.
-- **That 1,024 tokens hold every reference in Granite's tokens.** The script counts that at the start.
 
 ## 12. Gates and attacks
 
@@ -282,25 +334,63 @@ Run on 29 December 2026 on Linux (arm64), uv 0.14.0, Python 3.12.16, with `UV_LO
 | Command             | Result                                                                         |
 | ------------------- | ------------------------------------------------------------------------------ |
 | `npm run lint`      | pass; `ruff`, `ruff format` and `tools/no_comments.py` read the new files      |
-| `npm run typecheck` | pass; `mypy` (strict) reads 42 source files, `training/generate.py` among them |
-| `npm test`          | pass: Vitest 158 tests; pytest 364 tests, of which 36 are entry 9's            |
+| `npm run typecheck` | pass; `mypy` (strict) reads 43 source files, `training/generate.py` among them |
+| `npm test`          | pass: Vitest 158 tests; pytest 401 tests, of which 53 are entry 9's            |
 | `npm run build`     | pass                                                                           |
 
 The whole suite then ran three times in a row on the head; the results go in the pull request's "logs" comment.
 
 **Attacks.** Each fault was planted in the committed tree, the named tests run, and the file restored with `git checkout`.
 
-| Fault                                              | Result                                                             |
-| -------------------------------------------------- | ------------------------------------------------------------------ |
-| a new start ignores what is stored                 | red: `test_a_stop_at_any_point_resumes_where_it_stopped`           |
-| a torn last line left in the file                  | red: `test_a_torn_last_line_is_dropped_and_answered_again`         |
-| no halving out of memory                           | red: `test_a_batch_out_of_memory_is_halved_and_the_budget_lowered` |
-| hashes not checked                                 | red: `test_a_prompt_whose_hash_is_not_in_the_manifest_is_refused`  |
-| the slot file given back when another job holds it | red: `test_a_slot_lost_mid_run_stops_it_and_is_not_removed`        |
-| the order sorted by database                       | red: `test_the_order_puts_whole_parts_in_the_plans_order`          |
-| each form drawn on its own                         | red: the same test                                                 |
-| a partial block counted                            | red: `test_a_model_cut_off_halfway_counts_only_whole_blocks`       |
-| the reply's text kept in the scores                | red: `test_the_scores_hold_no_reply_or_query_text`                 |
+| Fault                                                                   | Result                                                                                  |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| a new start ignores what is stored                                      | red: `test_a_stop_at_any_point_resumes_where_it_stopped`                                |
+| a torn last line left in the file                                       | red: `test_a_torn_last_line_is_dropped_and_answered_again`                              |
+| no halving out of memory                                                | red: `test_a_batch_out_of_memory_is_halved_and_the_budget_lowered`                      |
+| hashes not checked                                                      | red: `test_a_prompt_whose_hash_is_not_in_the_manifest_is_refused`                       |
+| the slot file given back when another job holds it                      | red: `test_a_slot_lost_mid_run_stops_it_and_is_not_removed`                             |
+| the order sorted by database                                            | red: `test_the_order_puts_whole_parts_in_the_plans_order`                               |
+| each form drawn on its own                                              | red: the same test                                                                      |
+| a partial block counted                                                 | red: `test_a_model_cut_off_halfway_counts_only_whole_blocks`                            |
+| the reply's text kept in the scores                                     | red: `test_the_scores_hold_no_reply_or_query_text`                                      |
+| After the rehearsal: a batch judged by the mean steps                   | red: `test_replies_that_run_to_the_limit_do_not_shrink_the_budget`                      |
+| the budget never grows back                                             | red: `test_a_slow_batch_halves_the_budget_and_it_grows_back`, and the budget's own test |
+| a one-row out of memory not tried again                                 | red: `test_a_one_row_out_of_memory_is_tried_once_more`                                  |
+| the budget below one prompt                                             | red: `test_the_budget_never_falls_below_one_prompt_and_grows_back_after_calm`           |
+| other errors not caught                                                 | red: `test_a_late_error_ends_as_a_named_stop`, `test_a_load_error_ends_as_a_named_stop` |
+| the end time looked at only after the load                              | red: `test_an_end_time_too_near_stops_before_the_load`                                  |
+| one unreadable read is a lost slot                                      | red: `test_one_unreadable_read_of_the_slot_is_not_a_loss`                               |
+| the slot release not retried                                            | red: `test_the_slot_and_the_record_survive_a_file_held_open`                            |
+| the run record's save not retried                                       | red: the same test                                                                      |
+| the store reads no byte-order mark                                      | red: `test_repair_reads_a_bom_keeps_good_lines_and_a_copy`                              |
+| `STOP.txt` not looked at                                                | red: `test_stop_txt_stops_the_run_as_stop_does`                                         |
+| no alone check                                                          | red: `test_twenty_prompts_are_answered_alone_and_compared`                              |
+| a revision that cannot be read passes                                   | red: `test_a_loaded_revision_that_is_not_the_pinned_one_is_refused`                     |
+| the manifest hashed with its line ends                                  | red: `test_the_manifest_hash_is_the_same_from_either_line_ending`                       |
+| After the review of pull request 6: the verdict does not count the wall | red: `test_the_verdict_counts_the_rows_the_wall_stopped`                                |
+| the page does not count the wall                                        | red: `test_the_page_counts_the_rows_the_wall_stopped`                                   |
 
 - **A fault no test here can catch:** the stop not passed to the real model's `generate`. That line runs only with `torch` and `transformers`, which CI does not install. The stand-in checks the stop itself, so the test of the stop holds for the stand-in only. The evening's own end shows the real stop: the run record gives the moment of the stop and the last stored reply.
 - **A fault that was not one:** keeping the torn bytes before parsing. The parser drops the torn line anyway; what matters is cutting it from the file, the attack above.
+
+## 13. The rehearsal, and the review of pull request 6
+
+- **The review of pull request 6** came first and was taken in from branch 6: its reading rule, the both-missing rule, the stored request, the alternatives as edits, temporary data in memory and the byte cap. Its N2 is in this entry: the verdict and the page count the rows the 120 s wall stopped, and the plan says they run again on a second machine.
+- **The rehearsal.** On 29 December 2026 the coordinator rehearsed this script on the training computer, with the real libraries and a tiny random Granite, without the card. Its findings are fixed here, each with a test against the stand-in:
+  1. **The slow-batch rule:** judged by the batch's own steps, the budget growing back.
+  2. **Out of memory:** a one-row failure tried once more, the budget never under one prompt.
+  3. **The limit:** 1,280, with what it costs.
+  4. **Nothing lost:**
+     - a named stop for any error;
+     - the end time looked at before the load;
+     - two reads before a slot is lost;
+     - the release and the save surviving a file held open;
+     - the store keeping a copy and reading a byte-order mark.
+  5. **The revision:** from the cache path.
+  6. **`STOP.txt`.**
+  7. **The runbook:** by the rehearsal's list, as far as it holds for any computer.
+  8. **Twenty prompts alone against batched.**
+  9. **The time:** from the measured tokens.
+- **Also from the rehearsal:**
+  - the tokens are counted 256 prompts at a time (one call for all 4,096 took about 1.5 GB);
+  - the manifest's hash does not change with line ends.

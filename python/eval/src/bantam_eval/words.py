@@ -30,6 +30,7 @@ class Verdict:
     dates: tuple[str, str]
     commits: tuple[str, str]
     seed: int
+    walled: int
 
 
 @dataclass(frozen=True)
@@ -124,6 +125,17 @@ def paired_scores(
     return a, b, groups
 
 
+def walled(first: dict[str, Any], second: dict[str, Any], ids: set[int]) -> int:
+    stopped = {
+        r["id"]
+        for run in (first, second)
+        for r in run["rows"]
+        if r["id"] in ids
+        and "wall_limit" in (r.get("status"), r.get("reference_status"))
+    }
+    return len(stopped)
+
+
 def verdict(
     first: dict[str, Any],
     second: dict[str, Any],
@@ -143,6 +155,7 @@ def verdict(
         (first["date"], second["date"]),
         (first["commit"], second["commit"]),
         stats.SEED,
+        walled(first, second, chosen(manifest, first["set"], where or {})),
     )
 
 

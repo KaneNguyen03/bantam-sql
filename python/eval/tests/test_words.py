@@ -407,3 +407,14 @@ def test_the_pilot_asks_for_the_large_models_request_as_fixed(
         large["request"] = request_
     with pytest.raises(ValueError, match=message):
         words.pilot({**pilot_runs, words.LARGE: large}, manifest)
+
+
+def test_the_verdict_counts_the_rows_the_wall_stopped(
+    manifest: list[dict[str, Any]], runs: tuple[dict[str, Any], dict[str, Any]]
+) -> None:
+    small, large = copy.deepcopy(runs[0]), copy.deepcopy(runs[1])
+    assert words.verdict(small, large, manifest).walled == 0
+    small["rows"][3]["status"] = "wall_limit"
+    large["rows"][9]["reference_status"] = "wall_limit"
+    large["rows"][3]["status"] = "wall_limit"
+    assert words.verdict(small, large, manifest).walled == 2

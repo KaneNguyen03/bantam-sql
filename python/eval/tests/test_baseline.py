@@ -193,3 +193,20 @@ def test_every_committed_result_is_recomputed_from_its_scores() -> None:
     committed = json.loads((baseline.RESULTS / "results.json").read_text("utf-8"))
     assert results == committed
     assert text == (baseline.RESULTS / "README.md").read_text("utf-8")
+
+
+def test_the_page_counts_the_rows_the_wall_stopped(
+    tmp_path: Path,
+    rows: list[dict[str, Any]],
+    known: dict[tuple[str, int], baseline.Question],
+) -> None:
+    scores = scored(
+        made_run(tmp_path / "w", rows, {KNOWN: fenced(REFERENCE)}, cut=64), known
+    )
+    scores["rows"][0]["status"] = "wall_limit"
+    scores["rows"][1]["reference_status"] = "wall_limit"
+    run = baseline.report_run(scores, rows)
+    assert run["parts"][KNOWN]["scores"]["walled"] == 2
+    text = baseline.page({"notice": "", "runs": {"w": run}})
+    assert "| known, no examples | 64 of 528, a drawn part |" in text
+    assert "Rows stopped by the 120 s wall: known, no examples 2." in text

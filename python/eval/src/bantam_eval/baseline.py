@@ -228,7 +228,12 @@ def summary(
     out["soft_f1"] = round(100 * sum(r["soft_f1"] for r in rows) / len(rows), 2)
     out["no_answer"] = sum(r["reading"] == "none" for r in rows)
     out["finish"] = dict(sorted(_count(r["finish"] for r in rows).items()))
+    out["walled"] = sum(walled(r) for r in rows)
     return out
+
+
+def walled(row: dict[str, Any]) -> bool:
+    return "wall_limit" in (row.get("status"), row.get("reference_status"))
 
 
 def _count(values: Iterable[str]) -> dict[str, int]:
@@ -342,6 +347,14 @@ def page(results: dict[str, Any]) -> str:
             "|---|---|---|---|---|---|---|---|",
         ]
         lines += [part_line(k, v) for k, v in run["parts"].items()]
+        stopped = {k: v["scores"]["walled"] for k, v in run["parts"].items()}
+        lines += [
+            "",
+            "Rows stopped by the 120 s wall: "
+            + ", ".join(f"{k} {n}" for k, n in stopped.items())
+            + ". The wall depends on the computer, so these rows are run again on a "
+            "second machine before the figures are final.",
+        ]
         if run["gains"]:
             lines += [
                 "",

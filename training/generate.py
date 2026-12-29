@@ -22,12 +22,20 @@ ROOT = HERE.parent
 MANIFEST = ROOT / "testsets" / "manifest.json"
 MODEL = "ibm-granite/granite-4.1-3b"
 REVISION = "c0650403e44e78ec0262dab1c90914c65b196c4e"
-ANSWER_LIMIT = 1024
+ANSWER_LIMIT = 1280
 MAX_ROWS = 16
 ROOM = 256
 MARGIN = 0.7
 RESERVE_BYTES = 1 << 30
 SLOW = 3.0
+GROW_AFTER = 10
+GROWTH = 1.25
+RETRIES = 5
+RETRY_SECONDS = 1.0
+COUNT_CHUNK = 256
+ALONE = 20
+SLOT_MISSES = 2
+MIN_MINUTES_BEFORE_LOAD = 5.0
 CALIBRATION_PROMPTS = 100
 FORECAST_MINUTES = (40, 90, 180)
 EXIT_DONE = 0
@@ -113,11 +121,23 @@ def now() -> str:
 
 
 def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def retried(action: Callable[[], None]) -> OSError | None:
+    failure: OSError | None = None
+    for _ in range(RETRIES):
+        try:
+            action()
+            return None
+        except OSError as error:
+            failure = error
+            time.sleep(RETRY_SECONDS)
+    return failure
+
+
+def stop_requested(stop_file: Path) -> bool:
+    return stop_file.exists() or stop_file.with_name(stop_file.name + ".txt").exists()
 
 
 def commit() -> str | None:
@@ -200,21 +220,38 @@ class Store:
         self.records = self.repair()
 
     def repair(self) -> list[dict[str, Any]]:
+        self.repaired: dict[str, Any] | None = None
         if not self.path.exists():
             return []
         data = self.path.read_bytes()
-        good = data[: data.rfind(b"\n") + 1]
         records = []
-        for line in good.decode("utf-8").splitlines():
+        dropped = 0
+        for line in data.decode("utf-8-sig", errors="replace").splitlines():
+            if not line.strip():
+                continue
             try:
-                records.append(json.loads(line))
+                record = json.loads(line)
             except json.JSONDecodeError:
-                break
+                dropped += 1
+                continue
+            if isinstance(record, dict) and {"form", "set", "id"} <= record.keys():
+                records.append(record)
+            else:
+                dropped += 1
         kept = b"".join(
             json.dumps(r, ensure_ascii=False).encode() + b"\n" for r in records
         )
         if kept != data:
+            copy = self.path.with_name(
+                f"{self.path.stem}.before-repair-{time.time_ns()}{self.path.suffix}"
+            )
+            shutil.copy2(self.path, copy)
             self.path.write_bytes(kept)
+            self.repaired = {
+                "kept": len(records),
+                "dropped": dropped,
+                "copy": copy.name,
+            }
         return records
 
     def done(self) -> set[tuple[str, str, int]]:
@@ -259,7 +296,10 @@ class Slot:
     def release(self) -> bool:
         if not self.ours():
             return False
-        self.path.unlink(missing_ok=True)
+        failure = retried(lambda: self.path.unlink(missing_ok=True))
+        if failure is not None:
+            say(f"SLOT FILE NOT REMOVED ({failure}): delete {self.path} by hand")
+            return False
         self.line = None
         return True
 
@@ -281,6 +321,7 @@ class Guard:
         self.poll = poll
         self.clock = clock
         self.reason: str | None = None
+        self.misses = 0
         self.low_since: float | None = None
         self.lowest = Health(1e9, 1e9)
         self.event = threading.Event()
@@ -299,9 +340,10 @@ class Guard:
             self.low_since = self.low_since if self.low_since is not None else moment
         else:
             self.low_since = None
-        if self.stop_file.exists():
+        self.misses = 0 if self.slot.ours() else self.misses + 1
+        if stop_requested(self.stop_file):
             self.reason = "stop-file"
-        elif not self.slot.ours():
+        elif self.misses >= SLOT_MISSES:
             self.reason = "slot-lost"
         elif self.deadline is not None and moment >= self.deadline:
             self.reason = "deadline"
@@ -341,42 +383,66 @@ class Timing:
     def fit(self) -> tuple[float, float, float] | None:
         if len(self.observed) < 3:
             return None
-        xs = [(1.0, a, b) for a, b, _ in self.observed]
         ys = [s for *_, s in self.observed]
-        normal = [[sum(x[i] * x[j] for x in xs) for j in range(3)] for i in range(3)]
-        right = [sum(x[i] * y for x, y in zip(xs, ys, strict=True)) for i in range(3)]
-        solved = solve(normal, right)
-        if solved is None or solved[1] < 0 or solved[2] < 0:
-            total = sum(a + 0.0 for a, _, _ in self.observed) or 1.0
-            return (0.0, sum(ys) / total, 0.0)
-        return solved
+        full = least_squares([(1.0, a, b) for a, b, _ in self.observed], ys)
+        if full is not None and min(full) >= 0:
+            return (full[0], full[1], full[2])
+        pair = least_squares([(a, b) for a, b, _ in self.observed], ys)
+        if pair is not None and min(pair) >= 0:
+            return (0.0, pair[0], pair[1])
+        steps = sum(b for _, b, _ in self.observed) or 1.0
+        return (0.0, 0.0, sum(ys) / steps)
 
     def mean_steps(self) -> float:
         return sum(b for _, b, _ in self.observed) / max(len(self.observed), 1)
 
-    def predict(self, batch: list[Prompt]) -> float | None:
+    def predict(self, batch: list[Prompt], steps: float | None = None) -> float | None:
         fitted = self.fit()
         if fitted is None:
             return None
         c, a, b = fitted
-        return c + a * len(batch) * max(p.tokens for p in batch) + b * self.mean_steps()
+        decoding = self.mean_steps() if steps is None else steps
+        return c + a * len(batch) * max(p.tokens for p in batch) + b * decoding
 
 
-def solve(
-    matrix: list[list[float]], right: list[float]
-) -> tuple[float, float, float] | None:
-    m = [[*row, r] for row, r in zip(matrix, right, strict=True)]
-    n = len(m)
+@dataclass
+class Budget:
+    calibrated: int
+    tokens: int
+    calm: int = 0
+
+    def floor(self, prompts: list[Prompt]) -> int:
+        return max(p.tokens for p in prompts) + ROOM
+
+    def shrink(self, to: int, prompts: list[Prompt]) -> None:
+        self.tokens = max(min(self.tokens, to), self.floor(prompts))
+        self.calm = 0
+
+    def settle(self) -> None:
+        self.calm += 1
+        if self.calm >= GROW_AFTER and self.tokens < self.calibrated:
+            self.tokens = min(self.calibrated, int(self.tokens * GROWTH))
+            self.calm = 0
+
+
+def least_squares(xs: list[tuple[float, ...]], ys: list[float]) -> list[float] | None:
+    n = len(xs[0])
+    m = [
+        [sum(x[i] * x[j] for x in xs) for j in range(n)]
+        + [sum(x[i] * y for x, y in zip(xs, ys, strict=True))]
+        for i in range(n)
+    ]
+    scale = max(abs(v) for row in m for v in row[:n]) or 1.0
     for col in range(n):
         pivot = max(range(col, n), key=lambda r: abs(m[r][col]))
-        if abs(m[pivot][col]) < 1e-12:
+        if abs(m[pivot][col]) < 1e-9 * scale:
             return None
         m[col], m[pivot] = m[pivot], m[col]
         for r in range(n):
             if r != col:
                 factor = m[r][col] / m[col][col]
                 m[r] = [x - factor * y for x, y in zip(m[r], m[col], strict=True)]
-    return (m[0][n] / m[0][0], m[1][n] / m[1][1], m[2][n] / m[2][2])
+    return [m[i][n] / m[i][i] for i in range(n)]
 
 
 def forecast(
@@ -421,7 +487,11 @@ def readable(found: dict[str, Any]) -> str:
 
 
 def attempt(
-    engine: Engine, batch: list[Prompt], limit: int, stop: Callable[[], bool]
+    engine: Engine,
+    batch: list[Prompt],
+    limit: int,
+    stop: Callable[[], bool],
+    again: bool = False,
 ) -> tuple[list[tuple[Prompt, Reply, float, int]], int | None]:
     started = time.monotonic()
     try:
@@ -430,9 +500,11 @@ def attempt(
         raise
     except engine.out_of_memory:
         engine.reset()
-        failed = len(batch) * (max(p.tokens for p in batch) + min(limit, ROOM))
         if len(batch) == 1:
-            return [(batch[0], Reply("", 0, "out_of_memory"), 0.0, 1)], failed
+            if not again:
+                return attempt(engine, batch, limit, stop, again=True)
+            return [(batch[0], Reply("", 0, "out_of_memory"), 0.0, 1)], None
+        failed = len(batch) * (max(p.tokens for p in batch) + min(limit, ROOM))
         half = len(batch) // 2
         first, low = attempt(engine, batch[:half], limit, stop)
         second, other = attempt(engine, batch[half:], limit, stop)
@@ -443,6 +515,36 @@ def attempt(
     return [
         (p, r, seconds, len(batch)) for p, r in zip(batch, replies, strict=True)
     ], None
+
+
+def alone(
+    engine: Engine,
+    store: Store,
+    prompts: list[Prompt],
+    limit: int,
+    stop: Callable[[], bool],
+    run_dir: Path,
+) -> dict[str, Any]:
+    by_key = {p.key: p for p in prompts}
+    batched = [r for r in store.records if r["batch_rows"] > 1 and r["finish"] == "eos"]
+    step = max(len(batched) // ALONE, 1)
+    chosen = batched[::step][:ALONE]
+    differing = []
+    lines = []
+    for r in chosen:
+        prompt = by_key[(r["form"], r["set"], r["id"])]
+        reply = engine.generate([prompt.text], limit, stop)[0]
+        if stop():
+            raise Stopped
+        same = reply.text == r["text"]
+        if not same:
+            differing.append([r["part"], r["id"]])
+        lines.append(
+            {"part": r["part"], "id": r["id"], "same": same, "text": reply.text}
+        )
+    with (run_dir / "alone.jsonl").open("w", encoding="utf-8", newline="\n") as handle:
+        handle.writelines(json.dumps(x, ensure_ascii=False) + "\n" for x in lines)
+    return {"compared": len(chosen), "differ": len(differing), "differing": differing}
 
 
 def calibrate(
@@ -564,11 +666,17 @@ class Card:
         self.eos = int(self.tokenizer.eos_token_id)
         pad = self.tokenizer.pad_token_id
         self.pad = self.eos if pad is None else int(pad)
-        self.revision = getattr(self.model.config, "_commit_hash", None)
+        hub = importlib.import_module("huggingface_hub")
+        found = hub.try_to_load_from_cache(model, "config.json", revision=revision)
+        self.revision = Path(found).parent.name if isinstance(found, str) else None
 
     def count(self, texts: Sequence[str]) -> list[int]:
-        encoded = self.tokenizer(list(texts), add_special_tokens=False)["input_ids"]
-        return [len(ids) for ids in encoded]
+        counted = []
+        for start in range(0, len(texts), COUNT_CHUNK):
+            chunk = list(texts[start : start + COUNT_CHUNK])
+            encoded = self.tokenizer(chunk, add_special_tokens=False)["input_ids"]
+            counted += [len(ids) for ids in encoded]
+        return counted
 
     def halt(self, stop: Callable[[], bool]) -> Any:
         torch = self.torch
@@ -657,11 +765,20 @@ class Record:
         )
 
     def save(self) -> None:
+        text = json.dumps(self.data, indent=1, ensure_ascii=False) + "\n"
         temporary = self.path.with_suffix(".tmp")
-        temporary.write_text(
-            json.dumps(self.data, indent=1, ensure_ascii=False) + "\n", "utf-8"
-        )
-        temporary.replace(self.path)
+
+        def write() -> None:
+            temporary.write_text(text, "utf-8")
+            temporary.replace(self.path)
+
+        failure = retried(write)
+        if failure is not None:
+            aside = self.path.with_name(
+                f"{self.path.stem}-unsaved-{time.time_ns()}.json"
+            )
+            aside.write_text(text, "utf-8")
+            say(f"RUN RECORD NOT SAVED ({failure}): written to {aside.name} instead")
 
 
 def deadline_from(max_minutes: float, end_by: str | None, start: float) -> float:
@@ -737,7 +854,7 @@ def run(
     if args.check:
         return EXIT_DONE
     stop_file: Path = args.stop_file or run_dir / "STOP"
-    if stop_file.exists():
+    if stop_requested(stop_file):
         say(f"STOP file present ({stop_file}): not starting")
         return EXIT_STOPPED
     slot = Slot(args.slot_file)
@@ -757,6 +874,9 @@ def run(
     guard = Guard(stop_file, slot, deadline - 60, health, poll)
     status = EXIT_DONE
     try:
+        if deadline - time.time() < (MIN_MINUTES_BEFORE_LOAD + 1) * 60:
+            guard.reason = "deadline"
+            raise Stopped
         state = health()
         session["health_before_load"] = asdict(state)
         session["platform"] = platform.platform()
@@ -774,7 +894,7 @@ def run(
         engine = (engine_factory or Card)(args.model, args.revision)
         session["engine"] = engine.describe()
         loaded = session["engine"].get("model_revision_loaded")
-        if loaded not in (None, args.revision):
+        if loaded != args.revision:
             session["stop"] = "wrong-revision"
             say(f"ABORT the loaded model is revision {loaded}, not {args.revision}")
             status = EXIT_REFUSED
@@ -802,10 +922,13 @@ def run(
             if not guard.stopped():
                 guard.reason = "out-of-memory-at-calibration"
             raise
-        budget = int(session["calibration"]["budget_tokens"])
+        budget = Budget(*[int(session["calibration"]["budget_tokens"])] * 2)
         say(f"CALIBRATED {json.dumps(session['calibration'])}")
         record.save()
         store = Store(run_dir / "replies.jsonl")
+        if store.repaired:
+            session["replies_repaired"] = store.repaired
+            say(f"REPAIRED replies.jsonl: {json.dumps(store.repaired)}")
         done = store.done()
         remaining = [p for p in prompts if p.key not in done]
         timing = Timing()
@@ -815,7 +938,7 @@ def run(
         for block in blocks(remaining):
             todo = list(block)
             while todo:
-                batch = batches(todo, budget, args.limit)[0]
+                batch = batches(todo, budget.tokens, args.limit)[0]
                 todo = [p for p in todo if p not in batch]
                 if guard.check():
                     raise Stopped
@@ -825,8 +948,8 @@ def run(
                     raise Stopped
                 pairs, failed = attempt(engine, batch, args.limit, guard.stopped)
                 if failed is not None:
-                    budget = min(budget, int(failed * 0.75))
-                    say(f"OUT OF MEMORY at {failed} tokens: budget now {budget}")
+                    budget.shrink(int(failed * 0.75), batch)
+                    say(f"OUT OF MEMORY at {failed} tokens: budget now {budget.tokens}")
                 records = []
                 for p, reply, seconds, rows in pairs:
                     records.append(
@@ -853,22 +976,33 @@ def run(
                 ]
                 if failed is None and done_pairs:
                     seconds = pairs[0][2]
-                    if predicted and seconds > SLOW * predicted:
-                        budget = max(int(budget * 0.5), 1)
+                    steps = max(r.tokens_out for _, r in done_pairs)
+                    own = timing.predict([p for p, _ in done_pairs], steps)
+                    if own and seconds > SLOW * own:
+                        budget.shrink(budget.tokens // 2, batch)
                         say(
-                            f"SLOW batch {seconds:.1f} s, {predicted:.1f} s expected: "
-                            f"budget now {budget}"
+                            f"SLOW batch {seconds:.1f} s, {own:.1f} s expected for its "
+                            f"{steps} steps: budget now {budget.tokens}"
                         )
-                    timing.add(
-                        [p for p, _ in done_pairs], [r for _, r in done_pairs], seconds
+                    else:
+                        budget.settle()
+                        timing.add(
+                            [p for p, _ in done_pairs],
+                            [r for _, r in done_pairs],
+                            seconds,
+                        )
+                if "alone" not in record.data and answered >= CALIBRATION_PROMPTS:
+                    record.data["alone"] = alone(
+                        engine, store, prompts, args.limit, guard.stopped, run_dir
                     )
+                    say(f"ALONE {json.dumps(record.data['alone'])}")
                 if (forecast_at is None and answered >= CALIBRATION_PROMPTS) or (
                     forecast_at is not None and time.time() - forecast_at > 600
                 ):
                     forecast_at = time.time()
                     spent = earlier + time.time() - start
                     session["forecast"] = forecast(
-                        prompts, store.done(), timing, budget, args.limit, spent
+                        prompts, store.done(), timing, budget.tokens, args.limit, spent
                     )
                     session["speed"] = {
                         "batches": len(timing.observed),
@@ -880,7 +1014,7 @@ def run(
             finished = store.done()
             part = block[0].part
             got = sum(p.key in finished for p in prompts if p.part == part)
-            say(f"PROGRESS {part}: {got} of {counts[part]}, budget {budget} tokens")
+            say(f"PROGRESS {part}: {got} of {counts[part]}, budget {budget.tokens}")
         session["stop"] = "done"
     except Stopped:
         session["stop"] = guard.reason or "stopped"
@@ -890,6 +1024,10 @@ def run(
     except KeyboardInterrupt:
         session["stop"] = "interrupted"
         status = EXIT_STOPPED
+    except Exception as error:
+        session["stop"] = f"error: {type(error).__name__}: {error}"[:500]
+        status = EXIT_ABORTED
+        say(f"STOP {session['stop']}")
     finally:
         guard.close()
         session["end"] = now()

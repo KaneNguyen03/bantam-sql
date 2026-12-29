@@ -7,7 +7,7 @@ import time
 from collections import Counter
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import Any
 
 import pytest
@@ -98,6 +98,14 @@ def made(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Path]:
     }
 
 
+class Clock:
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def monotonic(self) -> float:
+        return self.now
+
+
 class StandIn:
     out_of_memory: type[BaseException] = MemoryError
 
@@ -107,7 +115,17 @@ class StandIn:
         never_ends: frozenset[str] = frozenset(),
         on_call: Callable[[int], None] | None = None,
         step_seconds: float = 0.0,
+        fail_at: int | None = None,
+        transient: frozenset[str] = frozenset(),
+        drift: bool = False,
+        clock: "Clock | None" = None,
+        revision: str | None = g.REVISION,
     ) -> None:
+        self.fail_at = fail_at
+        self.transient = set(transient)
+        self.drift = drift
+        self.clock = clock
+        self.revision = revision
         self.capacity = capacity
         self.never_ends = never_ends
         self.on_call = on_call
@@ -129,7 +147,12 @@ class StandIn:
         widest = max(self.count(texts))
         if len(texts) * (widest + limit) > self.capacity:
             raise MemoryError("CUDA out of memory (stand-in)")
+        if len(texts) == 1 and texts[0] in self.transient:
+            self.transient.discard(texts[0])
+            raise MemoryError("CUDA out of memory, once (stand-in)")
         self.calls += 1
+        if self.calls == self.fail_at:
+            raise RuntimeError("late failure (stand-in)")
         self.extra = len(texts) * (widest + limit) * 1000
         if self.on_call:
             self.on_call(self.calls)
@@ -142,10 +165,13 @@ class StandIn:
                 time.sleep(self.step_seconds)
         if stop():
             raise g.Stopped
+        mark = " -- in a batch" if self.drift and len(texts) > 1 else ""
+        if self.clock:
+            self.clock.now += 0.03 * steps + 0.0003 * len(texts) * widest
         return [
             g.Reply("x" * limit, limit, "length")
             if t in self.never_ends
-            else g.Reply(f"```sql\nSELECT '{digest(t)}'\n```", 12, "eos")
+            else g.Reply(f"```sql\nSELECT '{digest(t)}'{mark}\n```", 12, "eos")
             for t in texts
         ]
 
@@ -162,7 +188,7 @@ class StandIn:
         self.extra = 0
 
     def describe(self) -> dict[str, Any]:
-        return {"model_revision_loaded": g.REVISION, "device": "stand-in"}
+        return {"model_revision_loaded": self.revision, "device": "stand-in"}
 
 
 def counting(created: list[str]) -> Callable[[str, str], StandIn]:
@@ -301,7 +327,6 @@ def test_a_batch_out_of_memory_is_halved_and_the_budget_lowered(
     assert len(stored) == 70 * 3 + 170 * 2 + 40
     assert "OUT OF MEMORY" in capsys.readouterr().out
     assert max(r["batch_rows"] for r in stored) < g.MAX_ROWS
-    assert max(r["batch_rows"] for r in stored[-100:]) <= 3
 
 
 def test_a_prompt_too_long_for_the_card_alone_is_stored_as_out_of_memory(
@@ -376,7 +401,7 @@ def test_the_run_record_holds_what_the_results_need(made: dict[str, Path]) -> No
     data = record(made)
     assert data["settings"]["model"] == "ibm-granite/granite-4.1-3b"
     assert data["settings"]["revision"] == g.REVISION
-    assert data["settings"]["answer_limit"] == 1024
+    assert data["settings"]["answer_limit"] == 1280
     assert data["settings"]["manifest"] == g.sha256_file(made["manifest"])
     assert data["commit"] is None or len(data["commit"]) == 40
     session = data["sessions"][0]
@@ -415,10 +440,12 @@ def test_a_drive_too_full_for_the_load_means_no_load(made: dict[str, Path]) -> N
     assert not made["slot"].exists()
 
 
-def test_the_deadline_stops_before_a_batch_starts(made: dict[str, Path]) -> None:
-    assert go(made, StandIn(), "--max-minutes", "0.5") == g.EXIT_STOPPED
+def test_an_end_time_too_near_stops_before_the_load(made: dict[str, Path]) -> None:
+    created: list[str] = []
+    code = g.run([*args(made), "--max-minutes", "5"], counting(created), healthy)
+    assert code == g.EXIT_STOPPED and created == []
     assert record(made)["sessions"][0]["stop"] == "deadline"
-    assert replies(made) == []
+    assert replies(made) == [] and not made["slot"].exists()
 
 
 def test_the_stop_lands_within_seconds(made: dict[str, Path]) -> None:
@@ -522,5 +549,213 @@ def test_the_runbook_names_only_flags_and_exit_codes_the_script_has() -> None:
         g.EXIT_STOPPED,
         g.EXIT_ABORTED,
         g.EXIT_REFUSED,
+        1,
     }
     assert f"`{g.REVISION}`" in text
+
+
+@pytest.fixture
+def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
+    fake = Clock()
+    real = g.time
+    monkeypatch.setattr(
+        g,
+        "time",
+        SimpleNamespace(
+            monotonic=fake.monotonic,
+            time=real.time,
+            time_ns=real.time_ns,
+            sleep=real.sleep,
+        ),
+    )
+    return fake
+
+
+def budgets(text: str) -> list[int]:
+    return [int(b) for b in re.findall(r"PROGRESS .*, budget (\d+)", text)]
+
+
+def test_replies_that_run_to_the_limit_do_not_shrink_the_budget(
+    made: dict[str, Path], clock: Clock, capsys: pytest.CaptureFixture[str]
+) -> None:
+    runaway = frozenset(
+        text_for(t) for t in evening.order(made_rows()) if t.id % 33 == 5
+    )
+    engine = StandIn(never_ends=runaway, clock=clock)
+    assert go(made, engine, "--limit", "200") == g.EXIT_DONE
+    out = capsys.readouterr().out
+    calibrated = record(made)["sessions"][0]["calibration"]["budget_tokens"]
+    assert "SLOW" not in out and set(budgets(out)) == {calibrated}
+    assert sum(r["finish"] == "length" for r in replies(made)) > 10
+
+
+def test_a_slow_batch_halves_the_budget_and_it_grows_back(
+    made: dict[str, Path], clock: Clock, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def slow(call: int) -> None:
+        if call == 36:
+            clock.now += 60.0
+
+    engine = StandIn(on_call=slow, clock=clock, capacity=10**12)
+    assert go(made, engine, "--limit", "64") == g.EXIT_DONE
+    out = capsys.readouterr().out
+    calibrated = record(made)["sessions"][0]["calibration"]["budget_tokens"]
+    assert out.count("SLOW batch") == 1
+    assert min(budgets(out)) == calibrated // 2 and budgets(out)[-1] > calibrated // 2
+
+
+def test_the_budget_never_falls_below_one_prompt_and_grows_back_after_calm() -> None:
+    prompt = g.Prompt("a", "no examples", "s", 0, 0, 0, "h", "t", "r", tokens=5000)
+    budget = g.Budget(18000, 18000)
+    budget.shrink(10, [prompt])
+    assert budget.tokens == 5000 + g.ROOM
+    for _ in range(g.GROW_AFTER):
+        budget.settle()
+    assert budget.tokens == int((5000 + g.ROOM) * g.GROWTH)
+    for _ in range(g.GROW_AFTER * 20):
+        budget.settle()
+    assert budget.tokens == 18000
+
+
+def test_a_one_row_out_of_memory_is_tried_once_more(made: dict[str, Path]) -> None:
+    once = frozenset({"october 7"})
+    engine = StandIn(transient=once, capacity=40 + 64)
+    assert go(made, engine, "--limit", "64") == g.EXIT_DONE
+    seven = [r for r in replies(made) if r["set"] == "minidev-2026" and r["id"] == 7]
+    assert [r["finish"] for r in seven] == ["eos"]
+
+
+def test_a_late_error_ends_as_a_named_stop(made: dict[str, Path]) -> None:
+    code = go(made, StandIn(fail_at=4))
+    session = record(made)["sessions"][0]
+    assert code == g.EXIT_ABORTED
+    assert session["stop"] == "error: RuntimeError: late failure (stand-in)"
+    assert session["slot_released"] is True and len(replies(made)) > 0
+
+
+def test_a_load_error_ends_as_a_named_stop(made: dict[str, Path]) -> None:
+    def broken(model: str, revision: str) -> StandIn:
+        raise OSError("no cached files for the model")
+
+    code = g.run(args(made), broken, healthy, poll=0.01)
+    session = record(made)["sessions"][0]
+    assert code == g.EXIT_ABORTED
+    assert session["stop"] == "error: OSError: no cached files for the model"
+    assert not made["slot"].exists()
+
+
+@pytest.mark.parametrize("loaded", ["0" * 40, None])
+def test_a_loaded_revision_that_is_not_the_pinned_one_is_refused(
+    made: dict[str, Path], loaded: str | None
+) -> None:
+    assert go(made, StandIn(revision=loaded)) == g.EXIT_REFUSED
+    assert record(made)["sessions"][0]["stop"] == "wrong-revision"
+
+
+def test_one_unreadable_read_of_the_slot_is_not_a_loss(tmp_path: Path) -> None:
+    slot = g.Slot(tmp_path / "busy")
+    assert slot.take()
+    reads = iter([None, slot.line, None, None])
+    real = slot.first_line
+    slot.first_line = lambda: next(reads, real())
+    guard = g.Guard(tmp_path / "STOP", slot, None, healthy)
+    assert guard.check() is None
+    assert guard.check() is None
+    assert guard.check() is None
+    assert guard.check() == "slot-lost"
+
+
+def test_the_slot_and_the_record_survive_a_file_held_open(
+    made: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(g, "RETRY_SECONDS", 0.0)
+    held = {"unlink": 2, "replace": 2}
+    real_unlink, real_replace = Path.unlink, Path.replace
+
+    def unlink(self: Path, missing_ok: bool = False) -> None:
+        if self == made["slot"] and held["unlink"]:
+            held["unlink"] -= 1
+            raise PermissionError("held open (stand-in)")
+        real_unlink(self, missing_ok=missing_ok)
+
+    def replace(self: Path, target: Any) -> Path:
+        if self.name == "run.tmp" and held["replace"]:
+            held["replace"] -= 1
+            raise PermissionError("held open (stand-in)")
+        return real_replace(self, target)
+
+    monkeypatch.setattr(Path, "unlink", unlink)
+    monkeypatch.setattr(Path, "replace", replace)
+    assert go(made, StandIn()) == g.EXIT_DONE
+    assert record(made)["sessions"][0]["slot_released"] is True
+    assert not made["slot"].exists()
+
+
+def test_a_file_held_open_for_good_is_reported_and_nothing_is_lost(
+    made: dict[str, Path],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(g, "RETRY_SECONDS", 0.0)
+    real_unlink, real_replace = Path.unlink, Path.replace
+
+    def unlink(self: Path, missing_ok: bool = False) -> None:
+        if self == made["slot"]:
+            raise PermissionError("held open (stand-in)")
+        real_unlink(self, missing_ok=missing_ok)
+
+    def replace(self: Path, target: Any) -> Path:
+        if self.name == "run.tmp" and record_path_exists(made):
+            raise PermissionError("held open (stand-in)")
+        return real_replace(self, target)
+
+    monkeypatch.setattr(Path, "unlink", unlink)
+    monkeypatch.setattr(Path, "replace", replace)
+    assert go(made, StandIn()) == g.EXIT_DONE
+    out = capsys.readouterr().out
+    assert "SLOT FILE NOT REMOVED" in out and "RUN RECORD NOT SAVED" in out
+    aside = sorted(made["run"].glob("run-unsaved-*.json"))
+    assert aside and json.loads(aside[-1].read_text())["sessions"][0]["stop"] == "done"
+    assert len(replies(made)) == 70 * 3 + 170 * 2 + 40
+
+
+def record_path_exists(made: dict[str, Path]) -> bool:
+    return (made["run"] / "run.json").exists()
+
+
+def test_repair_reads_a_bom_keeps_good_lines_and_a_copy(tmp_path: Path) -> None:
+    lines = [json.dumps({"form": "f", "set": "s", "id": i}) for i in range(5)]
+    lines[2] = '{"form": "f", "se'
+    path = tmp_path / "replies.jsonl"
+    path.write_bytes(b"\xef\xbb\xbf" + "\n".join(lines).encode() + b"\n")
+    store = g.Store(path)
+    assert [r["id"] for r in store.records] == [0, 1, 3, 4]
+    assert store.repaired is not None and store.repaired["dropped"] == 1
+    assert (tmp_path / store.repaired["copy"]).read_bytes().startswith(b"\xef\xbb\xbf")
+
+
+def test_stop_txt_stops_the_run_as_stop_does(made: dict[str, Path]) -> None:
+    stop_file = made["run"] / "STOP"
+
+    def stop_at(call: int) -> None:
+        if call == 3:
+            stop_file.with_name("STOP.txt").write_text("")
+
+    code = go(made, StandIn(on_call=stop_at), "--stop-file", str(stop_file))
+    assert code == g.EXIT_STOPPED and record(made)["sessions"][0]["stop"] == "stop-file"
+
+
+@pytest.mark.parametrize(("drift", "differ"), [(False, 0), (True, 20)])
+def test_twenty_prompts_are_answered_alone_and_compared(
+    made: dict[str, Path], drift: bool, differ: int
+) -> None:
+    assert go(made, StandIn(drift=drift)) == g.EXIT_DONE
+    found = record(made)["alone"]
+    assert (found["compared"], found["differ"]) == (20, differ)
+    assert len((made["run"] / "alone.jsonl").read_text().splitlines()) == 20
+
+
+def test_the_manifest_hash_is_the_same_from_either_line_ending(tmp_path: Path) -> None:
+    (tmp_path / "lf").write_bytes(b'{"a": 1,\n "b": 2}\n')
+    (tmp_path / "crlf").write_bytes(b'{"a": 1,\r\n "b": 2}\r\n')
+    assert g.sha256_file(tmp_path / "lf") == g.sha256_file(tmp_path / "crlf")
