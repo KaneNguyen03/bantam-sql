@@ -338,7 +338,7 @@ Run on 29 December 2026 on Linux (arm64), uv 0.14.0, Python 3.12.16, with `UV_LO
 | ------------------- | ------------------------------------------------------------------------------ |
 | `npm run lint`      | pass; `ruff`, `ruff format` and `tools/no_comments.py` read the new files      |
 | `npm run typecheck` | pass; `mypy` (strict) reads 43 source files, `training/generate.py` among them |
-| `npm test`          | pass: Vitest 158 tests; pytest 408 tests, of which 60 are entry 9's            |
+| `npm test`          | pass: Vitest 158 tests; pytest 421 tests, of which 60 are entry 9's            |
 | `npm run build`     | pass                                                                           |
 
 The whole suite then ran three times in a row on the head; the results go in the pull request's "logs" comment.
@@ -416,3 +416,32 @@ On 29 December 2026, before the measuring run, the planner set the drive floor a
 The runbook gives the start in the attack's order: detached and hidden with both outputs in files, `-X utf8`, the card's two looks, memory, no restart pending, the drive, the calibration's figures, the alone check, and `--max-minutes` on every further start.
 
 Points 3 and 4 run only on the card and on Windows, so no test here covers them. The others each have a test against the stand-in, red with the change taken out.
+
+## 15. The closing review of pull request 6
+
+Pull request 6 was merged with one condition and notes, which are fixed in this pull request's first commit after taking `main` in.
+
+- **R1:** the large model's stored request may hold `model`, `max_tokens` and `messages` and nothing else.
+  - `model` is `claude-haiku-5-5`, now named in plan 4.1.
+  - `max_tokens` is exactly 16,000.
+  - `messages` is one user message holding the pinned prompt. Each stored answer carries the hash of the prompt it was sent, which must equal the manifest's new `prompt_user`: BIRD's prompt less its two step sentences, with no chat tokens, for all 2,034 questions. Nothing else in the manifest moved.
+  - Red first, each alone: a stop sequence, a system prompt, another model, no model, other messages, 4,096 and 32,000 tokens, and a wrong prompt hash in one row. On the reviewer's own runs, a stop sequence that cut every known answer had turned a stop into "go on"; now the run is refused.
+- **Which other field of a stored run can change the word without being checked?**
+  - Checked now:
+    - the set, which must be held whole and once (N11);
+    - the step limit, the byte limit, `temp_store` and the SQLite version, which must be equal between the two runs (N13);
+    - the large model's request and prompt hashes.
+  - Not checkable from the stored run:
+    - the scores themselves, which CI recomputes only where the stored predictions exist (entry 9's stored scores keep each reply's hash);
+    - the small model's prompt in a stored run of `words.load`, which has no prompt hash;
+    - which run of the large model and which adapters are the ones registered.
+
+  The last two are limits for entries 8 and 12, in the plan: name the run and the adapter hashes in the log before the other result is seen.
+
+- **N10:** a complete answer followed by prose that mentions the fence marks is no answer; it is in the entry 6 log's table, with a fixture.
+- **N11:** a stored run with two rows for one question is refused.
+- **N12:** limit for entry 5b, in the plan.
+- **N13:** the byte limit and `temp_store` stand in the report's header and in a stored run's settings. Dev 154's one-grain change is in the entry 6 log.
+- **N14:** the byte cap is tested with a text result too.
+- **N15:** the parenthesis is closed, entry 16's limit stands under entry 16, and N2's limit is in plan entry 9.
+- **The runbook** was corrected in the commit before: the start through WMI or a window from the Start menu after a sleeper, the checks first, `--max-minutes` on the first start, the budget under the cap, and what a finished run is. `training/generate.py` keeps its hash, `d4adbbc2…`: the run uses `cebb533`.

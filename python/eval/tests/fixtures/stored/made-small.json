@@ -6,6 +6,8 @@
   "hardware": "made fixture",
   "sqlite_version": "3.55.0",
   "step_limit": 2500000000,
+  "byte_limit": 67108864,
+  "temp_store": "MEMORY",
   "rows": [
     {
       "id": 0,

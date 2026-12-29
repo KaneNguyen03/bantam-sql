@@ -6,6 +6,8 @@
  "row_limit": 1000000,
  "heap_limit": 1073741824,
  "wall_limit": 120.0,
+ "byte_limit": 67108864,
+ "temp_store": "MEMORY",
  "calibration": {
   "references": {
    "dev-20251106": {

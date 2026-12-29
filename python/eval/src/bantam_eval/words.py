@@ -16,7 +16,9 @@ VERSIONS = ("three examples", "general adapter", "narrow adapter")
 LARGE = "cheap large model"
 GROUPS = ("known", "unknown")
 LARGE_MAX_TOKENS = 16_000
-NOT_SENT = ("thinking", "effort", "output_config", "temperature", "top_p", "top_k")
+LARGE_MODEL = "claude-haiku-5-5"
+REQUEST_KEYS = ("model", "max_tokens", "messages")
+USER_MESSAGE = [{"role": "user", "content": "prompt_user"}]
 
 
 @dataclass(frozen=True)
@@ -57,6 +59,8 @@ def load(path: Path) -> dict[str, Any]:
         "commit",
         "sqlite_version",
         "step_limit",
+        "byte_limit",
+        "temp_store",
         "rows",
     ):
         if key not in stored:
@@ -66,7 +70,10 @@ def load(path: Path) -> dict[str, Any]:
         for r in json.loads(MANIFEST.read_text("utf-8"))["rows"]
         if r["set"] == stored["set"]
     }
-    held = {r["id"] for r in stored["rows"]}
+    ids = [r["id"] for r in stored["rows"]]
+    for question in sorted(i for i in set(ids) if ids.count(i) > 1)[:1]:
+        raise ValueError(f"{path.name} holds two rows for question {question}")
+    held = set(ids)
     if held != pinned:
         raise ValueError(
             f"{path.name} holds {len(held & pinned)} of the {len(pinned)} questions "
@@ -97,7 +104,7 @@ def paired_scores(
 ) -> tuple[list[float], list[float], list[str]]:
     if first["set"] != second["set"]:
         raise ValueError("the two runs answer different sets")
-    for key in ("step_limit", "sqlite_version"):
+    for key in ("step_limit", "byte_limit", "temp_store", "sqlite_version"):
         if first.get(key) != second.get(key):
             raise ValueError(f"the two runs were scored with another {key}")
     if score not in RIGHT_OR_WRONG:
@@ -175,17 +182,26 @@ def gain(
     )
 
 
-def check_request(run: dict[str, Any]) -> None:
+def check_request(run: dict[str, Any], manifest: list[dict[str, Any]]) -> None:
     request = run.get("request")
     if not isinstance(request, dict):
         raise ValueError(f"the {LARGE}'s run holds no stored request")
-    for key in NOT_SENT:
-        if key in request:
-            raise ValueError(f"the {LARGE}'s request sent {key}")
+    for key in sorted(set(request) - set(REQUEST_KEYS)):
+        raise ValueError(f"the {LARGE}'s request sent {key}")
+    if request.get("model") != LARGE_MODEL:
+        raise ValueError(f"the {LARGE}'s request names {request.get('model')}")
     if request.get("max_tokens") != LARGE_MAX_TOKENS:
         raise ValueError(
             f"the {LARGE}'s request needs a max_tokens of {LARGE_MAX_TOKENS}"
         )
+    if request.get("messages") != USER_MESSAGE:
+        raise ValueError(f"the {LARGE}'s request must hold one user message")
+    pinned = {r["id"]: r.get("prompt_user") for r in manifest if r["set"] == run["set"]}
+    for row in run["rows"]:
+        if row.get("prompt") != pinned.get(row["id"]):
+            raise ValueError(
+                f"question {row['id']}: the {LARGE} was not sent the pinned prompt"
+            )
 
 
 def pilot(
@@ -197,7 +213,7 @@ def pilot(
     if unknown or BASE not in runs:
         raise ValueError(f"the pilot compares {BASE!r}, {VERSIONS} and {LARGE!r}")
     if LARGE in runs:
-        check_request(runs[LARGE])
+        check_request(runs[LARGE], manifest)
     gains = [
         gain(runs, version, BASE, group, manifest, score)
         for version in VERSIONS

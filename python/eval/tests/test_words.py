@@ -188,7 +188,9 @@ def test_two_runs_on_different_sets_are_refused(
         words.verdict(runs[0], other, manifest)
 
 
-@pytest.mark.parametrize("key", ["step_limit", "sqlite_version"])
+@pytest.mark.parametrize(
+    "key", ["step_limit", "byte_limit", "temp_store", "sqlite_version"]
+)
 def test_two_runs_scored_under_other_limits_are_refused(
     manifest: list[dict[str, Any]],
     runs: tuple[dict[str, Any], dict[str, Any]],
@@ -236,6 +238,13 @@ PILOT_RIGHT: dict[str, Callable[[dict[str, Any]], bool]] = {
 }
 
 
+REQUEST: dict[str, Any] = {
+    "model": "claude-haiku-5-5",
+    "max_tokens": 16_000,
+    "messages": [{"role": "user", "content": "prompt_user"}],
+}
+
+
 def made_run(
     manifest: list[dict[str, Any]], name: str, right: Callable[[dict[str, Any]], bool]
 ) -> dict[str, Any]:
@@ -246,6 +255,7 @@ def made_run(
             "official": int(right(r)),
             "strict": int(right(r)),
             "valid": True,
+            **({"prompt": r["prompt_user"]} if name == words.LARGE else {}),
         }
         for r in manifest
         if r["set"] == "dev-20251106"
@@ -257,11 +267,7 @@ def made_run(
         "rows": rows,
     }
     if name == words.LARGE:
-        run["request"] = {
-            "model": "claude-haiku-5-5",
-            "max_tokens": 16_000,
-            "messages": [],
-        }
+        run["request"] = dict(REQUEST)
     return run
 
 
@@ -387,12 +393,24 @@ def test_the_queue_of_suspected_references(manifest: list[dict[str, Any]]) -> No
     ("request_", "message"),
     [
         (None, "holds no stored request"),
-        ({"model": "m", "max_tokens": 4096, "messages": []}, "max_tokens of 16000"),
-        ({"model": "m", "max_tokens": 16_000, "temperature": 0}, "sent temperature"),
-        ({"model": "m", "max_tokens": 16_000, "thinking": {}}, "sent thinking"),
+        ({**REQUEST, "max_tokens": 4096}, "max_tokens of 16000"),
+        ({**REQUEST, "max_tokens": 32_000}, "max_tokens of 16000"),
+        ({**REQUEST, "temperature": 0}, "sent temperature"),
+        ({**REQUEST, "thinking": {}}, "sent thinking"),
+        ({**REQUEST, "output_config": {"effort": "low"}}, "sent output_config"),
+        ({**REQUEST, "stop_sequences": ["```sql"]}, "sent stop_sequences"),
+        ({**REQUEST, "system": "Be brief."}, "sent system"),
+        ({**REQUEST, "model": "claude-haiku-4-5"}, "names claude-haiku-4-5"),
+        ({k: v for k, v in REQUEST.items() if k != "model"}, "names None"),
         (
-            {"model": "m", "max_tokens": 16_000, "output_config": {"effort": "low"}},
-            "sent output_config",
+            {
+                **REQUEST,
+                "messages": [
+                    *REQUEST["messages"],
+                    {"role": "assistant", "content": "x"},
+                ],
+            },
+            "one user message",
         ),
     ],
 )
@@ -418,3 +436,31 @@ def test_the_verdict_counts_the_rows_the_wall_stopped(
     large["rows"][9]["reference_status"] = "wall_limit"
     large["rows"][3]["status"] = "wall_limit"
     assert words.verdict(small, large, manifest).walled == 2
+
+
+def test_a_stop_sequence_cannot_turn_a_stop_into_go_on(
+    manifest: list[dict[str, Any]], pilot_runs: dict[str, dict[str, Any]]
+) -> None:
+    every = made_run(manifest, words.LARGE, lambda r: True)
+    assert words.pilot({**pilot_runs, words.LARGE: every}, manifest).goes_on is False
+    cut = made_run(manifest, words.LARGE, lambda r: r["group"] != "known")
+    cut["request"] = {**REQUEST, "stop_sequences": ["```sql"]}
+    with pytest.raises(ValueError, match="sent stop_sequences"):
+        words.pilot({**pilot_runs, words.LARGE: cut}, manifest)
+
+
+def test_the_large_model_must_have_been_sent_the_pinned_prompt(
+    manifest: list[dict[str, Any]], pilot_runs: dict[str, dict[str, Any]]
+) -> None:
+    large = copy.deepcopy(pilot_runs[words.LARGE])
+    large["rows"][5]["prompt"] = "0" * 16
+    with pytest.raises(ValueError, match="was not sent the pinned prompt"):
+        words.pilot({**pilot_runs, words.LARGE: large}, manifest)
+
+
+def test_a_stored_run_with_two_rows_for_one_question_is_refused(tmp_path: Path) -> None:
+    stored = json.loads((STORED / "made-small.json").read_text())
+    stored["rows"].append(dict(stored["rows"][0]))
+    (tmp_path / "run.json").write_text(json.dumps(stored))
+    with pytest.raises(ValueError, match="two rows for question 0"):
+        words.load(tmp_path / "run.json")

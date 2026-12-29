@@ -21,6 +21,10 @@ NOTICE = (
     "(October 2026), by the BIRD team, CC BY-SA 4.0. No question, evidence or SQL "
     "text is included. See docs/testsets.md."
 )
+USER_FORM = (
+    "the user message alone, for a model reached through an API:"
+    " BIRD's prompt_template.txt less its two step sentences, no chat tokens"
+)
 FULL_TEMPLATE_FORM = (
     "entry 9's extra row, on the known questions only: the same chat form"
     " holding BIRD's prompt_template.txt whole"
@@ -68,6 +72,9 @@ def row(
         "flags": flags(record["SQL"]),
         "sql": prompt.digest(record["SQL"]),
         "prompt": prompt.digest(prompt.zero_shot(template, schemas, current)),
+        "prompt_user": prompt.digest(
+            prompt.bird_prompt(template, schemas[current.db_id], current)
+        ),
     }
     if pool is not None:
         examples = prompt.draw_examples(current, pool)
@@ -122,6 +129,7 @@ def build(root: Path) -> dict[str, Any]:
             "form": PROMPT_FORM,
             "examples": f"{prompt.EXAMPLES} from the same database, {prompt.DRAW_SALT}",
             "full_template": FULL_TEMPLATE_FORM,
+            "user": USER_FORM,
         },
         "counts": {
             name: counts([r for r in rows if r["set"] == name]) for name in sets

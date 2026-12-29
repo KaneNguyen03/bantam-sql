@@ -18,9 +18,11 @@ from bantam_data.sources import File
 from bantam_eval import official
 from bantam_eval.answer import read
 from bantam_eval.execute import (
+    BYTE_LIMIT,
     HEAP_LIMIT,
     ROW_LIMIT,
     STEP_LIMIT,
+    TEMP_STORE,
     WALL_LIMIT,
     Limits,
     Result,
@@ -486,6 +488,8 @@ def main() -> int:
         "row_limit": ROW_LIMIT,
         "heap_limit": HEAP_LIMIT,
         "wall_limit": WALL_LIMIT,
+        "byte_limit": BYTE_LIMIT,
+        "temp_store": TEMP_STORE,
     }
     REPORT.parent.mkdir(parents=True, exist_ok=True)
 

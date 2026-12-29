@@ -20,6 +20,7 @@ from bantam_eval.execute import (
     HEAP_LIMIT,
     ROW_LIMIT,
     STEP_LIMIT,
+    TEMP_STORE,
     WALL_LIMIT,
     Limits,
     Result,
@@ -183,6 +184,8 @@ def score_run(
             "row_limit": limits.rows,
             "heap_limit": limits.heap,
             "wall_limit": limits.wall,
+            "byte_limit": limits.bytes,
+            "temp_store": TEMP_STORE,
             "sqlite_version": sqlite3.sqlite_version,
         },
         "parts": {

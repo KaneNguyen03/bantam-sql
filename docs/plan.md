@@ -256,7 +256,7 @@ The 100,000 requests a day are per account, but static assets are free and unlim
 "Matches" is out of reach on the fresh set unless the models disagree on few items. The site therefore always prints the interval beside the word, and the generator emits "inconclusive" whenever the rules give nothing else. At 80% power, 150 items detect gaps of about 7 to 12.5 points.
 
 Amended 29 December 2026 (entry 6):
-- **The score.** The word is drawn from strict EX, as entry 6 proposes, because the official EX counts a list in the wrong order and a lost duplicate as right. The official EX is printed beside it. Amended 29 December 2026 (review of pull request 6, decided by the planner: this stands, and every number on the site names its score, "strict EX" or "BIRD's official EX" (entries 14 and 16). The pilot is decided by the official EX instead, as 4.1 fixes.
+- **The score.** The word is drawn from strict EX, as entry 6 proposes, because the official EX counts a list in the wrong order and a lost duplicate as right. The official EX is printed beside it. Amended 29 December 2026 (review of pull request 6, decided by the planner): this stands, and every number on the site names its score, "strict EX" or "BIRD's official EX" (entries 14 and 16). The pilot is decided by the official EX instead, as 4.1 fixes.
 - **The interval.** The percentile interval of 10,000 paired resamples with seed 20261229, rounded to two decimals before the rule is applied. Beside it stand the interval that resamples whole databases and McNemar's exact test.
 - **The minimum.** A word needs at least 75 paired questions, on a whole set and on a slice; below that the site prints the interval and no word. At 30, the design brief's proposal, the half-width at zero difference is about ±16 points when the models disagree on 20% of questions; at 75 it is about ±10 (normal approximation, computed by entry 6).
 - **Slices** are only those fixed before any run: the length band, the shape of the reference query, whether evidence is given, and the known or unknown group (`words.SLICES`). Any other is refused.
@@ -308,7 +308,7 @@ Added 29 December 2026 (entry 4a), after Kane chose to narrow the job and to try
     3. **One narrow adapter:** its data, its settings and its seed are frozen and hashed before the general adapter's result on the known questions is looked at. A second one is a second pilot, and the site and the log say that it is the second.
     4. **The bootstrap:** 10,000 resamples, seed 20261229, in the code.
   - Amended 29 December 2026 (review of pull request 6, decided by the planner before any number exists, because the large model's run and the general adapter still left choices to somebody who wants to go on):
-    1. **Haiku 5.5's request** sends no thinking parameter, no effort and no temperature, and `max_tokens` 16,000, so that no answer is cut and nobody can win by cutting one. `words.pilot` refuses a run of the large model without its stored request, or with any of those sent, or with another `max_tokens`.
+    1. **Haiku 5.5's request** sends no thinking parameter, no effort and no temperature, and `max_tokens` 16,000, so that no answer is cut and nobody can win by cutting one. `words.pilot` refuses a run of the large model without its stored request, or with any of those sent, or with another `max_tokens`. Amended 29 December 2026 (closing review of pull request 6): the stored request holds `model`, `max_tokens` and `messages` and nothing else, so no `stop_sequences`, no `system` prompt, no sampling or thinking field; `model` is `claude-haiku-5-5`; `max_tokens` is exactly 16,000; `messages` is one user message holding the pinned prompt, whose hash each stored answer carries and the manifest pins (`prompt_user`: BIRD's prompt less its two step sentences, with no chat tokens).
     2. **One run** of Haiku 5.5, its request and its answers stored whole. Every other run of it is a row that decides nothing.
     3. **One general adapter as well as one narrow adapter,** each frozen and hashed before the other's result on the known questions is seen. A second pair is a second pilot, and the site and the log call it that.
 - **No verdict word.** Large models may have seen these public questions, so the pilot gets no verdict word on the site. Its numbers go to `docs/qa/` with their intervals.
@@ -374,7 +374,7 @@ Each entry is one pull request, reviewed independently and merged after QA.
    - Amended 29 December 2026 (entry 4a): split in two. **4a, now:** the test files: BIRD dev 2025-11-06 and the October mini-dev pinned by revision and SHA-256, their databases pinned by checksum, the manifest, every reference query run read-only, the frozen prompt and its worked examples, and the overlap with BIRD's published training questions. **4b, after Anthropic's answer (4.1):** the training data builder, the token limit, the data card and the pairs for the known databases, from a local open-licence model. Amended 29 December 2026 (review of pull request 5): entry 12 owns the length limit (`max_seq_length`, 2.3); 4b builds the data under it and reports the lengths.
 5. **Fresh held-out set** (private), drafted, checked and adjudicated as in section 4. **Owner** (checking, home slot).
    - Verifiable: every reference runs and returns a non-empty result, and the adjudication log is in `docs/qa/`. Depends on: 4, Owner decision 7.
-   - Amended 29 December 2026 (entry 4a): split in two. **5a:** the three known databases, from open data, each 25 MiB or less, with descriptions from the publisher or a person (rule 9); Kane approves the topics. **5b:** the private questions, after the pilot's decision, frozen before any training pair for those databases; their size, mix and authors are decided here (4.1).
+   - Amended 29 December 2026 (entry 4a): split in two. **5a:** the three known databases, from open data, each 25 MiB or less, with descriptions from the publisher or a person (rule 9); Kane approves the topics. **5b:** the private questions, after the pilot's decision, frozen before any training pair for those databases; their size, mix and authors are decided here (4.1). Amended 29 December 2026 (closing review of pull request 6): limit for 5b: `words.load` reads only the sets in `testsets/manifest.json`, so the private questions' ids go into a manifest it reads before any run of them can be scored.
 
 **Phase B: evaluation before what it judges**
 
@@ -387,6 +387,7 @@ Each entry is one pull request, reviewed independently and merged after QA.
 8. **Frontier runner and cost calculator, with no key.** Tested on recorded API responses; zero-shot and 3-shot templates; a reasoning-settings field.
    - Verifiable: recorded fixtures produce the expected predictions and costs. Depends on: 6.
    - Amended 29 December 2026 (entry 4a): goes on now, with no key. Its worked examples come by the rule of entry 4a, so the large models see what the small one sees; the cheap large model of the pilot uses it.
+   - Amended 29 December 2026 (closing review of pull request 6): limit for this entry: the large model's one run is named in its log, with the hash of its stored request and answers, before the narrow adapter's result is seen. Nothing in the code can tell that run from another.
 9. **Base-model baseline and contamination probe** on both test sets. **Owner** (slot).
    - Verifiable: stored predictions and a probe report in `docs/results/`. Depends on: 2, 5, 6.
    - Amended 29 December 2026 (entry 4a): the untuned rows go on now, in one card evening: untuned Granite, without and with worked examples, on all 1,534 BIRD dev questions and on the October set. Amended 29 December 2026 (review of pull request 5): worked examples on BIRD dev only, since the October set has none (entry 4a log); and the length of a card evening for these replies is not measured. The tuned rows wait for 12. It no longer waits for 5.
@@ -403,6 +404,7 @@ Each entry is one pull request, reviewed independently and merged after QA.
 12. **Full fine-tuning run.** Config, seeds, checkpoints, adapter, stored predictions, draft model card. **Owner** (slots). Amended 29 December 2026 (review of entry 2): before the real run, one step at the longest training example and a kill and resume, both on the card; it also sets `max_seq_length`.
     - Verifiable: CI scores the stored predictions. Depends on: 2, 4, 6, 9, Owner decision 9.
     - Amended 29 December 2026 (entry 4a): waits for Anthropic's answer (decision 13). Then it splits in three: the general adapter (BIRD's training set); the pilot's narrow adapter (pairs for the three BIRD databases, discarded after the pilot); and, if the pilot passes, the narrow adapter for entry 5's databases.
+    - Amended 29 December 2026 (closing review of pull request 6): limit for this entry: the two adapters' hashes are named in its log, the general adapter's before the narrow adapter's result on the known questions is seen and the narrow adapter's before the general one's; nothing in the code checks them.
 13. **Quantisation sweep:** predictions, size and RAM for each quantisation.
     - Verifiable: CI checks the paired interval of the drop. Depends on: 11, 12.
 
@@ -416,10 +418,10 @@ Each entry is one pull request, reviewed independently and merged after QA.
     - Verifiable: an end-to-end test and screenshots. Depends on: 13, 14.
 16. **Error gallery and method page.**
     - Verifiable: each card links to a prediction ID, and the accessibility check passes. Depends on: 13, 14.
+    - Amended 29 December 2026 (review of pull request 6): limit for this entry: the method page names the score at every number, strict EX for the word and BIRD's official EX beside it, and says why (49 of 70 answers with the order flipped and 12 of 404 real frontier answers right only as sets count as right under the official EX, by the review's count).
 
 **Phase E: frontier comparison, gated on the budget**
 
-    - Amended 29 December 2026 (review of pull request 6): limit for this entry: the method page names the score at every number, strict EX for the word and BIRD's official EX beside it, and says why (49 of 70 answers with the order flipped and 12 of 404 real frontier answers right only as sets count as right under the official EX, by the review's count).
 17. **Paid frontier run.** Prices and data terms re-read; zero-shot and 3-shot; reasoning fixed; memorisation probe. **Owner.** First entry that needs the budget.
     - Verifiable: predictions for every item, and cost within 5% of the console. Depends on: 5, 7, 8, Owner decision 4.
 18. **Frontier latency,** filling the frontier columns and regenerating the wording. **Owner** (small spend).

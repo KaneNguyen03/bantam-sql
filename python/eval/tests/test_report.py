@@ -5,7 +5,14 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from bantam_eval.execute import HEAP_LIMIT, ROW_LIMIT, STEP_LIMIT, WALL_LIMIT
+from bantam_eval.execute import (
+    BYTE_LIMIT,
+    HEAP_LIMIT,
+    ROW_LIMIT,
+    STEP_LIMIT,
+    TEMP_STORE,
+    WALL_LIMIT,
+)
 
 ROOT = Path(__file__).resolve().parents[3]
 REPORT = ROOT / "docs" / "results" / "entry-06-scorer-check.json"
@@ -24,6 +31,8 @@ def test_the_report_was_made_with_the_limit_and_sqlite_of_this_code(
     assert report["row_limit"] == ROW_LIMIT
     assert report["heap_limit"] == HEAP_LIMIT
     assert report["wall_limit"] == WALL_LIMIT
+    assert report["byte_limit"] == BYTE_LIMIT
+    assert report["temp_store"] == TEMP_STORE
     assert report["sqlite_version"] == sqlite3.sqlite_version
 
 
