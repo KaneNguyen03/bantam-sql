@@ -55,6 +55,15 @@ Entry 6 built the scorer, the statistics and the verdict words; its log is [qa/e
 - **A word needs 75 questions,** on a whole set and on a slice; the design brief's 30 is not taken (4).
 - **Risks and "Not verified" lines** follow (9, 10).
 
+## Changes on 29 December 2026, before the first evening on the card (entry 9, first part)
+
+Entry 9's first part builds what the first evening on the card needs, before the evening; its log is [qa/entry-09-baseline.md](qa/entry-09-baseline.md) and the runbook for the person at the card is [runbook-evening.md](runbook-evening.md). Each change below is marked "Amended 29 December 2026 (entry 9, first part)" where it stands.
+
+- **The evening's order** is fixed, so that a cut leaves whole answers to a drawn part of each set (7.1, entry 9).
+- **The replies' text is not committed:** it quotes BIRD's text. The repository holds each reply's hash and its scores (4).
+- **The memorisation probe waits** for the private questions it is to be compared with (4).
+- **Risks and "Not verified" lines** follow (9, 10).
+
 ## 1. What a visitor can do and see
 
 The demo in two minutes:
@@ -212,8 +221,10 @@ The 100,000 requests a day are per account, but static assets are free and unlim
 **Contamination.**
 - Zero train/test overlap (exact and normalised SQL, near-duplicate questions); CI fails on any. Amended 29 December 2026 (entry 4a): for the public sets against BIRD's published training questions, CI fails on a shared database, an exact normalised question or query, or a near copy on the same database; near copies across databases are listed (entry 4a log).
 - A memorisation probe: the model gets the question plus the first 30% of the reference SQL, and exact completions are counted. It runs on the base model (entry 9) and on the frontier models (entry 17), on mini-dev against the fresh set.
+  - Amended 29 December 2026 (entry 9, first part): the probe does not run on the first evening. It compares public questions with the private ones, which do not exist until after the pilot's decision (4.1); a rate on public questions alone cannot tell memory from skill on short queries; its prompt form (the question and 30% of the reference) is not pinned; and it would take minutes the evening needs for the rows that decide the pilot. It runs on the untuned model when the private questions exist, beside entry 17's probe of the frontier models.
 
 **Scoring (entry 6).**
+- Amended 29 December 2026 (entry 9, first part): **stored replies of the BIRD questions.** A reply quotes BIRD's text (its table and column names, the question's values), so the repository holds, for each reply, the hash of its prompt and of its text, its tokens, how it ended, its reading and its scores (`docs/results/entry-09/`), and no text. The replies themselves stay with Kane, and anybody holding them can check them against the hashes and score them again. They are scored where they are, with BIRD's databases fetched there; CI recomputes every figure from the stored scores.
 - The official BIRD EX is `set(predicted) == set(reference)`, with a 30 s timeout, and every error scores 0 ([evaluation_ex.py](https://raw.githubusercontent.com/bird-bench/mini_dev/main/evaluation/evaluation_ex.py)). It is kept for agreement with the official scorer.
 - Added: a strict variant (multiset comparison, order-sensitive when the reference has `ORDER BY`); EX with empty-reference items excluded; Soft-F1; valid-SQL rate; refusal accuracy; and a "suspected reference error" adjudication queue.
 - The SQLite version is pinned, and `sqlite_version()` is recorded in CI and in sql.js, because the browser's 5 s limit can disagree with the scorer's 30 s.
@@ -375,6 +386,7 @@ Each entry is one pull request, reviewed independently and merged after QA.
 9. **Base-model baseline and contamination probe** on both test sets. **Owner** (slot).
    - Verifiable: stored predictions and a probe report in `docs/results/`. Depends on: 2, 5, 6.
    - Amended 29 December 2026 (entry 4a): the untuned rows go on now, in one card evening: untuned Granite, without and with worked examples, on all 1,534 BIRD dev questions and on the October set. Amended 29 December 2026 (review of pull request 5): worked examples on BIRD dev only, since the October set has none (entry 4a log); and the length of a card evening for these replies is not measured. The tuned rows wait for 12. It no longer waits for 5.
+   - Amended 29 December 2026 (entry 9, first part): split in two. **The first part, now:** `training/generate.py` (the model loaded once, greedy, replies stored as they come, a stop loses at most the running batch, a new start goes on), the evening's order, the first minutes as a measurement, the command from stored replies to results (`uv run python -m bantam_eval.baseline`), and the runbook. **The second part, after the evening:** the stored scores, the results and the page, and the plan's figures. The order of the evening, each part whole before the next, each drawn by question so that a cut part is a fair sample: the 528 known questions; the 1,006 unknown; the October 500; the 528 known with worked examples; the 1,006 unknown with worked examples; last the extra row, the 528 known with BIRD's full template. A reply may be 1,024 tokens long, above every reference query of both sets.
 10. **CI smoke model.** `ggml-org/Qwen3.5-0.8B-GGUF`, which the llama.cpp README lists, or a Granite equivalent if entry 2 fails. Amended 29 December 2026 (entry 2): a Granite GGUF, because Granite 4.1-3B is the base model. As read on 29 December 2026, IBM publishes no Granite 4.1 GGUF smaller than [granite-4.1-3b-GGUF](https://huggingface.co/ibm-granite/granite-4.1-3b-GGUF) (Q4_K_M 2.10 GB). The smallest Granite GGUF is [granite-4.0-350m-GGUF](https://huggingface.co/ibm-granite/granite-4.0-350m-GGUF) (Apache 2.0, Q4_K_M 237 MB), whose config names another architecture (`granitemoehybrid`). Entry 10 chooses between them against its 10-minute limit.
     - Verifiable: the CI job passes in under 10 minutes, which is unmeasured until then. Depends on: 2, 6.
     - Amended 29 December 2026 (entry 4a): the code goes on now.
@@ -549,6 +561,7 @@ Amended 29 December 2026 (entry 2): the trial ran on 28 December 2026. What ran,
 - **The pilot flatters.** Added 29 December 2026 (entry 4a): its questions are public, so a large model, or the local model that writes the pilot's pairs, may already know them, and three BIRD databases are not entry 5's. Entry 4b checks the pilot's pairs for near copies of BIRD dev with entry 4a's overlap code, and the pilot gets no verdict word.
 - **Narrowing gains little.** Added 29 December 2026 (entry 4a): the rule of 4.1 stops the plan before Kane writes or checks a question.
 - **Published numbers depend on the computer that scored them.** Added 29 December 2026 (entry 6): BIRD's script stops a query after 30 s of wall time, so the same answers score differently on a slower computer (entry 6 log). This project's numbers use the step limit, and its official EX is labelled with it.
+- **The evening is cut short.** Added 29 December 2026 (entry 9, first part): one evening on the card, one try. The order puts the rows that decide the pilot first, and the figures count only whole blocks of a drawn order, so a cut gives a fair part. An untuned model that writes far past its query holds its whole batch to the 1,024-token limit; the first minutes measure how often, and the forecast says how far the evening gets.
 - **Anthropic's answer is no, or never comes.** Added 29 December 2026 (entry 4a): no training happens, entries 12 and 13 do not run, and the site can show only untuned and large-model rows. Rule 9 holds either way.
 - **The test material comes from the hand that writes the code.** Added 29 December 2026 (entry 4a): the public sets avoid it; entry 5's private questions need other authors, and results by drafter.
 
@@ -572,4 +585,5 @@ Amended 29 December 2026 (entry 2): the trial ran on 28 December 2026. What ran,
 - Added 29 December 2026 (entry 4a): Anthropic's answer on training (decision 13); whether a gain on three BIRD databases carries to entry 5's databases; what Granite 4.1-3B scores on any BIRD set, untuned or tuned.
 - The legal status of weights trained on CC BY-SA data; that needs a lawyer, not this plan.
 - Added 29 December 2026 (entry 6): how many seconds the step limit means on the home computer; the agreement with BIRD's code on answers of the models this project will run, since it was shown on other models' published answers; whether sqlglot's error kinds match a person's reading beyond the fixtures.
+- Added 29 December 2026 (entry 9, first part): any figure of generation on the card: speed, memory at the longest prompt, the batch that fits, how often an untuned reply runs to its limit; the estimates in the entry 9 log are arithmetic from the trial's training speed. Also the generator with the real model and library (it was tested with a stand-in), and the scorer on Windows.
 - That the 10-minute CI smoke limit holds; FINER-SQL's BIRD split; the ggml-org GGUF size.
