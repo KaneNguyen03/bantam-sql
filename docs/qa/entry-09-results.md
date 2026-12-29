@@ -84,7 +84,7 @@ Three of the four triggers of section 1 were met.
   - No official score changed. Strict EX counts three more rows, all wrong.
   - One October reply (184) stopped at the 1 GiB memory limit; it counts as wrong.
 - **BIRD's clock.** BIRD's script stops a pair of queries after 30 s; this scorer counts steps instead. How many right answers a clock would have stopped here depends on the moment, because the computer was busy with other work:
-  - the clock of 30 s a query in the second scoring above stopped five right pairs (dev 102 and 507; October 56, 253 and 486);
+  - the clock of 30 s a query in the second scoring above stopped five right pairs (dev 102 and 507; October 56, 253 and 486). Dev 102 was stopped by the plan SQLite 3.45.1 chose for its query, not by the busy computer: 3.55.0 needs seconds for it. The other four were run again only on 3.55.0;
   - the reviewer's own scoring had six right pairs over 30 s (dev 517 in three parts, dev 561 in two, October 197), none of them among those five;
   - I timed all thirteen right rows of these eight questions once more, the reply and the reference together. Two took over 30 s: dev 517 without examples (35.7 s) and October 253 (31.7 s). They used 2.7 s and 6.0 s of processor time; the rest was waiting.
 - **The reply that changed.** Of 20 prompts asked again alone, one gave another text (known, no examples, dev 1283). Both texts are wrong, so no score changed. One in twenty has a 95% interval from 0.1% to 25% (exact binomial): a single question's answer is not a fact about the model, and a total can move by at most the share of replies that change.

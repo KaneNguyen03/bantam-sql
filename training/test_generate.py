@@ -594,6 +594,7 @@ def test_the_runbook_names_only_flags_and_exit_codes_the_script_has() -> None:
         1,
     }
     assert f"`{g.REVISION}`" in text
+    assert f"`{g.sha256_file(ROOT / 'training' / 'generate.py')}`" in text
 
 
 @pytest.fixture
