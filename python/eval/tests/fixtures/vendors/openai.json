@@ -1,0 +1,602 @@
+{
+  "written": "by hand from the published schemas; no vendor was called",
+  "read": "2026-12-30",
+  "links": [
+    "https://developers.openai.com/api/docs/guides/batch",
+    "https://developers.openai.com/api/reference/resources/responses/methods/create",
+    "https://developers.openai.com/api/reference/resources/batches/methods/create",
+    "https://developers.openai.com/api/docs/guides/reasoning"
+  ],
+  "model": "gpt-6.3-astra",
+  "answers": {
+    "answered": {
+      "line": {
+        "id": "batch_req_made",
+        "custom_id": "ID",
+        "response": {
+          "status_code": 200,
+          "request_id": "req_made",
+          "body": {
+            "id": "resp_made",
+            "object": "response",
+            "status": "completed",
+            "error": null,
+            "incomplete_details": null,
+            "model": "gpt-6.3-astra",
+            "output": [
+              {
+                "type": "message",
+                "id": "msg_made",
+                "status": "completed",
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "```sql\nSELECT NUMBER\n```",
+                    "annotations": [],
+                    "logprobs": []
+                  }
+                ]
+              }
+            ],
+            "usage": {
+              "input_tokens": 3000,
+              "input_tokens_details": {
+                "cached_tokens": 0,
+                "cache_write_tokens": 0
+              },
+              "output_tokens": 100,
+              "output_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "total_tokens": 3100
+            }
+          }
+        },
+        "error": null
+      },
+      "outcome": "answered",
+      "reason": "completed",
+      "usage": [3000, 0, 0, 100, 0],
+      "usd": 0.014,
+      "thought": false
+    },
+    "thought": {
+      "line": {
+        "id": "batch_req_made",
+        "custom_id": "ID",
+        "response": {
+          "status_code": 200,
+          "request_id": "req_made",
+          "body": {
+            "id": "resp_made",
+            "object": "response",
+            "status": "completed",
+            "error": null,
+            "incomplete_details": null,
+            "model": "gpt-6.3-astra",
+            "output": [
+              {
+                "type": "reasoning",
+                "id": "rs_made",
+                "summary": []
+              },
+              {
+                "type": "message",
+                "id": "msg_made",
+                "status": "completed",
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "```sql\nSELECT NUMBER\n```",
+                    "annotations": [],
+                    "logprobs": []
+                  }
+                ]
+              }
+            ],
+            "usage": {
+              "input_tokens": 3000,
+              "input_tokens_details": {
+                "cached_tokens": 0,
+                "cache_write_tokens": 0
+              },
+              "output_tokens": 900,
+              "output_tokens_details": {
+                "reasoning_tokens": 800
+              },
+              "total_tokens": 3900
+            }
+          }
+        },
+        "error": null
+      },
+      "outcome": "answered",
+      "reason": "completed",
+      "usage": [3000, 0, 0, 900, 800],
+      "usd": 0.03,
+      "thought": true
+    },
+    "from the cache": {
+      "line": {
+        "id": "batch_req_made",
+        "custom_id": "ID",
+        "response": {
+          "status_code": 200,
+          "request_id": "req_made",
+          "body": {
+            "id": "resp_made",
+            "object": "response",
+            "status": "completed",
+            "error": null,
+            "incomplete_details": null,
+            "model": "gpt-6.3-astra",
+            "output": [
+              {
+                "type": "message",
+                "id": "msg_made",
+                "status": "completed",
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "```sql\nSELECT NUMBER\n```",
+                    "annotations": [],
+                    "logprobs": []
+                  }
+                ]
+              }
+            ],
+            "usage": {
+              "input_tokens": 3000,
+              "input_tokens_details": {
+                "cached_tokens": 1600,
+                "cache_write_tokens": 400
+              },
+              "output_tokens": 100,
+              "output_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "total_tokens": 3100
+            }
+          }
+        },
+        "error": null
+      },
+      "outcome": "answered",
+      "reason": "completed",
+      "usage": [1000, 1600, 400, 100, 0],
+      "usd": 0.00832,
+      "thought": false
+    },
+    "no query": {
+      "line": {
+        "id": "batch_req_made",
+        "custom_id": "ID",
+        "response": {
+          "status_code": 200,
+          "request_id": "req_made",
+          "body": {
+            "id": "resp_made",
+            "object": "response",
+            "status": "completed",
+            "error": null,
+            "incomplete_details": null,
+            "model": "gpt-6.3-astra",
+            "output": [
+              {
+                "type": "message",
+                "id": "msg_made",
+                "status": "completed",
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "The tables hold no such column: NUMBER.",
+                    "annotations": [],
+                    "logprobs": []
+                  }
+                ]
+              }
+            ],
+            "usage": {
+              "input_tokens": 3000,
+              "input_tokens_details": {
+                "cached_tokens": 0,
+                "cache_write_tokens": 0
+              },
+              "output_tokens": 20,
+              "output_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "total_tokens": 3020
+            }
+          }
+        },
+        "error": null
+      },
+      "outcome": "answered",
+      "reason": "completed",
+      "usage": [3000, 0, 0, 20, 0],
+      "usd": 0.0124,
+      "thought": false
+    },
+    "cut": {
+      "line": {
+        "id": "batch_req_made",
+        "custom_id": "ID",
+        "response": {
+          "status_code": 200,
+          "request_id": "req_made",
+          "body": {
+            "id": "resp_made",
+            "object": "response",
+            "status": "incomplete",
+            "error": null,
+            "incomplete_details": {
+              "reason": "max_output_tokens"
+            },
+            "model": "gpt-6.3-astra",
+            "output": [
+              {
+                "type": "reasoning",
+                "id": "rs_made",
+                "summary": []
+              },
+              {
+                "type": "message",
+                "id": "msg_made",
+                "status": "completed",
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "```sql\nSELECT NUMBER",
+                    "annotations": [],
+                    "logprobs": []
+                  }
+                ]
+              }
+            ],
+            "usage": {
+              "input_tokens": 3000,
+              "input_tokens_details": {
+                "cached_tokens": 0,
+                "cache_write_tokens": 0
+              },
+              "output_tokens": 16000,
+              "output_tokens_details": {
+                "reasoning_tokens": 15900
+              },
+              "total_tokens": 19000
+            }
+          }
+        },
+        "error": null
+      },
+      "outcome": "cut",
+      "reason": "max_output_tokens",
+      "usage": [3000, 0, 0, 16000, 15900],
+      "usd": 0.332,
+      "thought": true
+    },
+    "cut while thinking": {
+      "line": {
+        "id": "batch_req_made",
+        "custom_id": "ID",
+        "response": {
+          "status_code": 200,
+          "request_id": "req_made",
+          "body": {
+            "id": "resp_made",
+            "object": "response",
+            "status": "incomplete",
+            "error": null,
+            "incomplete_details": {
+              "reason": "max_output_tokens"
+            },
+            "model": "gpt-6.3-astra",
+            "output": [
+              {
+                "type": "reasoning",
+                "id": "rs_made",
+                "summary": []
+              }
+            ],
+            "usage": {
+              "input_tokens": 3000,
+              "input_tokens_details": {
+                "cached_tokens": 0,
+                "cache_write_tokens": 0
+              },
+              "output_tokens": 16000,
+              "output_tokens_details": {
+                "reasoning_tokens": 16000
+              },
+              "total_tokens": 19000
+            }
+          }
+        },
+        "error": null
+      },
+      "outcome": "cut",
+      "reason": "max_output_tokens",
+      "usage": [3000, 0, 0, 16000, 16000],
+      "usd": 0.332,
+      "thought": true
+    },
+    "refused": {
+      "line": {
+        "id": "batch_req_made",
+        "custom_id": "ID",
+        "response": {
+          "status_code": 200,
+          "request_id": "req_made",
+          "body": {
+            "id": "resp_made",
+            "object": "response",
+            "status": "completed",
+            "error": null,
+            "incomplete_details": null,
+            "model": "gpt-6.3-astra",
+            "output": [
+              {
+                "type": "message",
+                "id": "msg_made",
+                "status": "completed",
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "refusal",
+                    "refusal": "made: no"
+                  }
+                ]
+              }
+            ],
+            "usage": {
+              "input_tokens": 3000,
+              "input_tokens_details": {
+                "cached_tokens": 0,
+                "cache_write_tokens": 0
+              },
+              "output_tokens": 10,
+              "output_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "total_tokens": 3010
+            }
+          }
+        },
+        "error": null
+      },
+      "outcome": "refused",
+      "reason": "completed",
+      "usage": [3000, 0, 0, 10, 0],
+      "usd": 0.0122,
+      "thought": false
+    },
+    "refused half way": {
+      "line": {
+        "id": "batch_req_made",
+        "custom_id": "ID",
+        "response": {
+          "status_code": 200,
+          "request_id": "req_made",
+          "body": {
+            "id": "resp_made",
+            "object": "response",
+            "status": "incomplete",
+            "error": null,
+            "incomplete_details": {
+              "reason": "content_filter"
+            },
+            "model": "gpt-6.3-astra",
+            "output": [
+              {
+                "type": "message",
+                "id": "msg_made",
+                "status": "completed",
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "```sql\nSELECT NUMBER\n```",
+                    "annotations": [],
+                    "logprobs": []
+                  }
+                ]
+              }
+            ],
+            "usage": {
+              "input_tokens": 3000,
+              "input_tokens_details": {
+                "cached_tokens": 0,
+                "cache_write_tokens": 0
+              },
+              "output_tokens": 40,
+              "output_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "total_tokens": 3040
+            }
+          }
+        },
+        "error": null
+      },
+      "outcome": "refused",
+      "reason": "content_filter",
+      "usage": [3000, 0, 0, 40, 0],
+      "usd": 0.0128,
+      "thought": false
+    },
+    "dated model": {
+      "line": {
+        "id": "batch_req_made",
+        "custom_id": "ID",
+        "response": {
+          "status_code": 200,
+          "request_id": "req_made",
+          "body": {
+            "id": "resp_made",
+            "object": "response",
+            "status": "completed",
+            "error": null,
+            "incomplete_details": null,
+            "model": "gpt-6.3-astra-2026-12-01",
+            "output": [
+              {
+                "type": "message",
+                "id": "msg_made",
+                "status": "completed",
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "```sql\nSELECT NUMBER\n```",
+                    "annotations": [],
+                    "logprobs": []
+                  }
+                ]
+              }
+            ],
+            "usage": {
+              "input_tokens": 3000,
+              "input_tokens_details": {
+                "cached_tokens": 0,
+                "cache_write_tokens": 0
+              },
+              "output_tokens": 100,
+              "output_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "total_tokens": 3100
+            }
+          }
+        },
+        "error": null
+      },
+      "outcome": "answered",
+      "reason": "completed",
+      "usage": [3000, 0, 0, 100, 0],
+      "usd": 0.014,
+      "thought": false
+    },
+    "another model": {
+      "line": {
+        "id": "batch_req_made",
+        "custom_id": "ID",
+        "response": {
+          "status_code": 200,
+          "request_id": "req_made",
+          "body": {
+            "id": "resp_made",
+            "object": "response",
+            "status": "completed",
+            "error": null,
+            "incomplete_details": null,
+            "model": "gpt-6.2-sol",
+            "output": [
+              {
+                "type": "message",
+                "id": "msg_made",
+                "status": "completed",
+                "role": "assistant",
+                "content": [
+                  {
+                    "type": "output_text",
+                    "text": "```sql\nSELECT NUMBER\n```",
+                    "annotations": [],
+                    "logprobs": []
+                  }
+                ]
+              }
+            ],
+            "usage": {
+              "input_tokens": 3000,
+              "input_tokens_details": {
+                "cached_tokens": 0,
+                "cache_write_tokens": 0
+              },
+              "output_tokens": 100,
+              "output_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "total_tokens": 3100
+            }
+          }
+        },
+        "error": null
+      },
+      "outcome": "answered",
+      "reason": "completed",
+      "usage": [3000, 0, 0, 100, 0],
+      "usd": 0.014,
+      "thought": false
+    },
+    "error": {
+      "line": {
+        "id": "batch_req_made",
+        "custom_id": "ID",
+        "response": {
+          "status_code": 500,
+          "request_id": "req_made",
+          "body": {
+            "error": {
+              "code": "server_error",
+              "message": "made",
+              "type": "server_error",
+              "param": null
+            }
+          }
+        },
+        "error": null
+      },
+      "outcome": "vendor error",
+      "reason": "server_error",
+      "usage": [0, 0, 0, 0, 0],
+      "usd": 0,
+      "thought": false
+    },
+    "expired": {
+      "line": {
+        "id": "batch_req_made",
+        "custom_id": "ID",
+        "response": null,
+        "error": {
+          "code": "batch_expired",
+          "message": "This request could not be executed before the completion window expired."
+        }
+      },
+      "outcome": "vendor error",
+      "reason": "batch_expired",
+      "usage": [0, 0, 0, 0, 0],
+      "usd": 0,
+      "thought": false
+    },
+    "bad request": {
+      "line": {
+        "id": "batch_req_made",
+        "custom_id": "ID",
+        "response": {
+          "status_code": 400,
+          "request_id": "req_made",
+          "body": {
+            "error": {
+              "code": "invalid_value",
+              "message": "made: a field is wrong",
+              "type": "invalid_request_error",
+              "param": "input"
+            }
+          }
+        },
+        "error": null
+      },
+      "outcome": "bad request",
+      "reason": "invalid_value",
+      "usage": [0, 0, 0, 0, 0],
+      "usd": 0,
+      "thought": false
+    }
+  }
+}
