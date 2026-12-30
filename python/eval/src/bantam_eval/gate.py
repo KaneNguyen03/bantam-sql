@@ -34,6 +34,7 @@ SCORER = {
 SETTINGS = ("model", "revision", "answer_limit", "max_rows")
 ENGINE = ("model_revision_loaded", "cuda", "device", "attention", "dtype")
 LIBRARIES = ("torch", "transformers", "tokenizers", "safetensors")
+P_LIMIT = 0.05
 
 
 class RefusedReadingError(ValueError):
@@ -160,8 +161,8 @@ def score_gate(
     }
 
 
-def adopted(low: float) -> bool:
-    return float(f"{low:.2f}") > 0
+def adopted(won: int, lost: int, p: float) -> bool:
+    return won > lost and p < P_LIMIT
 
 
 def compare(scores: dict[str, Any], card: dict[str, Any]) -> dict[str, Any]:
@@ -180,27 +181,32 @@ def compare(scores: dict[str, Any], card: dict[str, Any]) -> dict[str, Any]:
             **baseline.share([float(rows[i]["official"]) for i in ids], groups),
             "cut": sum(rows[i]["finish"] == "length" for i in ids),
         }
-    moved = [new[i]["official"] - present[i]["official"] for i in ids]
+    officials = [[int(rows[i]["official"]) for i in ids] for rows in (new, present)]
+    moved = [here - there for here, there in zip(*officials, strict=True)]
+    won, lost, p = moved.count(1), moved.count(-1), stats.mcnemar(*officials)
     return {
         **forms,
-        "gain": gain,
-        "won": moved.count(1),
-        "lost": moved.count(-1),
+        "gain": {k: v for k, v in gain.items() if k != "mcnemar"},
+        "won": won,
+        "lost": lost,
+        "p": p,
         "again": scores["again"]["rows"],
         "still_stopped": sum(baseline.walled(new[i]) for i in ids),
-        "adopted": adopted(gain["low"]),
+        "adopted": adopted(won, lost, p),
     }
 
 
 def page(scores: dict[str, Any], found: dict[str, Any]) -> str:
     gain = found["gain"]
     verdict = (
-        "**Adopted:** the lower end is above 0.00, so the new form becomes the prompt "
-        "of every row, and all base rows are measured again with it."
+        "**Adopted:** more questions were won than lost, and the exact two-sided "
+        "McNemar p is below 0.05. So the new form becomes the prompt of every row, and "
+        "all base rows are measured again with it."
         if found["adopted"]
-        else "**Not adopted:** the lower end is not above 0.00, so the present form "
-        "stays."
+        else "**Not adopted:** the rule asks for more questions won than lost and an "
+        "exact two-sided McNemar p below 0.05. So the present form stays."
     )
+    p = "under 0.000001" if found["p"] < 1e-6 else f"{found['p']:.6f}"
     drivers = ", ".join(d or "not recorded" for d in scores["drivers"])
     refused = scores["refused_readings"]
     read = (
@@ -233,8 +239,10 @@ def page(scores: dict[str, Any], found: dict[str, Any]) -> str:
         "",
         f"- **New less present,** paired by question: {gain['difference']:+.2f} "
         f"points, 95% interval [{gain['low']:.2f}, {gain['high']:.2f}], {gain['n']} "
-        f"questions ({stats.RESAMPLES:,} resamples, seed {stats.SEED}).",
-        f"- **Questions won:** {found['won']}. **Questions lost:** {found['lost']}.",
+        f"questions ({stats.RESAMPLES:,} resamples, seed {stats.SEED}). The interval "
+        "decides nothing.",
+        f"- **Questions won:** {found['won']}. **Questions lost:** {found['lost']}. "
+        f"The exact two-sided McNemar p {p}.",
         "- **Rows the 120 s wall stopped,** run once more, alone, with "
         f"{scores['again']['wall_limit']:g} s: {found['again']}. Still stopped, and so "
         f"wrong: {found['still_stopped']}.",

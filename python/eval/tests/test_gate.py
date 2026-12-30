@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 from bantam_data import evening
-from bantam_eval import baseline, clock, gate, stats
+from bantam_eval import baseline, clock, gate
 from bantam_eval import execute as execution
 from bantam_eval.execute import Limits, Result, run_here
 
@@ -192,22 +192,37 @@ def test_the_rule_adopts_only_a_gain_that_is_sure(
 
 
 @pytest.mark.parametrize(
-    ("low", "printed", "words"),
-    [(0.00499, "[0.00, 9.00]", "**Not adopted:**"), (0.00501, "[0.01, 9.00]", "**Ad")],
+    ("won", "lost", "p", "adopted"),
+    [
+        (4, 0, 0.125, False),
+        (5, 0, 0.0625, False),
+        (6, 0, 0.03125, True),
+        (0, 6, 0.03125, False),
+        (48, 30, 0.053544, False),
+        (49, 30, 0.042165, True),
+        (30, 49, 0.042165, False),
+        (150, 117, 0.049983, True),
+    ],
 )
-def test_the_lower_end_decides_as_the_page_prints_it(
-    monkeypatch: pytest.MonkeyPatch,
-    card: dict[str, Any],
-    low: float,
-    printed: str,
-    words: str,
+def test_more_won_than_lost_and_an_exact_p_below_five_hundredths_adopts(
+    card: dict[str, Any], won: int, lost: int, p: float, adopted: bool
 ) -> None:
-    gain = {"difference": 4.0, "low": low, "high": 9.0, "n": 528}
-    monkeypatch.setattr(baseline, "paired_gain", lambda *rest: gain)
-    _, text = gate.report(as_the_gates(card), card)
-    assert printed in text and words in text
-    drawn = stats.interval([low / 100] * 200, low / 100, 528)
-    assert gate.adopted(drawn.low) is gate.adopted(low) is (words == "**Ad")
+    scores = as_the_gates(card)
+    wrong = [r for r in scores["rows"] if r["official"] == 0][:won]
+    right = [r for r in scores["rows"] if r["official"] == 1][:lost]
+    for r in wrong + right:
+        r["official"] = 1 - r["official"]
+    found = gate.compare(scores, card)
+    text = gate.page(scores, found)
+    assert (found["won"], found["lost"]) == (won, lost)
+    assert found["adopted"] is adopted
+    assert round(found["p"], 6) == p
+    assert ("**Adopted:**" in text, "**Not adopted:**" in text) == (
+        adopted,
+        not adopted,
+    )
+    assert f"exact two-sided McNemar p {p:.6f}" in text
+    assert "The interval decides nothing" in text
 
 
 def as_the_gates(card: dict[str, Any]) -> dict[str, Any]:
@@ -633,7 +648,8 @@ def test_the_command_goes_from_the_files_to_the_page_and_repeats_its_bytes(
     assert "| present | 50.00 | [45.83, 54.36] | 0 |" in text
     assert "| new | 56.63 | [52.46, 60.80] | 1 |" in text
     assert "+6.63 points, 95% interval [4.17, 9.09], 528 questions" in text
-    assert "**Questions won:** 40. **Questions lost:** 5." in text
+    assert "**Questions won:** 40. **Questions lost:** 5. The exact" in text
+    assert "McNemar p under 0.000001." in text
     assert "answered as of 2026-12-29 12:00:00Z, because" in text
     assert "**The run was read** once." in text
     everything = (made["result.json"] + made["README.md"]).decode()
