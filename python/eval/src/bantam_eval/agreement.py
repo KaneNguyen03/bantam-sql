@@ -10,6 +10,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 from bantam_data.fetch import data_root, fetch_file
 from bantam_data.manifest import load_sets
@@ -17,6 +18,7 @@ from bantam_data.sources import File
 
 from bantam_eval import official
 from bantam_eval.answer import read
+from bantam_eval.clock import connect
 from bantam_eval.execute import (
     BYTE_LIMIT,
     HEAP_LIMIT,
@@ -230,9 +232,10 @@ def calibrate(
 def replay(job: tuple[str, str, str, float]) -> tuple[int, float]:
     modules = official.load(data_root())
     started = time.monotonic()
-    found = modules["evaluation_ex"].execute_model(
-        job[0], job[1], job[2], 0, job[3], "SQLite"
-    )
+    with patch.object(sqlite3, "connect", connect):
+        found = modules["evaluation_ex"].execute_model(
+            job[0], job[1], job[2], 0, job[3], "SQLite"
+        )
     return int(found["res"]), round(time.monotonic() - started, 2)
 
 

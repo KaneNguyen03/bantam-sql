@@ -15,6 +15,7 @@ from bantam_data.manifest import load_sets
 from bantam_eval import stats
 from bantam_eval.agreement import database
 from bantam_eval.answer import read
+from bantam_eval.clock import INSTANT
 from bantam_eval.errors import kinds
 from bantam_eval.execute import (
     HEAP_LIMIT,
@@ -169,6 +170,7 @@ def scoring(limits: Limits) -> dict[str, Any]:
         "wall_limit": limits.wall,
         "byte_limit": limits.bytes,
         "temp_store": TEMP_STORE,
+        "as_of": INSTANT,
         "sqlite_version": sqlite3.sqlite_version,
     }
 
@@ -576,6 +578,7 @@ def report_run(scores: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, 
         **head,
         "hardware": scores["hardware"],
         "sessions": scores["sessions"],
+        "as_of": scores["scoring"]["as_of"],
         "again": scores.get("again"),
         "alone": scores.get("alone"),
         "reached": {
@@ -712,6 +715,11 @@ def page(results: dict[str, Any]) -> str:
                 + ("; ".join(f"{k}: {n}" for k, n in again["moves"].items()) or "none")
                 + ".",
             ]
+        lines += [
+            "",
+            f"Queries that ask for today's date were answered as of {run['as_of']}, on "
+            "both sides, since an age or a year can be another on another day.",
+        ]
         if run["gains"]:
             lines += [
                 "",

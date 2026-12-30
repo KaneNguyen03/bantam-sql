@@ -8,9 +8,8 @@ from typing import Any
 
 import pytest
 from bantam_data import evening
-from bantam_eval import baseline, clock, gate
-from bantam_eval import execute as execution
-from bantam_eval.execute import Limits, Result, run_here
+from bantam_eval import baseline, gate
+from bantam_eval.execute import Limits, Result, execute, run_here
 
 REFERENCE = "SELECT name FROM team WHERE city = 'Hanoi'"
 WRONG = "SELECT name FROM team WHERE city = 'Hue'"
@@ -120,11 +119,6 @@ def card(first: Path, known: Known) -> dict[str, Any]:
 
 
 @pytest.fixture(autouse=True)
-def pinned_clock(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(sqlite3, "connect", clock.connect)
-
-
-@pytest.fixture(autouse=True)
 def commits(monkeypatch: pytest.MonkeyPatch) -> None:
     pinned = dict(zip((FIRST_COMMIT, GATE_COMMIT), gate.GENERATORS, strict=True))
     pinned[OTHER_COMMIT] = "0" * 64
@@ -231,7 +225,6 @@ def as_the_gates(card: dict[str, Any]) -> dict[str, Any]:
         **card,
         "rows": rows,
         "again": {"wall_limit": 900.0, "rows": 0},
-        "as_of": clock.INSTANT,
         "drivers": ["1.0"],
         "refused_readings": [],
     }
@@ -375,7 +368,7 @@ def test_another_first_record_than_the_one_card_1_was_scored_from_is_refused(
         gate.score_gate(run, run, card, known, here, 2)
 
 
-@pytest.mark.parametrize("key", ["step_limit", "wall_limit", "sqlite_version"])
+@pytest.mark.parametrize("key", ["step_limit", "wall_limit", "sqlite_version", "as_of"])
 def test_a_scorer_with_other_limits_or_another_sqlite_is_refused(
     ask: Callable[[Answers], Path],
     present: Answers,
@@ -389,7 +382,7 @@ def test_a_scorer_with_other_limits_or_another_sqlite_is_refused(
         gate.score_gate(ask(present), first, other, known, here, 2)
 
 
-@pytest.mark.parametrize("name", ["answer.py", "execute.py", "score.py"])
+@pytest.mark.parametrize("name", ["answer.py", "clock.py", "execute.py", "score.py"])
 def test_a_scorer_with_other_code_is_refused(
     monkeypatch: pytest.MonkeyPatch, card: dict[str, Any], name: str
 ) -> None:
@@ -587,10 +580,8 @@ def test_a_walled_row_runs_again_once_and_what_is_still_stopped_is_wrong(
 ) -> None:
     right = [i for i, sql in present.items() if sql == REFERENCE]
     walls: dict[str, list[float]] = {SLOW: [], STUCK: []}
-    clocks: set[tuple[float, bool]] = set()
 
     def walled(database: Path, sql: str, limits: Limits) -> Result:
-        clocks.add((limits.wall, execution.child is clock.child))
         if sql in walls:
             walls[sql].append(limits.wall)
         if sql == STUCK or (sql == SLOW and limits.wall < baseline.AGAIN_WALL):
@@ -602,7 +593,6 @@ def test_a_walled_row_runs_again_once_and_what_is_still_stopped_is_wrong(
     assert walls == {SLOW: [120.0, 900.0], STUCK: [120.0, 900.0]}
     assert (found["again"], found["still_stopped"]) == (2, 1)
     assert (found["won"], found["lost"]) == (0, 1)
-    assert clocks == {(120.0, True), (900.0, True)}
 
 
 @pytest.mark.parametrize(("deaths", "won", "stopped"), [(1, 8, 0), (2, 7, 1)])
@@ -664,7 +654,7 @@ def test_a_reply_that_asks_for_today_is_answered_as_of_the_pinned_instant(
     known: Known,
 ) -> None:
     def in_a_process(database: Path, sql: str, limits: Limits) -> Result:
-        run = execution.execute if sql == DATED else here
+        run = execute if sql == DATED else here
         return run(database, sql, limits)
 
     asked = next(i for i, sql in present.items() if sql == REFERENCE)

@@ -6,13 +6,11 @@ import subprocess
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
-from unittest.mock import patch
 
 from bantam_data import evening
 from bantam_data.fetch import data_root, fetch_small
 
 from bantam_eval import baseline, clock, stats
-from bantam_eval import execute as execution
 from bantam_eval.execute import DONE, Limits, execute
 
 CARD_1 = baseline.RESULTS / "card-1" / "scores.json"
@@ -28,13 +26,13 @@ GENERATORS = (
 )
 SCORER = {
     "answer.py": "5d63361d1bb7054afde0124b768eec6ba52701de0708bb8a853bf2887d5be2e6",
-    "execute.py": "809183763e96b560043417db2f7b9e4d1a5f024bb60dbccb79f03c0620ea94fb",
+    "clock.py": "7f4f92b30b6e32213f10e1caf3294d9a8549239dd30a6a70d1e73ea749d24474",
+    "execute.py": "292f9338b17e9d2c311fef672383fa4676030c8bc1394a4b4de229f5b0f18243",
     "score.py": "35f80434824852bf6cf99bdd58a10011042b29233d3e2c2a2761d25867bc2349",
 }
 SETTINGS = ("model", "revision", "answer_limit", "max_rows")
 ENGINE = ("model_revision_loaded", "cuda", "device", "attention", "dtype")
 LIBRARIES = ("torch", "transformers", "tokenizers", "safetensors")
-P_LIMIT = 0.05
 
 
 class RefusedReadingError(ValueError):
@@ -145,25 +143,19 @@ def score_gate(
     for path in databases:
         if not path.exists():
             raise ValueError(f"the database {path.name} is not there")
-    with patch.object(execution, "child", clock.child):
-        check_clock(executor, databases[0], Limits())
-        once = baseline.score_run(
-            run_dir, known, executor, Limits(), workers, (GATE[0].set,), GATE
-        )
-        check_clock(executor, databases[0], Limits(wall=baseline.AGAIN_WALL))
-        scores = baseline.again(once, run_dir, known, executor, asked=GATE)
+    check_clock(executor, databases[0], Limits())
+    once = baseline.score_run(
+        run_dir, known, executor, Limits(), workers, (GATE[0].set,), GATE
+    )
+    check_clock(executor, databases[0], Limits(wall=baseline.AGAIN_WALL))
+    scores = baseline.again(once, run_dir, known, executor, asked=GATE)
     check_references(scores["rows"], card)
     kept = {k: v for k, v in scores.items() if k != "trivial"}
     return {
-        "as_of": clock.INSTANT,
         "drivers": made_with(new)["driver"],
         "refused_readings": [],
         **kept,
     }
-
-
-def adopted(won: int, lost: int, p: float) -> bool:
-    return won > lost and p < P_LIMIT
 
 
 def compare(scores: dict[str, Any], card: dict[str, Any]) -> dict[str, Any]:
@@ -193,7 +185,7 @@ def compare(scores: dict[str, Any], card: dict[str, Any]) -> dict[str, Any]:
         "p": p,
         "again": scores["again"]["rows"],
         "still_stopped": sum(baseline.walled(new[i]) for i in ids),
-        "adopted": adopted(won, lost, p),
+        "adopted": stats.sure_gain(won, lost, p),
     }
 
 
@@ -249,8 +241,9 @@ def page(scores: dict[str, Any], found: dict[str, Any]) -> str:
         "stopped, and so "
         f"wrong: {found['still_stopped']}.",
         "- **Queries that ask for today's date** were answered as of "
-        f"{scores['as_of']}, because the stored answers were scored that day, and an "
-        "age or a year can be another on another day.",
+        f"{scores['scoring']['as_of']}, because the stored "
+        "answers were scored that day, and an age or a year can be another on another "
+        "day.",
         f"- **The run:** `{scores['model']}` at `{scores['revision']}`, greedy, from "
         f"{scores['started']} to {scores['ended']}, commit "
         f"`{scores['generated_commit']}`, on {scores['hardware']['device']}, driver by "

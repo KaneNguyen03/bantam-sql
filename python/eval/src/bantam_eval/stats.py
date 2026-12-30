@@ -9,6 +9,7 @@ RESAMPLES = 10_000
 MATCH_BAND = 3.0
 MINIMUM = 75
 PILOT_LIMIT = 10.0
+P_LIMIT = 0.05
 
 
 @dataclass(frozen=True)
@@ -91,17 +92,21 @@ def mcnemar(a: Sequence[int], b: Sequence[int]) -> float:
     return min(1.0, 2 * tail / 2**discordant)
 
 
-def word(found: Interval) -> str | None:
+def sure_gain(won: int, lost: int, p: float) -> bool:
+    return won > lost and p < P_LIMIT
+
+
+def word(found: Interval, p: float) -> str | None:
     if found.n < MINIMUM:
         return None
-    if found.low > 0:
+    if found.low > 0 and p < P_LIMIT:
         return "beats"
-    if found.high < 0:
+    if found.high < 0 and p < P_LIMIT:
         return "trails"
     if -MATCH_BAND <= found.low and found.high <= MATCH_BAND:
         return "matches"
     return "inconclusive"
 
 
-def pilot_goes_on(narrow_over_general: Interval, narrow_over_large: Interval) -> bool:
-    return narrow_over_general.low > 0 and -narrow_over_large.difference <= PILOT_LIMIT
+def pilot_goes_on(gained_over_general: bool, narrow_over_large: Interval) -> bool:
+    return gained_over_general and -narrow_over_large.difference <= PILOT_LIMIT
