@@ -252,7 +252,7 @@ The 100,000 requests a day are per account, but static assets are free and unlim
 | beats | L > 0 and p < 0.05 |
 | trails | U < 0 and p < 0.05 |
 | matches | −3 ≤ L and U ≤ +3, and not "beats" or "trails" |
-| inconclusive | anything else: the interval spans 0 and reaches beyond ±3 points |
+| inconclusive | anything else: the interval reaches beyond ±3 points, and it holds 0 or p is not below 0.05 |
 
 95% half-widths in EX points. The single-model column is at p = 0.6. The paired columns are at zero difference, where d is the share of items on which the two models disagree. My calculations, matching the review's.
 
@@ -398,7 +398,7 @@ Each entry is one pull request, reviewed independently and merged after QA.
        - **A row the 120 s wall stops** is run once more, alone, with 900 s, and once only. What is still stopped is wrong. Amended 30 December 2026 (closing review of pull request 10): so is a row whose process died.
        - **Read once.** Added 30 December 2026 (the same review): the first finished reading counts, and the command reads no run after it. A reading it refuses shows no verdict and is told on the page.
        - **As of one instant.** A query that asks for today's date gets 2026-12-29 12:00:00 UTC, on both sides and in both goes, whenever the run is read. The stored rows were scored on that day, and an age counted by days can agree with one counted by year on one day and not on the next. This instant is part of the rule, as the seed is.
-       - **The scorer must be the one of `card-1`:** the same limits, the same SQLite and the same code that reads, runs and scores an answer. If one differs, the command refuses. Amended 30 December 2026 (entry 6, one instant and one test): the instant moved from this command into the scorer, so two of the four pinned hashes moved too, those of `clock.py` and `execute.py`. That is no new choice: the instant and the zone are the ones fixed above, the command already ran that code, and the stored rows of `card-1` come back field by field through the scorer as it is now ([log](qa/entry-06-instant-and-test.md)).
+       - **The scorer must be the one of `card-1`:** the same limits, the same SQLite and the same code that reads, runs and scores an answer. If one differs, the command refuses. Amended 30 December 2026 (entry 6, one instant and one test): the instant moved from this command into the scorer, so two of the four pinned hashes moved too, those of `clock.py` and `execute.py`. That is no new choice: the instant and the zone are the ones fixed above, the command already ran that code, and every stored row of `card-1` whose reply or reference asks for now comes back in every field through the scorer as it is now ([log](qa/entry-06-instant-and-test.md), section 3).
        - **The two runs must be made alike:** the model, its revision, the answer's limit, the rows of a batch, the libraries, CUDA and the driver in the two `run.json` are compared before a reply is read. If one differs, the command stops and names it. The generator is another by design: its two pinned hashes are allowed and no other.
        - **The rule, amended 30 December 2026** (review of pull request 10, decided by the planner; nobody had a reply of the run when it was made): the form is adopted if more questions are won than lost **and** the exact two-sided McNemar p is below 0.05, compared before it is rounded. The interval stays on the page and decides nothing. The reason: by the interval alone, 4 questions won and none lost would have adopted the form, and four coin tosses fall that way in one case of sixteen. The exact test asks for 6 there, and it holds no random draw.
        - **Refused:** more or fewer than 528 replies, a question answered twice, a reply whose prompt is not the pinned one of its question, and the first run's replies given as the new ones.
@@ -449,12 +449,14 @@ Each entry is one pull request, reviewed independently and merged after QA.
     - Verifiable: CI fails when wording and verdicts disagree, and screenshots go to the owner. Depends on: 3, 9, 11.
     - Amended 29 December 2026 (entry 4a): shows the known databases and the October limit side by side; the pilot has no verdict word.
     - Amended 29 December 2026 (review of pull request 6): limits for this entry. Name the score at every number ("strict EX", "BIRD's official EX"). Decide before the first word is printed whether "beats" and "trails" also need McNemar's exact p under 0.05: at the edge the percentile bootstrap gives a word the exact tests do not support (528 questions, 5 against 0: lower end 0.19, McNemar p 0.0625). Closed 30 December 2026 (section 4): both words need the interval and the exact test.
+    - Amended 30 December 2026 (review of pull request 11): limit for this entry and for 16: "matches" says beside itself what it means, "within 3 points". Where its interval leaves out zero, as for 5 to 0, the page adds that the difference leans to one side and is not sure. The interval alone does not say that to a stranger.
     - Amended 29 December 2026 (review of pull request 7): limit for this entry: the generator of the page checks each stored run's limits and SQLite version against the constants in `execute.py`. Today `words.py` compares them only between two runs, so two runs scored under the same other step limit still give a word.
 15. **Playground** with precomputed answers from the small and base models; SQL runs in sql.js.
     - Verifiable: an end-to-end test and screenshots. Depends on: 13, 14.
 16. **Error gallery and method page.**
     - Verifiable: each card links to a prediction ID, and the accessibility check passes. Depends on: 13, 14.
     - Amended 29 December 2026 (review of pull request 6): limit for this entry: the method page names the score at every number, strict EX for the word and BIRD's official EX beside it, and says why (49 of 70 answers with the order flipped and 12 of 404 real frontier answers right only as sets count as right under the official EX, by the review's count).
+    - Amended 30 December 2026 (review of pull request 11): limit for this entry: the method page explains "matches" as entry 14 has it.
 
 **Phase E: frontier comparison, gated on the budget**
 
