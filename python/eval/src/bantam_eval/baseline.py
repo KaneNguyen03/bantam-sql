@@ -86,12 +86,14 @@ def manifest_rows() -> list[dict[str, Any]]:
 
 
 def fair(
-    replied: Iterable[tuple[str, int]], rows: list[dict[str, Any]]
+    replied: Iterable[tuple[str, int]],
+    rows: list[dict[str, Any]],
+    parts: tuple[evening.Part, ...] = evening.PARTS,
 ) -> dict[str, Any]:
     answered = set(replied)
     out: dict[str, Any] = {}
-    turns = evening.order(rows)
-    for part in evening.PARTS:
+    turns = evening.order(rows, parts)
+    for part in parts:
         mine = [t for t in turns if t.part == part.name]
         counted: list[int] = []
         for block in sorted({t.block for t in mine}):
@@ -153,6 +155,18 @@ def trivial_rows(
     return out
 
 
+def scoring(limits: Limits) -> dict[str, Any]:
+    return {
+        "step_limit": limits.steps,
+        "row_limit": limits.rows,
+        "heap_limit": limits.heap,
+        "wall_limit": limits.wall,
+        "byte_limit": limits.bytes,
+        "temp_store": TEMP_STORE,
+        "sqlite_version": sqlite3.sqlite_version,
+    }
+
+
 def score_run(
     run_dir: Path,
     known: dict[tuple[str, int], Question],
@@ -160,6 +174,7 @@ def score_run(
     limits: Limits | None = None,
     workers: int = 4,
     sets: tuple[str, ...] | None = None,
+    asked: tuple[evening.Part, ...] = evening.PARTS,
 ) -> dict[str, Any]:
     limits = limits or Limits()
     rows = manifest_rows()
@@ -172,7 +187,7 @@ def score_run(
     held = [(r["part"], r["id"]) for r in replies]
     for part, i in sorted(k for k in set(held) if held.count(k) > 1)[:1]:
         raise ValueError(f"{part} {i}: stored twice in replies.jsonl")
-    for part in sorted({part for part, _ in held} - {p.name for p in evening.PARTS}):
+    for part in sorted({part for part, _ in held} - {p.name for p in asked}):
         raise ValueError(f"{part}: no part of this page, its replies are scored apart")
     for r in replies:
         expected = pinned[(r["set"], r["id"])].get(evening.FORM_KEYS[r["form"]])
@@ -180,7 +195,7 @@ def score_run(
             raise ValueError(
                 f"{r['part']} {r['id']}: the prompt hash is not the manifest's"
             )
-    parts = fair(((r["part"], r["id"]) for r in replies), rows)
+    parts = fair(((r["part"], r["id"]) for r in replies), rows, asked)
     counted = {(name, i) for name, p in parts.items() for i in p["counted"]}
     chosen = [
         r
@@ -255,15 +270,7 @@ def score_run(
             {k: s.get(k) for k in ("start", "end", "seconds", "stop")} for s in sessions
         ],
         "hardware": {k: engine.get(k) for k in HEADER_KEYS},
-        "scoring": {
-            "step_limit": limits.steps,
-            "row_limit": limits.rows,
-            "heap_limit": limits.heap,
-            "wall_limit": limits.wall,
-            "byte_limit": limits.bytes,
-            "temp_store": TEMP_STORE,
-            "sqlite_version": sqlite3.sqlite_version,
-        },
+        "scoring": scoring(limits),
         "sets": sorted(sets or SETS),
         "parts": {
             name: {k: v for k, v in p.items() if k != "counted"}
@@ -308,9 +315,10 @@ def again(
     executor: Executor = execute,
     limits: Limits | None = None,
     only: tuple[str, ...] | None = None,
+    asked: tuple[evening.Part, ...] = evening.PARTS,
 ) -> dict[str, Any]:
     limits = limits or Limits(wall=AGAIN_WALL)
-    sets = {p.name: p.set for p in evening.PARTS}
+    sets = {p.name: p.set for p in asked}
     stopped = {
         (r["part"], r["id"])
         for r in scores["rows"]
