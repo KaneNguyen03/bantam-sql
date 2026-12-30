@@ -702,21 +702,21 @@ def page(results: dict[str, Any]) -> str:
         again = run["again"]
         lines += [
             "",
-            "Rows still stopped by the wall: "
+            "Rows still stopped by the wall, or whose process died: "
             + ", ".join(f"{k} {n}" for k, n in stopped.items())
             + ".",
         ]
         if again:
             lines += [
-                f"The rows the 120 s wall stopped at first ({again['rows']}) were run "
-                f"once more, alone, with a {again['wall_limit']:g} s wall, since the "
-                "wall depends on the computer: "
+                "The rows the 120 s wall stopped at first, or whose process died "
+                f"({again['rows']}), were run once more, alone, with a "
+                f"{again['wall_limit']:g} s wall, since both depend on the computer: "
                 + ("; ".join(f"{k}: {n}" for k, n in again["moves"].items()) or "none")
                 + ".",
             ]
         lines += [
             "",
-            f"Queries that ask for today's date were answered as of {run['as_of']}, on "
+            f"Queries that ask for today's date count as asked at {run['as_of']}, on "
             "both sides, since an age or a year can be another on another day.",
         ]
         if run["gains"]:

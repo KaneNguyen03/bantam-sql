@@ -159,6 +159,8 @@ def test_a_model_against_itself_matches(
         (0, 6, "trails"),
         (48, 30, "inconclusive"),
         (49, 30, "beats"),
+        (29, 15, "beats"),
+        (15, 29, "trails"),
         (30, 48, "inconclusive"),
         (30, 49, "trails"),
     ],
