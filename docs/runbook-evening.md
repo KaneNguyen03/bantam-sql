@@ -39,7 +39,7 @@ The run folder must be outside the repository, and outside any synced or backed-
    - The end time is the one given when the run starts.
 
 4. **Started through WMI,** from any PowerShell window: `Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = 'cmd.exe /c ""<full path of start-1.cmd>""' }`. The doubled quotes keep a path with spaces whole.
-5. **Switch Windows' throttling off for this one process,** as soon as the slot file is there: [the next section](#windows-slows-a-hidden-run). Do it at every start.
+5. **Switch Windows' throttling off for this one process:** the script of [the next section](#windows-slows-a-hidden-run) waits for the slot file from before the start. Do it at every start.
 6. **In `out-1.txt`, `CALIBRATED`:**
    - `probe_seconds` about 35 to 55. Above 70, stop, and look first at [Windows slowing the run](#windows-slows-a-hidden-run). Start once more in the same folder. If it is above 70 a second time, stop and give the slot back.
    - Under the 85% cap, a healthy `budget_tokens` is 16,000 to 19,000; under 12,000, stop.
@@ -56,33 +56,19 @@ Then `PROGRESS` comes after every block, and `FORECAST by 40 min: … | by 90 mi
 
 **What to do.** Windows has a call for it, `SetProcessInformation` with `ProcessPowerThrottling` ([Microsoft's page](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-setprocessinformation), the example "HighQoS"). A process that does not say what it wants is slowed by Windows' own guess. The call says: do not slow this one. It belongs to that process and ends with it. It changes no setting of Windows or of the driver, and nothing in the generator.
 
-In a PowerShell window of the same user, opened as administrator if the run was started from such a window, and as soon as the slot file is there (the script writes its process number into it). Paste all of it again at every start:
+The call is in `training/full-speed.ps1`. It waits for the slot file, takes the process number the generator writes into it, and switches the throttling off for that process. Have it waiting **before** the start, in a PowerShell window of the same user (opened as administrator if the run is started from such a window), and again at every start:
 
 ```powershell
-Add-Type -Namespace Run -Name Power -MemberDefinition @'
-[StructLayout(LayoutKind.Sequential)]
-public struct Throttling { public uint Version; public uint ControlMask; public uint StateMask; }
-[DllImport("kernel32.dll", SetLastError = true)]
-public static extern bool SetProcessInformation(IntPtr process, int kind, ref Throttling state, uint size);
-'@
-$number = $run = $null
-$line = Get-Content "<slot file>" -TotalCount 1
-$number = [int]($line -replace '^.*pid=(\d+).*$', '$1')
-$run = Get-Process -Id $number
-$number
-$run.ProcessName
-$state = New-Object Run.Power+Throttling
-$state.Version = 1
-$state.ControlMask = 1
-$state.StateMask = 0
-[Run.Power]::SetProcessInformation($run.Handle, 4, [ref]$state, 12)
+powershell -ExecutionPolicy Bypass -File "<full path of the repository>\training\full-speed.ps1" -Slot "<slot file>"
 ```
 
-- It prints three lines: the number that stands in the slot file, the process's name, which must be the Python that runs the script, and `True`.
-- **Anything but `True` means that nothing was changed:** `False`, an error in red, or no third line. The number and the process are set anew for each start, so that an old window cannot change the first start's process in place of this one.
-- The numbers: 4 is `ProcessPowerThrottling`, the fifth name in [Microsoft's list](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/ne-processthreadsapi-process_information_class), which counts from 0; version 1 is the current one; mask 1 is `PROCESS_POWER_THROTTLING_EXECUTION_SPEED`; state 0 switches it off; 12 is the size of three 4-byte numbers.
-- **Try it first on a stub:** start a small processor loop through the same WMI start, and time the loop before and after the call. On the day of the first run, one round of such a loop took 12 to 18 ms while slowed and about 3.5 ms after.
-- The first run used the operator's own start script, which is not in this repository. The lines above were written from Microsoft's pages and **have not been run**: there was no Windows where they were written.
+- It prints one line: the number that stands in the slot file, the process's name, which must be the Python that runs the script, and `True`.
+- **Anything but `True` means that nothing was changed.** `NOT DONE` says why; so does an error in red.
+- It waits 15 minutes for the slot file. A slot file of another job ends it at once.
+- With `-Number <process number>` in place of `-Slot`, it takes that process. That is for the stub, which has no slot file.
+- The numbers in it: 4 is `ProcessPowerThrottling`, the fifth name in [Microsoft's list](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/ne-processthreadsapi-process_information_class), which counts from 0; version 1 is the current one; mask 1 is `PROCESS_POWER_THROTTLING_EXECUTION_SPEED`; state 0 switches it off; 12 is the size of three 4-byte numbers.
+- **Try it first on a stub,** as the gate's step 8 says. On the day of the first run, one round of such a loop took 12 to 18 ms while slowed and about 3.5 ms after.
+- The first run used the operator's own start script, which is not in this repository. `full-speed.ps1` was written from Microsoft's pages and **has not been run**: there was no Windows where it was written.
 
 ## While it runs
 
@@ -141,30 +127,147 @@ Never send or commit `replies.jsonl`, `alone.jsonl` or `.data/evening-prompts.js
 
 ## The gate's run (plan entry 4b)
 
-One more run of the untuned model: the 528 known questions with the other form of the prompt. It decides whether that form is adopted, by the rule at plan entry 4b. The same script, model, revision and settings; only the prompts file is another. Everything above holds, with these differences:
+One more run of the untuned model: the 528 known questions with the other form of the prompt. It decides whether that form is adopted, by the rule at plan entry 4b. The same script, model, revision and settings; only the prompts file is another. It takes about 13 minutes on the card.
 
-1. **The script is a new one.** The copy on the home computer is the first run's. Take the commit named in the request and check the script's SHA-256, counted with LF line ends (Windows may have checked it out with CRLF, so `Get-FileHash` can differ):
+The steps are in the order they are done, once, by one person. Lines in a box are for PowerShell, in the repository folder. `<python>` is the full path of `python.exe` in the training environment; the `&` before a path in quotes is PowerShell's way to run it. Every path is a full one.
 
-   `<python> -c "import hashlib, pathlib; print(hashlib.sha256(pathlib.Path('training/generate.py').read_bytes().replace(b'\r\n', b'\n')).hexdigest())"`
+### Before the slot is asked for (no card needed)
 
-   - It must print `568e68eaf36230f2cd1a09a2bf49239b3262dbb8b815064cbbc781f6cd7cfb72`.
-   - The first run's was `d4adbbc2c07e948ac652aeb51a0c3f421924ad7f50facd5eb1426764b4521327`. That one refuses these prompts.
-   - **Run it from a git clone at that commit. A git worktree does not do,** and neither does a copy without git: there `.git` is a file or missing, the script stores no commit, and the command that reads the run refuses it after it is spent.
-   - **Ask the script itself, before the start:**
+1. **A git clone at the commit named in the request.** A git worktree does not do, and neither does a copy without git: there the script stores no commit, and the command that reads the run refuses it after it is spent.
 
-     `<python> -I -c "import runpy; m = runpy.run_path('training/generate.py'); print(m['commit'](), m['gpu_query']())"`
+2. **The script is a new one.** The first run's script refuses these prompts. Its SHA-256 is counted with LF line ends (Windows may have checked it out with CRLF, so `Get-FileHash` can differ):
 
-     It must print the 40 hex digits of the commit and `'driver': '610.88'`. With `None` or an `error`, do not start.
+   ```powershell
+   & "<python>" -c "import hashlib, pathlib; print(hashlib.sha256(pathlib.Path('training/generate.py').read_bytes().replace(b'\r\n', b'\n')).hexdigest())"
+   ```
 
-   - **The rest of the computer must be the first run's:** driver 610.88, torch 2.15.0+cu132, CUDA 13.2, transformers 5.27.1, tokenizers 0.23.3, safetensors 0.8.0. The line above shows the driver, and this one the libraries: `<python> -I -c "import importlib.metadata as m; print([m.version(n) for n in ('torch', 'transformers', 'tokenizers', 'safetensors')])"`. If one is another, do not start, and say so: a run made otherwise is not read.
+   It must print `568e68eaf36230f2cd1a09a2bf49239b3262dbb8b815064cbbc781f6cd7cfb72`.
 
-2. **The prompts.** `uv run python -m bantam_data prompts --gate`, or any Python 3.12 as in step 1 above. It prints the full path of `.data/gate-prompts.jsonl` and 528.
-3. **The check.** `<python> -I training/generate.py --prompts .data/gate-prompts.jsonl --run-dir <run folder> --slot-file <slot file> --check`. It prints `CHECK 528 prompts, every hash in the manifest: {'known, table lines': 528}`.
-4. **A new run folder.** The first run's folder refuses these prompts (23).
-5. **Before the start and at the start:** the checks, the sleeper, the command file and the start through WMI as above, and **the call against throttling right after the slot is taken**. In the command file, `--prompts` names `gate-prompts.jsonl`, and the time is `--max-minutes 30`.
-6. **How long:** about 13 minutes. One for the load, the count and the probe, 11 for the 528 replies, and one for the twenty asked alone. The 11 are reckoned from the first run's batch times. Ask for a slot of 30 minutes: replies that run to 1,280 tokens cost up to 45 s for each batch that holds one.
-7. **What the lines say:** `CALIBRATED` as above. If `probe_seconds` is above 70: stop, look at the throttling first, and start once more in the same folder. A second time above 70: stop, and give the slot back; the replies stored so far stay, and the run goes on in another slot. The longest prompt has 4,608 tokens, below the 5,412 the card held in the first run.
-8. **Where the replies go:** `replies.jsonl` in the run folder, as before. They hold BIRD's text: never in the repository, a pull request or a log. Send back what "What to send back" names, without `docs/results/`; the replies go to the computer that scores them the way the first run's did.
-9. **To stop it:** the file `STOP` in the run folder, as above. A start in the same folder goes on, and it is still the same run. It is finished when `replies.jsonl` has 528 lines.
-10. **One run.** Do not start it again in another folder, whatever it shows: a second run decides nothing.
-11. **How it is read,** on the computer that scores, with the dev databases there: `uv run python -m bantam_eval.gate <run folder> --first-run <first run's folder>`. It writes `docs/results/entry-04b/result.json` and `README.md`, or says `REFUSED` with the reason. Reading spends no run, so it can be read again. Run it when that computer is quiet: a reply that the wall stops twice counts as wrong, and a reference that it stops twice, though it finished for `card-1`, makes the command refuse. A reading refused after the scoring began shows no verdict; its reason goes into `refused-readings.json` beside the result, and the page says how often the run was read and why. Nobody opens a reply before.
+3. **The computer must be the first run's.** Ask the script for the commit and the driver, and then for the libraries:
+
+   ```powershell
+   & "<python>" -I -c "import runpy; m = runpy.run_path('training/generate.py'); print(m['commit'](), m['gpu_query']())"
+   & "<python>" -I -c "import importlib.metadata as m; print([m.version(n) for n in ('torch', 'transformers', 'tokenizers', 'safetensors')])"
+   ```
+
+   The first prints the 40 hex digits of the commit and `'driver': '610.88'`. The second prints `['2.15.0+cu132', '5.27.1', '0.23.3', '0.8.0']`. With `None`, an `error` or another version, **do not start, and say so:** a run made otherwise is not read.
+
+4. **The prompts.** With any Python 3.12; the training environment's does:
+
+   ```powershell
+   $env:PYTHONPATH = 'python/data/src'
+   & "<python>" -m bantam_data prompts --gate
+   Remove-Item Env:PYTHONPATH
+   ```
+
+   It prints the full path of `.data\gate-prompts.jsonl` and 528.
+
+5. **A new, empty run folder,** outside the repository and outside any synced or backed-up folder. The first run's folder refuses these prompts (23).
+
+   ```powershell
+   New-Item -ItemType Directory "<run folder>"
+   ```
+
+6. **The check.** It loads nothing and takes no slot:
+
+   ```powershell
+   & "<python>" -I training/generate.py --prompts .data/gate-prompts.jsonl --run-dir "<run folder>" --slot-file "<slot file>" --check
+   ```
+
+   It prints `CHECK 528 prompts, every hash in the manifest: {'known, table lines': 528}`.
+
+7. **The command file of the first start,** `<run folder>\start-1.cmd`, four lines with full paths:
+
+   ```bat
+   set "HF_HOME=<full path of the model cache>"
+   set "PYTHONPATH="
+   cd /d "<full path of the repository>"
+   "<python>" -I -X utf8 training\generate.py --prompts "<full path of the repository>\.data\gate-prompts.jsonl" --run-dir "<run folder>" --slot-file "<slot file>" --max-minutes 30 > "<run folder>\out-1.txt" 2> "<run folder>\err-1.txt"
+   ```
+
+8. **The sleeper and the stub.** They show, before the slot is spent, that a process started this way lives on without its window, and that `full-speed.ps1` works here. Write `<run folder>\stub.cmd`, one line. It counts for ten minutes, and writes its process number and then the milliseconds of each round:
+
+   ```bat
+   "<python>" -u -c "import os, time; print(os.getpid()); f = lambda s: (sum(range(200000)), time.perf_counter() - s)[1]; [(print(round(f(time.perf_counter()) * 1000, 1)), time.sleep(1)) for _ in range(600)]" > "<run folder>\stub.txt"
+   ```
+
+   Start it, and close that window:
+
+   ```powershell
+   Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = 'cmd.exe /c ""<run folder>\stub.cmd""' }
+   ```
+
+   In a new window, half a minute later:
+
+   ```powershell
+   $number = [int](Get-Content "<run folder>\stub.txt" -TotalCount 1)
+   Get-Content "<run folder>\stub.txt" -Tail 5
+   powershell -ExecutionPolicy Bypass -File training\full-speed.ps1 -Number $number
+   Start-Sleep 10
+   Get-Content "<run folder>\stub.txt" -Tail 5
+   Stop-Process -Id $number
+   ```
+
+   The rounds go on after the first window is closed, `full-speed.ps1` prints the number, `python` and `True`, and the later rounds are no slower than the earlier ones. If it does not print `True`, say so before asking for the slot: a slowed run is still a good run, but it takes three to four times as long.
+
+### The slot and the start
+
+9. **Ask for a slot of 30 minutes** on the shared card. The run needs about 13: one for the load, the count and the probe, 11 for the 528 replies, and one for the twenty asked alone. The 11 are reckoned from the first run's batch times. Replies that run to 1,280 tokens cost up to 45 s for each batch that holds one.
+
+10. **When the slot is yours,** the four checks of [the checks, before the start](#the-checks-before-the-start): the card twice, the memory, the drive, no restart pending. Note the time: the 30 minutes run from here.
+
+11. **In one window, let `full-speed.ps1` wait** for the slot file:
+
+    ```powershell
+    powershell -ExecutionPolicy Bypass -File training\full-speed.ps1 -Slot "<slot file>"
+    ```
+
+12. **In a second window, start the run:**
+
+    ```powershell
+    Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = 'cmd.exe /c ""<run folder>\start-1.cmd""' }
+    ```
+
+    Within a few seconds the first window prints the number, `python` and `True`.
+
+13. **Follow it:**
+
+    ```powershell
+    Get-Content "<run folder>\out-1.txt" -Wait
+    ```
+
+    `CALIBRATED` comes after about a minute. `probe_seconds` is about 35 to 55. If it is above 70, stop it (step 14), look at what `full-speed.ps1` printed, and start once more (step 15). A second time above 70: stop, and give the slot back. The replies stored so far stay, and the run goes on in another slot. The longest prompt has 4,608 tokens, below the 5,412 the card held in the first run.
+
+14. **To stop it,** at any time. It ends within seconds and gives the slot file back:
+
+    ```powershell
+    New-Item "<run folder>\STOP"
+    ```
+
+15. **To start once more,** in the same folder. It goes on where it stopped, and it is still the same run:
+
+    1. Delete `STOP`: `Remove-Item "<run folder>\STOP"`. With the file there, it does not start.
+    2. Copy `start-1.cmd` to `start-2.cmd`. In it, change `out-1.txt` and `err-1.txt` to `out-2.txt` and `err-2.txt`, and `--max-minutes` to what is left of the 30. With six minutes or less it stops before the load: ask for another slot.
+    3. Steps 11 to 13 again, with `start-2.cmd` and `out-2.txt`.
+
+16. **Before the slot is given back, look at what is stored.** When `out-1.txt` says the end:
+
+    ```powershell
+    & "<python>" -I -c "import json, pathlib, sys; f = pathlib.Path(sys.argv[1]); r = json.loads((f / 'run.json').read_text('utf-8')); print((f / 'replies.jsonl').read_bytes().count(b'\n'), r['commit'], [(s.get('card_before_load') or {}).get('driver') for s in r['sessions'] if 'engine' in s])" "<run folder>"
+    ```
+
+    It must print 528, the 40 hex digits, and `610.88` at least once.
+    - Fewer than 528: step 15.
+    - No driver at any start (`[None]`): step 15 too. The new start records the driver and asks nothing. Without a driver the run is not read.
+
+17. **Give the slot back.** The slot file is gone by itself; if it is still there after the end and names this run's number, delete it.
+
+### After it
+
+18. **One run.** Do not start it again in another folder, whatever it shows: a second run decides nothing.
+19. **What to send back:** `run.json`, the last 50 lines of each `out-<n>.txt`, and each `err-<n>.txt`. `replies.jsonl` goes to the computer that scores it, the way the first run's did. It holds BIRD's text: never in the repository, a pull request or a log. Nobody opens a reply before it is read.
+20. **How it is read,** on the computer that scores, with the dev databases there: `uv run python -m bantam_eval.gate <run folder> --first-run <first run's folder>`. That computer runs Linux or macOS: Windows cannot set the time zone of a query's process, and the command would refuse.
+    - It writes `docs/results/entry-04b/result.json` and `README.md`, or says `REFUSED` with the reason.
+    - **The first finished reading counts.** Once `result.json` stands, the command refuses a run folder. Without one, it draws the page again from the stored result.
+    - Run it when that computer is quiet. A reply that is stopped twice, by the wall or because its process died, counts as wrong. A reference that is stopped twice, though it finished for `card-1`, makes the command refuse.
+    - A reading refused after the scoring began shows no verdict and spends no run: it can be read again. Its reason goes into `refused-readings.json` beside the result, and the page says how often the run was read and why.
