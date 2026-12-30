@@ -85,6 +85,59 @@ Each fault is put into the runner's source, the run is made against a stand-in f
 
 Beside them, a run is killed before and after every single call it makes, for both vendors, and started again: every question is billed once, and the audit finds nothing. Where the kill fell between the ledger's line and the sending, the runner stops for a person, as it should.
 
+## Faults planted in the vendors, the cost, the runner and the audit
+
+36 faults, each planted alone in a copy of the committed code and put back. The clean copy passed its 88 tests before the first one. Each fault turned the named test red.
+
+| Planted fault                               | Test that failed                                                                                           |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| a cut answer read as ended                  | `test_a_recorded_answer_is_read_and_priced[anthropic-cut]`                                                 |
+| a refusal read as an answer                 | `test_a_recorded_answer_is_read_and_priced[anthropic-refused]`                                             |
+| a wrong request asked again                 | `test_a_recorded_answer_is_read_and_priced[anthropic-bad request]`                                         |
+| cached tokens counted twice                 | `test_a_recorded_answer_is_read_and_priced[openai-from the cache]`                                         |
+| thinking tokens not read                    | `test_a_recorded_answer_is_read_and_priced[anthropic-thought]`                                             |
+| an unknown ending let through               | `test_an_ending_nobody_published_stops_the_reader`                                                         |
+| a server error taken for a rejection        | `test_the_transport_tells_a_rejection_from_a_lost_call`                                                    |
+| any longer model name accepted              | `test_only_the_asked_model_or_its_dated_name_counts[claude-haiku-5-5-fast-False]`                          |
+| a redirect followed with the key            | `test_the_transport_tells_a_rejection_from_a_lost_call`                                                    |
+| a lost batch looked for by time alone       | `test_a_lost_batch_is_looked_for_by_its_time_and_size_or_by_its_name`                                      |
+| a lost batch looked for by size alone       | `test_a_lost_batch_is_looked_for_by_its_time_and_size_or_by_its_name`                                      |
+| any batch taken for the lost one            | `test_a_lost_batch_is_looked_for_by_its_time_and_size_or_by_its_name`                                      |
+| a refused file leaves the run stuck         | `test_answers_and_errors_of_an_ended_batch_come_together[completed]`                                       |
+| the vendor's errors not fetched             | `test_answers_and_errors_of_an_ended_batch_come_together[completed]`                                       |
+| the dearer price one token early            | `test_a_batch_costs_half_and_a_long_prompt_costs_more`                                                     |
+| any day's price                             | `test_a_price_counts_only_on_the_day_it_was_read`                                                          |
+| the prompt's length without its cached part | `test_a_batch_costs_half_and_a_long_prompt_costs_more`                                                     |
+| the most reckoned from a guess              | `test_the_reckoning_holds_what_was_used_between_its_ends`                                                  |
+| a wrong price in the table                  | `test_a_recorded_answer_is_read_and_priced[anthropic-answered]`                                            |
+| another setting in the pilot's file         | `test_the_one_paid_run_costs_at_most_what_the_log_says`                                                    |
+| everything sent at once                     | `test_two_batches_that_could_be_the_lost_one_wait_for_a_person`                                            |
+| errors asked again for ever                 | `test_a_question_the_vendor_fails_three_times_leaves_the_run_unfinished`                                   |
+| a half-written ledger line kept             | `test_a_half_written_line_of_the_ledger_is_dropped`                                                        |
+| two settings in one folder                  | `test_a_folder_holds_one_run_and_one_runner`                                                               |
+| two runners in one folder                   | `test_a_folder_holds_one_run_and_one_runner`                                                               |
+| one of several batches taken                | `test_two_batches_that_could_be_the_lost_one_wait_for_a_person`                                            |
+| an unread list taken for an empty one       | `test_a_list_that_cannot_be_read_is_no_proof_that_nothing_arrived`                                         |
+| a whole batch refused                       | `test_a_run_asks_each_question_until_one_answer_and_no_more[anthropic]`                                    |
+| other requests stored than sent             | `test_a_run_asks_each_question_until_one_answer_and_no_more[anthropic]`                                    |
+| a refused request goes on                   | `test_a_fault_of_the_whole_run_costs_the_first_small_batch_only[bad request-invalid_request_error]`        |
+| changed answers read                        | `test_stored_answers_that_changed_are_not_read`                                                            |
+| audit: asking again not seen                | `test_a_broken_runner_is_caught_by_name[a lost answer is taken for a batch that never arrived]`            |
+| audit: a later answer not seen              | `test_a_broken_runner_is_caught_by_name[an answer without a query is asked again and the better one kept]` |
+| audit: the limit not seen                   | `test_a_broken_runner_is_caught_by_name[nobody looks at the limit of money]`                               |
+| audit: another day's price not seen         | `test_a_broken_runner_is_caught_by_name[the price of another day is taken]`                                |
+| audit: another model not seen               | `test_a_broken_runner_is_caught_by_name[another model answers and nobody looks]`                           |
+
+## Commands
+
+| Command                                                                                                                   | Result                                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `uv run python -m bantam_eval.frontier estimate python/eval/src/bantam_eval/settings/haiku-5.5.json`                      | 528 questions, 5,335,582 bytes; by batch $0.0733 to $0.3707, at most $2.4785; one by one twice that |
+| `uv run pytest python/data/tests/test_prompt.py python/data/tests/test_table_lines.py python/data/tests/test_testsets.py` | 31 passed: the prompts kept every pinned hash after the turns were taken out of the chat form       |
+| `npm run lint`, `npm run typecheck`, `npm run build`                                                                      | passed                                                                                              |
+
+The touched tests three times and the whole suite once are in the pull request's comment "logs".
+
 ## How the one run is made and named
 
 1. On the day, read the price page. If `prices.json` has no row of that day, add one and commit it: the runner refuses uncommitted code, because the run names its commit.
