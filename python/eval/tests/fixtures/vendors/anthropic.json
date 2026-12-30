@@ -46,13 +46,7 @@
       },
       "outcome": "answered",
       "reason": "end_turn",
-      "usage": [
-        3000,
-        0,
-        0,
-        100,
-        0
-      ],
+      "usage": [3000, 0, 0, 100, 0],
       "usd": 0.000175,
       "thought": false
     },
@@ -95,13 +89,7 @@
       },
       "outcome": "answered",
       "reason": "end_turn",
-      "usage": [
-        3000,
-        0,
-        0,
-        900,
-        800
-      ],
+      "usage": [3000, 0, 0, 900, 800],
       "usd": 0.000375,
       "thought": true
     },
@@ -142,13 +130,7 @@
       },
       "outcome": "answered",
       "reason": "end_turn",
-      "usage": [
-        3000,
-        0,
-        0,
-        900,
-        0
-      ],
+      "usage": [3000, 0, 0, 900, 0],
       "usd": 0.000375,
       "thought": true
     },
@@ -186,13 +168,7 @@
       },
       "outcome": "answered",
       "reason": "end_turn",
-      "usage": [
-        1000,
-        1600,
-        400,
-        100,
-        0
-      ],
+      "usage": [1000, 1600, 400, 100, 0],
       "usd": 0.000108,
       "thought": false
     },
@@ -230,13 +206,7 @@
       },
       "outcome": "answered",
       "reason": "end_turn",
-      "usage": [
-        3000,
-        0,
-        0,
-        20,
-        0
-      ],
+      "usage": [3000, 0, 0, 20, 0],
       "usd": 0.000155,
       "thought": false
     },
@@ -279,13 +249,7 @@
       },
       "outcome": "cut",
       "reason": "max_tokens",
-      "usage": [
-        3000,
-        0,
-        0,
-        16000,
-        15900
-      ],
+      "usage": [3000, 0, 0, 16000, 15900],
       "usd": 0.00415,
       "thought": true
     },
@@ -324,13 +288,7 @@
       },
       "outcome": "cut",
       "reason": "max_tokens",
-      "usage": [
-        3000,
-        0,
-        0,
-        16000,
-        16000
-      ],
+      "usage": [3000, 0, 0, 16000, 16000],
       "usd": 0.00415,
       "thought": true
     },
@@ -368,13 +326,7 @@
       },
       "outcome": "refused",
       "reason": "refusal",
-      "usage": [
-        3000,
-        0,
-        0,
-        0,
-        0
-      ],
+      "usage": [3000, 0, 0, 0, 0],
       "usd": 0.00015,
       "thought": false
     },
@@ -417,13 +369,7 @@
       },
       "outcome": "refused",
       "reason": "refusal",
-      "usage": [
-        3000,
-        0,
-        0,
-        40,
-        0
-      ],
+      "usage": [3000, 0, 0, 40, 0],
       "usd": 0.00016,
       "thought": false
     },
@@ -461,13 +407,7 @@
       },
       "outcome": "answered",
       "reason": "end_turn",
-      "usage": [
-        3000,
-        0,
-        0,
-        100,
-        0
-      ],
+      "usage": [3000, 0, 0, 100, 0],
       "usd": 0.000175,
       "thought": false
     },
@@ -505,13 +445,7 @@
       },
       "outcome": "answered",
       "reason": "end_turn",
-      "usage": [
-        3000,
-        0,
-        0,
-        100,
-        0
-      ],
+      "usage": [3000, 0, 0, 100, 0],
       "usd": 0.000175,
       "thought": false
     },
@@ -549,13 +483,7 @@
       },
       "outcome": "answered",
       "reason": "end_turn",
-      "usage": [
-        3000,
-        0,
-        0,
-        100,
-        0
-      ],
+      "usage": [3000, 0, 0, 100, 0],
       "usd": 0.000175,
       "thought": false
     },
@@ -593,13 +521,7 @@
       },
       "outcome": "answered",
       "reason": "end_turn",
-      "usage": [
-        3000,
-        0,
-        0,
-        100,
-        0
-      ],
+      "usage": [3000, 0, 0, 100, 0],
       "usd": 0.000175,
       "thought": false
     },
@@ -637,13 +559,7 @@
       },
       "outcome": "answered",
       "reason": "end_turn",
-      "usage": [
-        3000,
-        0,
-        0,
-        100,
-        0
-      ],
+      "usage": [3000, 0, 0, 100, 0],
       "usd": 0.000175,
       "thought": false
     },
@@ -663,13 +579,7 @@
       },
       "outcome": "vendor error",
       "reason": "api_error",
-      "usage": [
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
+      "usage": [0, 0, 0, 0, 0],
       "usd": 0,
       "thought": false
     },
@@ -689,13 +599,7 @@
       },
       "outcome": "vendor error",
       "reason": "overloaded_error",
-      "usage": [
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
+      "usage": [0, 0, 0, 0, 0],
       "usd": 0,
       "thought": false
     },
@@ -708,13 +612,7 @@
       },
       "outcome": "vendor error",
       "reason": "expired",
-      "usage": [
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
+      "usage": [0, 0, 0, 0, 0],
       "usd": 0,
       "thought": false
     },
@@ -727,13 +625,7 @@
       },
       "outcome": "vendor error",
       "reason": "canceled",
-      "usage": [
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
+      "usage": [0, 0, 0, 0, 0],
       "usd": 0,
       "thought": false
     },
@@ -753,13 +645,7 @@
       },
       "outcome": "bad request",
       "reason": "invalid_request_error",
-      "usage": [
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
+      "usage": [0, 0, 0, 0, 0],
       "usd": 0,
       "thought": false
     }
