@@ -17,7 +17,7 @@ The run folder must be outside the repository, and outside any synced or backed-
 
 ## The checks, before the start
 
-1. **The card:** `nvidia-smi` twice, a minute apart. Both times under 1,500 MiB used and under 5% busy.
+1. **The card:** `nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv` twice, a minute apart. Both times under 1,500 MiB used and under 5% busy. It prints these two numbers and nothing else; the command without its options also lists what the owner of the computer has open, which is nobody's business here.
 2. **Memory:** 6 GB available. That is what the first run had: 7.1 and 6.0 GB before its two loads. It went down to 2.5 GB, and the script stops when the memory stays under 2.0 GB for 30 s.
 3. **The system drive:** 55 GB free (`Get-PSDrive C`): the 25 GB floor, the 17 GB the load can take, and 13 GB that other programs moved during the rehearsal. The script will not load below 41.6 GB, and during the run it stops if the drive stays under 25 GB for 30 s.
 4. **No restart of Windows pending,** and updates paused until the end time.
@@ -63,9 +63,10 @@ powershell -ExecutionPolicy Bypass -File "<full path of the repository>\training
 ```
 
 - It prints one line: the number that stands in the slot file, the process's name, which must be the Python that runs the script, and `True`.
-- **Anything but `True` means that nothing was changed.** `NOT DONE` says why; so does an error in red.
+- **Anything but `True` means that nothing was changed.** `NOT DONE` says why; so does an error in red. A process that is not named `python` is left alone: a slot file left behind can hold a number that Windows has since given to somebody else's program.
 - It waits 15 minutes for the slot file. A slot file of another job ends it at once.
-- With `-Number <process number>` in place of `-Slot`, it takes that process. That is for the stub, which has no slot file.
+- With `-Number <process number>` in place of `-Slot`, it takes that process, if it is a `python`. That is for the stub alone, which has no slot file, and only while the stub runs.
+- It ends no process, and neither does anything else in this runbook: a run is stopped by its `STOP` file, and the stub ends by itself.
 - The numbers in it: 4 is `ProcessPowerThrottling`, the fifth name in [Microsoft's list](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/ne-processthreadsapi-process_information_class), which counts from 0; version 1 is the current one; mask 1 is `PROCESS_POWER_THROTTLING_EXECUTION_SPEED`; state 0 switches it off; 12 is the size of three 4-byte numbers.
 - **Try it first on a stub,** as the gate's step 8 says. On the day of the first run, one round of such a loop took 12 to 18 ms while slowed and about 3.5 ms after.
 - The first run used the operator's own start script, which is not in this repository. `full-speed.ps1` was written from Microsoft's pages and **has not been run**: there was no Windows where it was written.
@@ -81,7 +82,7 @@ powershell -ExecutionPolicy Bypass -File "<full path of the repository>\training
 ## Stop
 
 - **To stop:** create an empty file named `STOP`, or `STOP.txt`, in the run folder. The run stops within seconds and exits with 21, and the slot is given back.
-  - Windows PowerShell: `New-Item <run folder>\STOP`.
+  - Windows PowerShell: `New-Item -ItemType File "<run folder>\STOP"`.
   - Linux: `touch <run folder>/STOP`.
 - **It stops by itself:**
   - a minute before `--end-by`;
@@ -178,14 +179,14 @@ The steps are in the order they are done, once, by one person. Boxes are for Win
 
    It prints the full path of `.data\gate-prompts.jsonl` and 528.
 
-5. **The folders.** The second line must print `True`: the slot file's folder is there.
+5. **The folders.** The second line must print `True`: the slot file's folder is there. Nobody makes the slot file itself by hand: the script makes it when it starts, and with one already there it says `BUSY` and does not start.
 
    ```powershell
    New-Item -ItemType Directory "<run folder>"
    Test-Path (Split-Path "<slot file>")
    ```
 
-6. **The command file of the first start,** `<run folder>\start-1.cmd`. Write it in Notepad, with "Save as type: All files" and the encoding UTF-8; a file that PowerShell writes with `>` cannot be read by `cmd`. If a path has letters that are not English, its first line is `chcp 65001 > nul`.
+6. **The command file of the first start,** `<run folder>\start-1.cmd`. Write it in Notepad, with "Save as type: All files" and the encoding UTF-8; a file that PowerShell writes with `>` cannot be read by `cmd`. If a path has letters that are not English, its first line is `chcp 65001 > nul`. If a path has a `%`, write `%%` for it in every `.cmd` file.
 
    ```bat
    set "HF_HOME=<cache>"
@@ -194,9 +195,14 @@ The steps are in the order they are done, once, by one person. Boxes are for Win
    "<python>" -I -X utf8 training\generate.py --prompts "<repository>\.data\gate-prompts.jsonl" --run-dir "<run folder>" --slot-file "<slot file>" --max-minutes 30 > "<run folder>\out-1.txt" 2> "<run folder>\err-1.txt"
    ```
 
-7. **The same file once without the card.** Copy it to `check.cmd` and change two things: after `--max-minutes 30` add `--check`, and make the outputs `out-0.txt` and `err-0.txt`. Add one line at the end:
+7. **The same once without the card.** Write a second file, `<run folder>\check.cmd`, whole as it stands here. It has `--check`, so it cannot start the run:
 
    ```bat
+   set "HF_HOME=<cache>"
+   set "PYTHONPATH="
+   cd /d "<repository>"
+   "<python>" -I -X utf8 training\generate.py --check --prompts "<repository>\.data\gate-prompts.jsonl" --run-dir "<run folder>" --slot-file "<slot file>" > "<run folder>\out-0.txt" 2> "<run folder>\err-0.txt"
+   dir /b "%HF_HOME%\hub\models--ibm-granite--granite-4.1-3b\snapshots\c0650403e44e78ec0262dab1c90914c65b196c4e" > "<run folder>\model.txt" 2>&1
    nvidia-smi --query-gpu=driver_version --format=csv,noheader > "<run folder>\driver.txt" 2>&1
    ```
 
@@ -206,15 +212,33 @@ The steps are in the order they are done, once, by one person. Boxes are for Win
    Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = 'cmd.exe /c ""<run folder>\check.cmd""' }
    ```
 
-   It loads nothing and takes no slot. After a few seconds `out-0.txt` says `CHECK 528 prompts, every hash in the manifest: {'known, table lines': 528}`, `err-0.txt` is empty, and `driver.txt` says `610.88`. If `driver.txt` says anything else, the run would record no driver and could not be read: do not start.
+   It prints `ReturnValue` 0, beside a number that is `cmd`'s and is not needed. The file loads nothing and takes no slot. After a few seconds:
 
-8. **The sleeper and the stub.** They show, before the slot is spent, that a process started this way lives on without your window, and that `full-speed.ps1` works here. Write `<run folder>\stub.cmd`, one line. It counts for ten minutes, and writes its process number and then the milliseconds of each round:
-
-   ```bat
-   "<python>" -u -c "import os, time; print(os.getpid()); f = lambda s: (sum(range(200000)), time.perf_counter() - s)[1]; [(print(round(f(time.perf_counter()) * 1000, 1)), time.sleep(1)) for _ in range(600)]" > "<run folder>\stub.txt"
+   ```powershell
+   Get-Content "<run folder>\out-0.txt"
+   Get-Content "<run folder>\err-0.txt"
+   Get-Content "<run folder>\model.txt"
+   Get-Content "<run folder>\driver.txt"
    ```
 
-   Start it as in step 7, with `stub.cmd`. Then close the PowerShell window you typed in, and only that one. **If a black window opens by itself, leave it open, now and in step 13:** closing it ends the process. In a new PowerShell window, half a minute later:
+   - `out-0.txt`: `CHECK 528 prompts, every hash in the manifest: {'known, table lines': 528}`;
+   - `err-0.txt`: nothing;
+   - `model.txt`: the names of the model's files, `config.json` among them. Anything else, such as `File Not Found`, means that `HF_HOME` is wrong, and the load would fail in the slot. Set it right in both files, and do this step again;
+   - `driver.txt`: `610.88`. With anything else the run would record no driver and could not be read: do not start.
+
+8. **The sleeper and the stub.** They show, before the slot is spent, that a process started this way lives on without your window, and that `full-speed.ps1` works here. Write `<run folder>\stub.cmd`, one line. It counts for three minutes and ends by itself. It writes its process number and then the milliseconds of each round:
+
+   ```bat
+   "<python>" -u -c "import os, time; print(os.getpid()); f = lambda s: (sum(range(200000)), time.perf_counter() - s)[1]; [(print(round(f(time.perf_counter()) * 1000, 1)), time.sleep(1)) for _ in range(180)]" > "<run folder>\stub.txt"
+   ```
+
+   Start it:
+
+   ```powershell
+   Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = 'cmd.exe /c ""<run folder>\stub.cmd""' }
+   ```
+
+   Then close the PowerShell window you typed in, and only that one. **If a black window opens by itself, leave it open, now and in step 13:** closing it ends the process. In a new PowerShell window, half a minute later, and before the three minutes are over:
 
    ```powershell
    Set-Location "<repository>"
@@ -223,18 +247,34 @@ The steps are in the order they are done, once, by one person. Boxes are for Win
    powershell -ExecutionPolicy Bypass -File training\full-speed.ps1 -Number $number
    Start-Sleep 10
    Get-Content "<run folder>\stub.txt" -Tail 5
-   Stop-Process -Id $number
    ```
 
-   The rounds went on after your window was closed, and `full-speed.ps1` prints the number, `python` and `True`. `True` decides; single slow rounds mean nothing. Without `True`, do not ask for a slot of 30 minutes: a slowed run is a good run, but it takes three to four times as long.
+   The rounds went on after your window was closed, and `full-speed.ps1` prints the number, `python` and `True`. `True` decides; single slow rounds mean nothing. If the three minutes were over, it says that there is no such process, or `NOT DONE`: start the stub again. Nothing has to be ended. Without `True`, do not ask for a slot of 30 minutes: a slowed run is a good run, but it takes three to four times as long.
 
-9. **Memory, drive, restart, updates:** points 2 to 4 of [the checks, before the start](#the-checks-before-the-start). They come now, because making room or restarting would eat the slot. After a restart, step 3 again.
+9. **Memory, drive, restart, updates.** They come now, because making room or restarting would eat the slot. [The checks, before the start](#the-checks-before-the-start) say why these numbers.
+
+   ```powershell
+   (Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB
+   (Get-PSDrive C).Free / 1GB
+   Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired'
+   Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending'
+   ```
+
+   - The first is the memory in GB: 6 or more. The second is the drive in GB: 55 or more.
+   - The last two print `False`. With `True`, Windows waits for a restart: restart first, and then step 3 again.
+   - Pause the updates in Settings, under Windows Update.
 
 ### The slot and the start
 
 10. **Ask for a slot of 30 minutes** on the shared card. The run needs about 13: one for the load, the count and the probe, 11 for the 528 replies, and one for the twenty asked alone. The 11 are reckoned from the first run's batch times. Replies that run to 1,280 tokens cost up to 45 s for each batch that holds one.
 
-11. **When the slot is yours,** note the time: the 30 minutes run from here. The card twice (point 1 of the checks), then the memory and the drive once more. Then, in `start-1.cmd`, set `--max-minutes` to what is left of the 30, so that the run cannot reach into the next person's slot.
+11. **When the slot is yours,** note the time: the 30 minutes run from here. The card twice, a minute apart, each time under 1,500 MiB and under 5%:
+
+    ```powershell
+    nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv
+    ```
+
+    Then the first two lines of step 9 once more, with the same limits. Then, in `start-1.cmd`, set `--max-minutes` to what is left of the 30, so that the run cannot reach into the next person's slot.
 
 12. **In one window, let `full-speed.ps1` wait** for the slot file:
 
@@ -243,13 +283,15 @@ The steps are in the order they are done, once, by one person. Boxes are for Win
     powershell -ExecutionPolicy Bypass -File training\full-speed.ps1 -Slot "<slot file>"
     ```
 
+    It prints nothing until the run has started.
+
 13. **In a second window, start the run:**
 
     ```powershell
     Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = 'cmd.exe /c ""<run folder>\start-1.cmd""' }
     ```
 
-    Within a few seconds the first window prints the number, `python` and `True`.
+    It prints `ReturnValue` 0. Within a few seconds the first window prints the run's number, `python` and `True`.
     - Nothing after 20 seconds: read `err-1.txt` and `out-1.txt`. `BUSY` means that another job holds the slot: stop here.
     - Anything but `True` while the run goes on: the line of step 12 again, at once. The slot file is there now. The run need not start again.
 
@@ -269,14 +311,14 @@ The steps are in the order they are done, once, by one person. Boxes are for Win
 15. **To stop it,** at any time. It ends within seconds, or when the load ends if it is still loading:
 
     ```powershell
-    New-Item "<run folder>\STOP"
+    New-Item -ItemType File "<run folder>\STOP"
     ```
 
 16. **To start once more,** in the same folder. It goes on where it stopped, and it is still the same run:
 
-    1. Wait for the `END` line, and see that the slot file is gone. After a crash without `END`, delete the slot file if it names this run's number.
+    1. Wait for the `END` line. Then the slot file is gone: `Test-Path "<slot file>"` prints `False`. After a crash without `END` it is still there. Delete it only if its first line names the number that step 13 printed, and `Get-Process -Id <that number>` says that there is no such process.
     2. Only then delete `STOP`, if you made it: `Remove-Item "<run folder>\STOP"`. With the file there, it does not start.
-    3. Copy `start-1.cmd` to `start-2.cmd`. In it, change `out-1.txt` and `err-1.txt` to `out-2.txt` and `err-2.txt`, and `--max-minutes` to what is left of the 30. With six minutes or less it stops before the load: ask for another slot.
+    3. `Copy-Item "<run folder>\start-1.cmd" "<run folder>\start-2.cmd"`. In the copy, change `out-1.txt` and `err-1.txt` to `out-2.txt` and `err-2.txt`, and `--max-minutes` to what is left of the 30. With six minutes or less it stops before the load: ask for another slot.
     4. **In another slot, step 3 comes first again.** A start with another driver is stored in `run.json`, and then the whole run is not read.
     5. Steps 12 to 14 again, with `start-2.cmd` and `out-2.txt`.
 
@@ -290,14 +332,16 @@ The steps are in the order they are done, once, by one person. Boxes are for Win
     - Fewer than 528: step 16.
     - No driver at any start (`[None]`): step 16 too. The new start records the driver and asks nothing. Without a driver the run is not read.
 
-18. **Give the slot back.**
+18. **Give the slot back** to whoever gave it. `Test-Path "<slot file>"` prints `False`.
 
 ### After it
 
 19. **One run.** Do not start it again in another folder, whatever it shows: a second run decides nothing.
-20. **What to send back:** `run.json`, the last 50 lines of each `out-<n>.txt`, and each `err-<n>.txt`. `replies.jsonl` goes only to the computer that scores it, by a direct copy between the two computers, as after the first run. It, `alone.jsonl` and `.data\gate-prompts.jsonl` hold BIRD's text: never in the repository, a pull request, a chat or a log. Nobody opens a reply before it is read.
+20. **What to send back:** `run.json`, the last 50 lines of each `out-<n>.txt` (`Get-Content "<run folder>\out-1.txt" -Tail 50`), and each `err-<n>.txt`. `replies.jsonl` goes only to the computer that scores it, by a direct copy between the two computers, as after the first run. It, `alone.jsonl` and `.data\gate-prompts.jsonl` hold BIRD's text: never in the repository, a pull request, a chat or a log. Nobody opens a reply before it is read.
 21. **How it is read,** on the computer that scores, with the dev databases there: `uv run python -m bantam_eval.gate <run folder> --first-run <first run's folder>`. That computer runs Linux or macOS: Windows has no `tzset`, so nobody has shown that a query's process there counts in UTC, as the rule asks.
     - It writes `docs/results/entry-04b/result.json` and `README.md`, or says `REFUSED` with the reason.
+    - **It is started once, by one person.** The command looks for a finished reading when it begins, not when it writes: of two begun at the same time, the later one would write over the earlier.
+    - It asks a query for `now` before each go and refuses another instant. It does not ask for the zone, so nothing there would show a scorer that does not count in UTC.
     - **The first finished reading counts.** Once `result.json` stands, the command refuses a run folder. Without one, it draws the page again from the stored result.
     - Run it when that computer is quiet. A reply that is stopped twice, by the wall or because its process died, counts as wrong. A reference that is stopped twice, though it finished for `card-1`, makes the command refuse.
     - A reading refused after the scoring began shows no verdict and spends no run: it can be read again. Its reason goes into `refused-readings.json` beside the result, and the page says how often the run was read and why.

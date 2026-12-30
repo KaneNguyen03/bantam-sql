@@ -16,6 +16,7 @@ while ($Number -eq 0) {
     else { Start-Sleep -Milliseconds 500 }
 }
 $run = Get-Process -Id $Number
+if ($run.ProcessName -ne 'python') { "NOT DONE: process $Number is $($run.ProcessName), not python"; exit 1 }
 $state = New-Object Run.Power+Throttling
 $state.Version = 1
 $state.ControlMask = 1
