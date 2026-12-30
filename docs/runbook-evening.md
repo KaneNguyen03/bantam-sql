@@ -56,7 +56,7 @@ Then `PROGRESS` comes after every block, and `FORECAST by 40 min: … | by 90 mi
 
 **What to do.** Windows has a call for it, `SetProcessInformation` with `ProcessPowerThrottling` ([Microsoft's page](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-setprocessinformation), the example "HighQoS"). A process that does not say what it wants is slowed by Windows' own guess. The call says: do not slow this one. It belongs to that process and ends with it. It changes no setting of Windows or of the driver, and nothing in the generator.
 
-In a PowerShell window of the same user, as soon as the slot file is there (the script writes its process number into it):
+In a PowerShell window of the same user, opened as administrator if the run was started from such a window, and as soon as the slot file is there (the script writes its process number into it). Paste all of it again at every start:
 
 ```powershell
 Add-Type -Namespace Run -Name Power -MemberDefinition @'
@@ -65,9 +65,11 @@ public struct Throttling { public uint Version; public uint ControlMask; public 
 [DllImport("kernel32.dll", SetLastError = true)]
 public static extern bool SetProcessInformation(IntPtr process, int kind, ref Throttling state, uint size);
 '@
+$number = $run = $null
 $line = Get-Content "<slot file>" -TotalCount 1
 $number = [int]($line -replace '^.*pid=(\d+).*$', '$1')
 $run = Get-Process -Id $number
+$number
 $run.ProcessName
 $state = New-Object Run.Power+Throttling
 $state.Version = 1
@@ -76,7 +78,8 @@ $state.StateMask = 0
 [Run.Power]::SetProcessInformation($run.Handle, 4, [ref]$state, 12)
 ```
 
-- It prints the process's name, which must be the Python that runs the script, and then `True`. `False` means nothing was changed.
+- It prints three lines: the number that stands in the slot file, the process's name, which must be the Python that runs the script, and `True`.
+- **Anything but `True` means that nothing was changed:** `False`, an error in red, or no third line. The number and the process are set anew for each start, so that an old window cannot change the first start's process in place of this one.
 - The numbers: 4 is `ProcessPowerThrottling`, the fifth name in [Microsoft's list](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/ne-processthreadsapi-process_information_class), which counts from 0; version 1 is the current one; mask 1 is `PROCESS_POWER_THROTTLING_EXECUTION_SPEED`; state 0 switches it off; 12 is the size of three 4-byte numbers.
 - **Try it first on a stub:** start a small processor loop through the same WMI start, and time the loop before and after the call. On the day of the first run, one round of such a loop took 12 to 18 ms while slowed and about 3.5 ms after.
 - The first run used the operator's own start script, which is not in this repository. The lines above were written from Microsoft's pages and **have not been run**: there was no Windows where they were written.
@@ -146,8 +149,14 @@ One more run of the untuned model: the 528 known questions with the other form o
 
    - It must print `568e68eaf36230f2cd1a09a2bf49239b3262dbb8b815064cbbc781f6cd7cfb72`.
    - The first run's was `d4adbbc2c07e948ac652aeb51a0c3f421924ad7f50facd5eb1426764b4521327`. That one refuses these prompts.
-   - Run it from a git clone at that commit. `run.json` stores the commit and not the hash, and the command that reads the run finds the script by the commit. A copy without git is refused there, after the run is spent.
-   - **The rest of the computer must be the first run's:** driver 610.88, torch 2.15.0+cu132, CUDA 13.2, transformers 5.27.1, tokenizers 0.23.3, safetensors 0.8.0. Check it before the start (`nvidia-smi`, and the environment built from `training/uv.lock`). If one is another, do not start, and say so: a run made otherwise is not read.
+   - **Run it from a git clone at that commit. A git worktree does not do,** and neither does a copy without git: there `.git` is a file or missing, the script stores no commit, and the command that reads the run refuses it after it is spent.
+   - **Ask the script itself, before the start:**
+
+     `<python> -I -c "import runpy; m = runpy.run_path('training/generate.py'); print(m['commit'](), m['gpu_query']())"`
+
+     It must print the 40 hex digits of the commit and `'driver': '610.88'`. With `None` or an `error`, do not start.
+
+   - **The rest of the computer must be the first run's:** driver 610.88, torch 2.15.0+cu132, CUDA 13.2, transformers 5.27.1, tokenizers 0.23.3, safetensors 0.8.0. The line above shows the driver, and this one the libraries: `<python> -I -c "import importlib.metadata as m; print([m.version(n) for n in ('torch', 'transformers', 'tokenizers', 'safetensors')])"`. If one is another, do not start, and say so: a run made otherwise is not read.
 
 2. **The prompts.** `uv run python -m bantam_data prompts --gate`, or any Python 3.12 as in step 1 above. It prints the full path of `.data/gate-prompts.jsonl` and 528.
 3. **The check.** `<python> -I training/generate.py --prompts .data/gate-prompts.jsonl --run-dir <run folder> --slot-file <slot file> --check`. It prints `CHECK 528 prompts, every hash in the manifest: {'known, table lines': 528}`.
@@ -158,4 +167,4 @@ One more run of the untuned model: the 528 known questions with the other form o
 8. **Where the replies go:** `replies.jsonl` in the run folder, as before. They hold BIRD's text: never in the repository, a pull request or a log. Send back what "What to send back" names, without `docs/results/`; the replies go to the computer that scores them the way the first run's did.
 9. **To stop it:** the file `STOP` in the run folder, as above. A start in the same folder goes on, and it is still the same run. It is finished when `replies.jsonl` has 528 lines.
 10. **One run.** Do not start it again in another folder, whatever it shows: a second run decides nothing.
-11. **How it is read,** on the computer that scores, with the dev databases there: `uv run python -m bantam_eval.gate <run folder> --first-run <first run's folder>`. It writes `docs/results/entry-04b/result.json` and `README.md`, or says `REFUSED` with the reason and writes nothing. Run it when that computer is quiet: a query that is stopped twice by the wall counts as wrong. Nobody opens a reply before.
+11. **How it is read,** on the computer that scores, with the dev databases there: `uv run python -m bantam_eval.gate <run folder> --first-run <first run's folder>`. It writes `docs/results/entry-04b/result.json` and `README.md`, or says `REFUSED` with the reason. Reading spends no run, so it can be read again. Run it when that computer is quiet: a reply that the wall stops twice counts as wrong, and a reference that it stops twice, though it finished for `card-1`, makes the command refuse. A reading refused after the scoring began shows no verdict; its reason goes into `refused-readings.json` beside the result, and the page says how often the run was read and why. Nobody opens a reply before.
