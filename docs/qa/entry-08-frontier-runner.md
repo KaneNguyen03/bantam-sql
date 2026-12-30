@@ -8,7 +8,7 @@ The question: when one run of a few hundred questions is paid for once, can it g
 
 - `bantam_eval/vendors.py`: the two vendors of the plan, Anthropic and OpenAI. Each knows how a request is written, how a batch is sent and found again, and how one line of its answers is read. HTTP is `urllib` of the standard library; no package was added.
 - `bantam_eval/settings/haiku-5.5.json`: the pilot's settings, as the plan fixes them: `claude-haiku-5-5`, `max_tokens` 16,000, one user message and nothing else. Its SHA-256 is pinned in a test and written into every run. Another setting is another file.
-- `bantam_eval/frontier.py`: the runner. `bantam_eval/cost.py` and `prices.json`: the price rows, each with the day it was read and its page. `bantam_eval/audit.py`: the check of a finished run, which reads the stored files again; it shares the reading of an answer and the price arithmetic with the runner, and nothing else.
+- `bantam_eval/frontier.py`: the runner. `bantam_eval/cost.py` and `prices.json`: the price rows, each with the day it was read and its page, and beside the price what the maker ships on that day (thinking, effort). `bantam_eval/audit.py`: the check of a finished run, which reads the stored files again; it shares the reading of an answer and the price arithmetic with the runner, and nothing else.
 
 The prompt is the small model's: the runner builds the turns, wraps them in Granite's chat form and compares the hash with `testsets/manifest.json` before it asks anything. The audit does it again from the stored requests, and for a prompt without examples it also compares the message alone with the manifest's `prompt_user`.
 
@@ -25,23 +25,26 @@ The price of it: a batch may take up to 24 hours, though most end within one, an
 
 ## What the runner does
 
-1. It stores the requests, then writes a line in its ledger (the question ids, the requests' hash, the most they can cost, the limit, the price row), and only then sends. The ledger only grows, and each line is on the disk before the next step.
+1. It stores the requests, then writes a line in its ledger (the commit, the question ids, the requests' hash, the most they can cost, the limit, the price row), and only then sends. The ledger only grows. For a run that is killed, each line is on the disk before the next step; after a power failure or a crash of the system the last lines may be missing.
 2. The first batch holds 8 questions. A wrong model, a refused field or thinking that should be off shows there, not after 528.
-3. If the answer to the sending is lost, it looks in the vendor's own list: by the run's name with OpenAI, by time and size with Anthropic, whose batches carry no name. Exactly one match is taken. None or several stop the run for a person, and so does a list that cannot be read. It never sends again by itself.
-4. It stores the answers whole, checks that each question has exactly one, writes their hash, and only then reads them.
-5. It stops before the limit of money: what is spent, plus the most the next batch can cost, stays within it. The most is one token for each byte of the prompt, 1,000 more, all at the dearest input price, and the whole `max_tokens` as output.
-6. A price counts only on the day it was read. On another day the runner stops until somebody reads the page again.
-7. The model's name is read from the answer. Another model, or two names in one run, stop it.
+3. If the answer to the sending is lost, it looks in the vendor's own list, five times, a minute apart: by the run's name with OpenAI, by size and the day around the sending with Anthropic, whose batches carry no name. A batch that could be it is followed to its end, and the names in its answers tell whether it is. If they are another's, that is written down and the next one is tried. It never sends again by itself.
+4. If no look shows one, it stops for a person and says how many looks succeeded. Starting again looks again. `--not-created <batch>` says that the batch never arrived. It is refused in the first hour after the sending, when the list cannot be read, and when the list shows a batch that could be it. The most that such a batch can cost counts as spent from then on, and stands in the record by name. So the limit holds even if the person is wrong; to finish, the limit has to be raised by that much.
+5. It stores the answers whole, checks that each question has exactly one, writes their hash, and only then reads them.
+6. It stops before the limit of money: what is spent, plus the most the next batch can cost, stays within it. The most is one token for each byte of the prompt, 1,000 more, all at the dearest input price, and the whole `max_tokens` as output.
+7. A price counts only on the day it was read. On another day the runner stops until somebody reads the page again.
+8. The model's name is read from the answer. Another model, or two names in one run, stop it.
+9. An outage ends a start and not the run. In one start a question gets three tries, with a pause of 15 and then 30 minutes; a new start has three again. Errors are not billed.
 
-| The answer                             | Asked again?             | How it counts                                                                                 |
-| -------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------- |
-| Ended by itself                        | no                       | read by the small model's reader                                                              |
-| Ended by itself, no query in it        | no                       | wrong                                                                                         |
-| Cut at the limit                       | no                       | read by the same reader as the small model's cut replies; an open fence is no query, so wrong |
-| Refused, also half way                 | no                       | wrong, its text is not read                                                                   |
-| The vendor's error, expired, cancelled | yes, three times at most | not at all; the run stays unfinished                                                          |
-| The request itself is refused          | no                       | the run stops                                                                                 |
-| An ending the pages do not name        | no                       | the run stops                                                                                 |
+| The answer                      | Asked again?                                                                                                                                          | How it counts                                                                                 |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Ended by itself                 | no                                                                                                                                                    | read by the small model's reader                                                              |
+| Ended by itself, no query in it | no                                                                                                                                                    | wrong                                                                                         |
+| Cut at the limit                | no                                                                                                                                                    | read by the same reader as the small model's cut replies; an open fence is no query, so wrong |
+| Refused, also half way          | no                                                                                                                                                    | wrong, its text is not read                                                                   |
+| The vendor's error, expired     | yes, three times in one start                                                                                                                         | not at all; the run stays unfinished                                                          |
+| The request itself is refused   | before anything is answered: no, the run ends for good. After that: as the vendor's error, since a limit set on the account is told in the same words | not at all                                                                                    |
+| Cancelled on the vendor's page  | only when a person starts the runner again                                                                                                            | not at all                                                                                    |
+| An ending the pages do not name | no                                                                                                                                                    | the run stops                                                                                 |
 
 The first answer that ends counts, whatever it holds. A run with a question missing has no result.
 
@@ -58,7 +61,7 @@ Reckoned from the 528 pinned prompts (5,335,582 bytes) before any call, at the b
 
 ## A thing to know before the run: it thinks
 
-The plan sends no thinking field, "so it runs as its maker ships it on that day". On 30 December 2026 the maker ships Haiku 5.5 with thinking **on**, at effort `medium` ([effort](https://platform.claude.com/docs/en/build-with-claude/effort)). So "no thinking parameter" does not mean "no thinking". Thinking is billed as output and counts toward `max_tokens`. The settings say `"thinking": "as shipped"`, and the record names how many answers thought and with how many tokens. The plan's choice stands. gpt-6.3-astra also reasons at `medium` when nothing is sent.
+The plan sends no thinking field, "so it runs as its maker ships it on that day". On 30 December 2026 the maker ships Haiku 5.5 with thinking **on**, at effort `medium` ([effort](https://platform.claude.com/docs/en/build-with-claude/effort)). So "no thinking parameter" does not mean "no thinking". Thinking is billed as output and counts toward `max_tokens`. The settings say `"thinking": "as shipped"`. The record names how many answers thought and with how many tokens, and what the maker shipped on the day. An answer that holds a thinking block counts as one that thought, also when the vendor gives no count. The plan's choice stands. This version of the interface takes no temperature, so Haiku cannot be made greedy as Granite is: the one run is one draw. gpt-6.3-astra also reasons at `medium` when nothing is sent.
 
 ## Broken runners
 
@@ -82,8 +85,18 @@ Each fault is put into the runner's source, the run is made against a stand-in f
 | The prompt is not the pinned one                                      | prompt not the pinned one     |
 | A question the vendor fails is left out                               | question left out             |
 | Requests written down as others than those sent                       | stored file changed           |
+| A batch said to be not created is not counted as spent                | cost not as used              |
+| A batch of another run is taken for the lost one                      | not under this run's name     |
+| Two names of one model answer in one run                              | another model                 |
+| The tokens of one answer stand for all                                | record not as stored          |
+| The cost of 1,000 requests is reckoned from one answer                | cost not as used              |
+| The cut answers are not counted                                       | record not as stored          |
+| Only the first commit is named                                        | record not as stored          |
+| The tokens of a reply are not the ones used                           | record not as stored          |
 
-Beside them, a run is killed before and after every single call it makes, for both vendors, and started again: every question is billed once, and the audit finds nothing. Where the kill fell between the ledger's line and the sending, the runner stops for a person, as it should.
+Beside them, a finished run's record is changed in 18 places, one at a time, and the audit names each.
+
+A run is also killed before, in the middle of and after every single call and every write it makes, for both vendors, once with a lost batch that is found again and once with one that never arrived and that a person says away. It is started again each time: every question is billed once, and the audit finds nothing.
 
 ## Faults planted in the vendors, the cost, the runner and the audit
 
@@ -140,18 +153,29 @@ The touched tests three times and the whole suite once are in the pull request's
 
 ## How the one run is made and named
 
-1. On the day, read the price page. If `prices.json` has no row of that day, add one and commit it: the runner refuses uncommitted code, because the run names its commit.
-2. `uv run python -m bantam_eval.frontier estimate python/eval/src/bantam_eval/settings/haiku-5.5.json`
-3. With the key in `ANTHROPIC_API_KEY`: `uv run python -m bantam_eval.frontier run <settings> <folder outside the repository> --limit-usd 2.50`. The key is never written or printed. If it stops, the same command goes on.
-4. `uv run python -m bantam_eval.frontier record <settings> <folder>` audits the run and prints its record: counts, tokens, cost and `run_sha256`, the hash over all stored requests and answers. No question and no reply is in it.
-5. The record is committed to the run's log **before** the narrow adapter's result is seen. Any other run is a row that decides nothing.
+1. **The gate of entry 4b is read first.** If it adopts the other form, that form becomes the prompt of every row, and Haiku would have answered another prompt than the narrow adapter gets. So `run` refuses while `docs/results/entry-04b/result.json` is not there, and refuses a form other than the one it settles. If the other form is adopted, the runner's form, the settings file with its pinned hash and `words.check_request` change first.
+2. On the day, read the price page and the page on effort. If `prices.json` has no row of that day, add one with both and commit it: the runner refuses uncommitted code. Start early in the day by UTC: a batch that ends after midnight needs another row and another commit. The record names every commit.
+3. `uv run python -m bantam_eval.frontier estimate python/eval/src/bantam_eval/settings/haiku-5.5.json`
+4. With the key in `ANTHROPIC_API_KEY`: `uv run python -m bantam_eval.frontier run <settings> <folder outside the repository> --limit-usd 2.50`. The key is never written or printed. If it stops, it says why, and the same command goes on.
+   - **Which key:** one of a single workspace, best a new one used for nothing else. A key of the whole organization is refused, with nothing billed. The workspace's inference is global: one set to the US costs 1.1 times the prices here, and the limit would not hold.
+   - **A run is finished with a key of the same workspace.** The vendor lists its batches by workspace, so another key would show a list without the lost batch.
+   - **To stop it at once,** stop the runner or cancel the batch on the vendor's page. A cancelled batch is not sent again until somebody starts the runner again.
+5. `uv run python -m bantam_eval.frontier record <settings> <folder>` audits the run and prints its record: counts, tokens, cost, the commits, each batch with its id and time, what the maker shipped on the day, and two hashes: `ledger_sha256` over the ledger and `files_sha256` over all stored requests and answers. No question and no reply is in it.
+6. The record is committed to the run's log **before** the narrow adapter's result is seen. Any other run is a row that decides nothing.
+7. The folder is copied and kept. After 29 days the vendor gives the answers to nobody.
 
-The folder has the form `bantam_eval.baseline` reads, so the small model's scorer scores it.
+The folder has the form `bantam_eval.baseline` reads, so the small model's scorer scores it. Each reply carries two hashes of its prompt: the chat form's, which that scorer asks for, and `prompt_user`, which rule 4.1 asks for.
+
+**Limits for the entry that lays the two results side by side:**
+
+- The command of `bantam_eval.baseline` writes the page of untuned Granite. The large model needs a results folder and a page of its own.
+- The reading rule is the same for both sides, but only a talkative model loses by it: a second query after the right one, or prose around a query without a fence, counts as wrong. That entry prints the answers without a query by reason beside the score, for both.
 
 ## Not verified
 
 - No vendor was called. The shapes are those of the published pages; a field the pages do not show would stop the run after the first 8 questions, with the answers stored.
-- Anthropic's pages do not say how soon a new batch appears in the list. The runner looks five times, a minute apart, then stops for a person.
+- Anthropic's pages do not say how soon a new batch appears in the list. The runner looks five times, a minute apart, then stops for a person. If a batch is shown later than an hour after its sending and a person has said it away, its questions are paid twice, within the limit, and the record says how much that can be.
 - That a batch answers as well as a single call is the vendors' word.
-- Another program that sends a batch of the same size in the same account within the same minutes could be taken for the lost one. Its answers carry other names, so the runner stops when they come.
-- Two runs in two folders are two runs, and both are paid. Nothing in the code can tell the one that counts; step 5 does.
+- That a limit set on the account is told inside a batch as a refused request is a reading of two pages, not something seen.
+- OpenAI's guide does not say whether the unfinished questions of a cancelled batch get a line. If they do not, such a run stops at every start. That is for entry 17.
+- Two runs in two folders are two runs, and both are paid. Nothing in the code can tell the one that counts; step 6 does.

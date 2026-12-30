@@ -205,7 +205,10 @@ def check(batches: Sequence[Batch], settings: Settings) -> None:
     refused = [a for a in seen if a.outcome == BAD_REQUEST]
     if refused and not settled(batches):
         a = refused[0]
-        raise StoppedError(f"{question_of(a)}: the vendor refuses it, {a.reason}")
+        raise StoppedError(
+            f"{question_of(a)}: the vendor refuses it, {a.reason}. Nothing is answered "
+            "yet: put it right and begin in a new folder"
+        )
     models = {a.model for a in seen if a.model is not None}
     asked = settings.request["model"]
     if len(models) > 1 or not all(is_model(m, asked) for m in models):
