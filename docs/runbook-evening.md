@@ -18,7 +18,7 @@ The run folder must be outside the repository, and outside any synced or backed-
 ## The checks, before the start
 
 1. **The card:** `nvidia-smi` twice, a minute apart. Both times under 1,500 MiB used and under 5% busy.
-2. **Memory:** 8 GB available.
+2. **Memory:** 6 GB available. That is what the first run had: 7.1 and 6.0 GB before its two loads. It went down to 2.5 GB, and the script stops when the memory stays under 2.0 GB for 30 s.
 3. **The system drive:** 55 GB free (`Get-PSDrive C`): the 25 GB floor, the 17 GB the load can take, and 13 GB that other programs moved during the rehearsal. The script will not load below 41.6 GB, and during the run it stops if the drive stays under 25 GB for 30 s.
 4. **No restart of Windows pending,** and updates paused until the end time.
 
@@ -39,15 +39,47 @@ The run folder must be outside the repository, and outside any synced or backed-
    - The end time is the one given when the run starts.
 
 4. **Started through WMI,** from any PowerShell window: `Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = 'cmd.exe /c ""<full path of start-1.cmd>""' }`. The doubled quotes keep a path with spaces whole.
-5. **In `out-1.txt`, `CALIBRATED`:**
-   - `probe_seconds` about 35 to 55, and above 70, stop.
+5. **Switch Windows' throttling off for this one process,** as soon as the slot file is there: [the next section](#windows-slows-a-hidden-run). Do it at every start.
+6. **In `out-1.txt`, `CALIBRATED`:**
+   - `probe_seconds` about 35 to 55. Above 70, stop, and look first at [Windows slowing the run](#windows-slows-a-hidden-run). Start once more in the same folder. If it is above 70 a second time, stop and give the slot back.
    - Under the 85% cap, a healthy `budget_tokens` is 16,000 to 19,000; under 12,000, stop.
    - `out_of_memory_alone` must be empty.
-6. **In `out-1.txt`, `ALONE`:** twenty compared, and the smaller part different.
+7. **In `out-1.txt`, `ALONE`:** twenty compared, and the smaller part different.
 
 The script keeps Windows awake while it runs, and caps its own share of the card at 85%. Nobody touches the driver's sysmem fallback setting.
 
 Then `PROGRESS` comes after every block, and `FORECAST by 40 min: … | by 90 min: … | by 180 min: … | all by N min` every ten minutes.
+
+### Windows slows a hidden run
+
+**What happened.** Windows 11 slowed the first run's first start, because it was a hidden background process. Its probe took 134 s. The card drew 44 W of its 200 W and was 34% busy, and the reason it gave for not running faster was "idle": it was waiting for the processor. For the second start, throttling was switched off for that one process, right after it took the slot, and the probe took 38 s.
+
+**What to do.** Windows has a call for it, `SetProcessInformation` with `ProcessPowerThrottling` ([Microsoft's page](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-setprocessinformation), the example "HighQoS"). A process that does not say what it wants is slowed by Windows' own guess. The call says: do not slow this one. It belongs to that process and ends with it. It changes no setting of Windows or of the driver, and nothing in the generator.
+
+In a PowerShell window of the same user, as soon as the slot file is there (the script writes its process number into it):
+
+```powershell
+Add-Type -Namespace Run -Name Power -MemberDefinition @'
+[StructLayout(LayoutKind.Sequential)]
+public struct Throttling { public uint Version; public uint ControlMask; public uint StateMask; }
+[DllImport("kernel32.dll", SetLastError = true)]
+public static extern bool SetProcessInformation(IntPtr process, int kind, ref Throttling state, uint size);
+'@
+$line = Get-Content "<slot file>" -TotalCount 1
+$number = [int]($line -replace '^.*pid=(\d+).*$', '$1')
+$run = Get-Process -Id $number
+$run.ProcessName
+$state = New-Object Run.Power+Throttling
+$state.Version = 1
+$state.ControlMask = 1
+$state.StateMask = 0
+[Run.Power]::SetProcessInformation($run.Handle, 4, [ref]$state, 12)
+```
+
+- It prints the process's name, which must be the Python that runs the script, and then `True`. `False` means nothing was changed.
+- The numbers: 4 is `ProcessPowerThrottling`, the fifth name in [Microsoft's list](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/ne-processthreadsapi-process_information_class), which counts from 0; version 1 is the current one; mask 1 is `PROCESS_POWER_THROTTLING_EXECUTION_SPEED`; state 0 switches it off; 12 is the size of three 4-byte numbers.
+- **Try it first on a stub:** start a small processor loop through the same WMI start, and time the loop before and after the call. On the day of the first run, one round of such a loop took 12 to 18 ms while slowed and about 3.5 ms after.
+- The first run used the operator's own start script, which is not in this repository. The lines above were written from Microsoft's pages and **have not been run**: there was no Windows where they were written.
 
 ## While it runs
 
@@ -114,13 +146,16 @@ One more run of the untuned model: the 528 known questions with the other form o
 
    - It must print `568e68eaf36230f2cd1a09a2bf49239b3262dbb8b815064cbbc781f6cd7cfb72`.
    - The first run's was `d4adbbc2c07e948ac652aeb51a0c3f421924ad7f50facd5eb1426764b4521327`. That one refuses these prompts.
+   - Run it from a git clone at that commit. `run.json` stores the commit and not the hash, and the command that reads the run finds the script by the commit. A copy without git is refused there, after the run is spent.
+   - **The rest of the computer must be the first run's:** driver 610.88, torch 2.15.0+cu132, CUDA 13.2, transformers 5.27.1, tokenizers 0.23.3, safetensors 0.8.0. Check it before the start (`nvidia-smi`, and the environment built from `training/uv.lock`). If one is another, do not start, and say so: a run made otherwise is not read.
 
 2. **The prompts.** `uv run python -m bantam_data prompts --gate`, or any Python 3.12 as in step 1 above. It prints the full path of `.data/gate-prompts.jsonl` and 528.
 3. **The check.** `<python> -I training/generate.py --prompts .data/gate-prompts.jsonl --run-dir <run folder> --slot-file <slot file> --check`. It prints `CHECK 528 prompts, every hash in the manifest: {'known, table lines': 528}`.
 4. **A new run folder.** The first run's folder refuses these prompts (23).
-5. **Before the start and at the start:** the checks, the sleeper, the command file and the start through WMI as above. In the command file, `--prompts` names `gate-prompts.jsonl`, and the time is `--max-minutes 30`.
+5. **Before the start and at the start:** the checks, the sleeper, the command file and the start through WMI as above, and **the call against throttling right after the slot is taken**. In the command file, `--prompts` names `gate-prompts.jsonl`, and the time is `--max-minutes 30`.
 6. **How long:** about 13 minutes. One for the load, the count and the probe, 11 for the 528 replies, and one for the twenty asked alone. The 11 are reckoned from the first run's batch times. Ask for a slot of 30 minutes: replies that run to 1,280 tokens cost up to 45 s for each batch that holds one.
-7. **What the lines say:** `CALIBRATED` as above. The longest prompt has 4,608 tokens, below the 5,412 the card held in the first run.
+7. **What the lines say:** `CALIBRATED` as above. If `probe_seconds` is above 70: stop, look at the throttling first, and start once more in the same folder. A second time above 70: stop, and give the slot back; the replies stored so far stay, and the run goes on in another slot. The longest prompt has 4,608 tokens, below the 5,412 the card held in the first run.
 8. **Where the replies go:** `replies.jsonl` in the run folder, as before. They hold BIRD's text: never in the repository, a pull request or a log. Send back what "What to send back" names, without `docs/results/`; the replies go to the computer that scores them the way the first run's did.
 9. **To stop it:** the file `STOP` in the run folder, as above. A start in the same folder goes on, and it is still the same run. It is finished when `replies.jsonl` has 528 lines.
 10. **One run.** Do not start it again in another folder, whatever it shows: a second run decides nothing.
+11. **How it is read,** on the computer that scores, with the dev databases there: `uv run python -m bantam_eval.gate <run folder> --first-run <first run's folder>`. It writes `docs/results/entry-04b/result.json` and `README.md`, or says `REFUSED` with the reason and writes nothing. Run it when that computer is quiet: a query that is stopped twice by the wall counts as wrong. Nobody opens a reply before.
