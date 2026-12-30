@@ -203,7 +203,7 @@ def test_every_committed_result_is_recomputed_from_its_scores() -> None:
     assert text == (baseline.RESULTS / "README.md").read_text("utf-8")
 
 
-def test_the_page_counts_the_rows_the_wall_stopped(
+def test_the_page_counts_the_rows_that_were_stopped(
     tmp_path: Path,
     rows: list[dict[str, Any]],
     known: dict[tuple[str, int], baseline.Question],
@@ -213,11 +213,13 @@ def test_the_page_counts_the_rows_the_wall_stopped(
     )
     scores["rows"][0]["status"] = "wall_limit"
     scores["rows"][1]["reference_status"] = "wall_limit"
+    scores["rows"][2]["status"] = "crash"
     run = baseline.report_run(scores, rows)
-    assert run["parts"][KNOWN]["scores"]["walled"] == 2
+    assert run["parts"][KNOWN]["scores"]["walled"] == 3
     text = baseline.page({"notice": "", "runs": {"w": run}})
     assert "| known, no examples | 64 of 528, a drawn part |" in text
-    assert "Rows still stopped by the wall: known, no examples 2." in text
+    said = "Rows still stopped by the wall, or whose process died"
+    assert f"{said}: known, no examples 3." in text
 
 
 def test_a_hole_in_an_early_block_counts_no_block_after_it(

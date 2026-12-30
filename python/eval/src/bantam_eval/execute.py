@@ -1,10 +1,14 @@
 import multiprocessing
+import os
 import sqlite3
+import sys
 import time
 from dataclasses import dataclass
 from multiprocessing.connection import Connection
 from pathlib import Path
 from typing import Any
+
+from bantam_eval.clock import connect
 
 STEP_GRAIN = 1_000
 STEP_LIMIT = 2_500_000_000
@@ -64,9 +68,7 @@ def run_here(database: Path, sql: str, limits: Limits) -> Result:
         seconds = round(time.monotonic() - started, 3)
         return Result(status, tuple(columns), tuple(rows), error, counted[0], seconds)
 
-    connection = sqlite3.connect(
-        Path(database).resolve().as_uri() + "?mode=ro", uri=True
-    )
+    connection = connect(Path(database).resolve().as_uri() + "?mode=ro", uri=True)
     try:
         connection.execute("PRAGMA query_only = ON")
         connection.execute(f"PRAGMA hard_heap_limit = {limits.heap}")
@@ -100,6 +102,9 @@ def run_here(database: Path, sql: str, limits: Limits) -> Result:
 
 
 def child(pipe: Connection, database: str, sql: str, limits: Limits) -> None:
+    os.environ["TZ"] = "UTC"
+    if sys.platform != "win32":
+        time.tzset()
     pipe.send(run_here(Path(database), sql, limits))
     pipe.close()
 

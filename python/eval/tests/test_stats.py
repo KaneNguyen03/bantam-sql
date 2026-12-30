@@ -49,7 +49,7 @@ def test_the_paired_interval_and_word(name: str) -> None:
     (a, b), expected, word = SCENARIOS[name]
     found = stats.paired(a, b)
     assert found == expected
-    assert stats.word(found) == word
+    assert stats.word(found, stats.mcnemar(a, b)) == word
 
 
 @pytest.mark.parametrize(
@@ -91,41 +91,57 @@ def test_mcnemar_is_the_exact_binomial_test() -> None:
 
 
 @pytest.mark.parametrize(
-    ("low", "high", "n", "word"),
+    ("low", "high", "p", "n", "word"),
     [
-        (0.1, 5.0, 100, "beats"),
-        (-5.0, -0.1, 100, "trails"),
-        (-3.0, 3.0, 100, "matches"),
-        (0.0, 2.0, 100, "matches"),
-        (-2.0, 0.0, 100, "matches"),
-        (-3.01, 2.0, 100, "inconclusive"),
-        (-5.0, 1.0, 100, "inconclusive"),
-        (-1.0, 4.0, 100, "inconclusive"),
-        (-4.0, 2.0, 100, "inconclusive"),
-        (0.0, 0.0, 74, None),
-        (5.0, 9.0, 74, None),
+        (0.1, 5.0, 0.0499, 100, "beats"),
+        (0.1, 5.0, 0.05, 100, "inconclusive"),
+        (0.1, 2.9, 0.0625, 100, "matches"),
+        (-5.0, -0.1, 0.0499, 100, "trails"),
+        (-5.0, -0.1, 0.05, 100, "inconclusive"),
+        (-2.9, -0.1, 0.0625, 100, "matches"),
+        (0.0, 5.0, 0.01, 100, "inconclusive"),
+        (-3.0, 3.0, 1.0, 100, "matches"),
+        (0.0, 2.0, 1.0, 100, "matches"),
+        (-2.0, 0.0, 1.0, 100, "matches"),
+        (-3.01, 2.0, 1.0, 100, "inconclusive"),
+        (-5.0, 1.0, 1.0, 100, "inconclusive"),
+        (-1.0, 4.0, 1.0, 100, "inconclusive"),
+        (-4.0, 2.0, 1.0, 100, "inconclusive"),
+        (0.0, 0.0, 1.0, 74, None),
+        (5.0, 9.0, 0.001, 74, None),
     ],
 )
 def test_the_four_words_follow_the_plans_rule(
-    low: float, high: float, n: int, word: str | None
+    low: float, high: float, p: float, n: int, word: str | None
 ) -> None:
-    assert stats.word(Interval((low + high) / 2, low, high, n)) == word
+    assert stats.word(Interval((low + high) / 2, low, high, n), p) == word
 
 
 @pytest.mark.parametrize(
-    ("general", "large", "goes_on"),
+    ("won", "lost", "sure"),
+    [(5, 0, False), (6, 0, True), (0, 6, False), (150, 117, True), (7, 7, False)],
+)
+def test_a_sure_gain_is_more_won_than_lost_and_an_exact_p_not_yet_rounded(
+    won: int, lost: int, sure: bool
+) -> None:
+    a, b = scenario(528, 100, won, lost)
+    assert stats.sure_gain(won, lost, stats.mcnemar(a, b)) is sure
+
+
+@pytest.mark.parametrize(
+    ("gained", "large", "goes_on"),
     [
-        (Interval(6.0, 1.0, 11.0, 528), Interval(-4.0, -9.0, 1.0, 528), True),
-        (Interval(6.0, 1.0, 11.0, 528), Interval(-10.0, -14.0, -6.0, 528), True),
-        (Interval(6.0, 1.0, 11.0, 528), Interval(-10.01, -13.0, -7.0, 528), False),
-        (Interval(6.0, 0.0, 12.0, 528), Interval(0.0, -3.0, 3.0, 528), False),
-        (Interval(6.0, -1.0, 13.0, 528), Interval(5.0, 1.0, 9.0, 528), False),
+        (True, Interval(-4.0, -9.0, 1.0, 528), True),
+        (True, Interval(-10.0, -14.0, -6.0, 528), True),
+        (True, Interval(-10.01, -13.0, -7.0, 528), False),
+        (False, Interval(0.0, -3.0, 3.0, 528), False),
+        (False, Interval(5.0, 1.0, 9.0, 528), False),
     ],
 )
 def test_the_pilots_rule_holds_the_measured_gap_against_ten_points(
-    general: Interval, large: Interval, goes_on: bool
+    gained: bool, large: Interval, goes_on: bool
 ) -> None:
-    assert stats.pilot_goes_on(general, large) is goes_on
+    assert stats.pilot_goes_on(gained, large) is goes_on
 
 
 def test_unequal_or_empty_scores_are_refused() -> None:

@@ -12,9 +12,10 @@ from bantam_data import evening
 from bantam_data.fetch import data_root, fetch_small
 from bantam_data.manifest import load_sets
 
-from bantam_eval import stats
+from bantam_eval import stats, words
 from bantam_eval.agreement import database
 from bantam_eval.answer import read
+from bantam_eval.clock import INSTANT
 from bantam_eval.errors import kinds
 from bantam_eval.execute import (
     HEAP_LIMIT,
@@ -168,6 +169,7 @@ def scoring(limits: Limits) -> dict[str, Any]:
         "wall_limit": limits.wall,
         "byte_limit": limits.bytes,
         "temp_store": TEMP_STORE,
+        "as_of": INSTANT,
         "sqlite_version": sqlite3.sqlite_version,
     }
 
@@ -448,7 +450,7 @@ def failure(row: dict[str, Any]) -> str:
 
 
 def walled(row: dict[str, Any]) -> bool:
-    return "wall_limit" in (row.get("status"), row.get("reference_status"))
+    return any(row.get(k) in words.STOPPED for k in ("status", "reference_status"))
 
 
 def _count(values: Iterable[str]) -> dict[str, int]:
@@ -575,6 +577,7 @@ def report_run(scores: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, 
         **head,
         "hardware": scores["hardware"],
         "sessions": scores["sessions"],
+        "as_of": scores["scoring"]["as_of"],
         "again": scores.get("again"),
         "alone": scores.get("alone"),
         "reached": {
@@ -699,18 +702,23 @@ def page(results: dict[str, Any]) -> str:
         again = run["again"]
         lines += [
             "",
-            "Rows still stopped by the wall: "
+            "Rows still stopped by the wall, or whose process died: "
             + ", ".join(f"{k} {n}" for k, n in stopped.items())
             + ".",
         ]
         if again:
             lines += [
-                f"The rows the 120 s wall stopped at first ({again['rows']}) were run "
-                f"once more, alone, with a {again['wall_limit']:g} s wall, since the "
-                "wall depends on the computer: "
+                "The rows the 120 s wall stopped at first, or whose process died "
+                f"({again['rows']}), were run once more, alone, with a "
+                f"{again['wall_limit']:g} s wall, since both depend on the computer: "
                 + ("; ".join(f"{k}: {n}" for k, n in again["moves"].items()) or "none")
                 + ".",
             ]
+        lines += [
+            "",
+            f"Queries that ask for today's date count as asked at {run['as_of']}, on "
+            "both sides, since an age or a year can be another on another day.",
+        ]
         if run["gains"]:
             lines += [
                 "",
