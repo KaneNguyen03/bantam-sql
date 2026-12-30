@@ -6,7 +6,9 @@
     "https://platform.claude.com/docs/en/api/messages/create",
     "https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons",
     "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback",
-    "https://platform.claude.com/docs/en/api/errors"
+    "https://platform.claude.com/docs/en/api/errors",
+    "https://platform.claude.com/docs/en/api/messages/batches/results",
+    "https://platform.claude.com/docs/en/manage-claude/data-residency"
   ],
   "model": "claude-haiku-5-5",
   "answers": {
@@ -36,14 +38,21 @@
               "output_tokens_details": {
                 "thinking_tokens": 0
               },
-              "service_tier": "batch"
+              "service_tier": "batch",
+              "inference_geo": "global"
             }
           }
         }
       },
       "outcome": "answered",
       "reason": "end_turn",
-      "usage": [3000, 0, 0, 100, 0],
+      "usage": [
+        3000,
+        0,
+        0,
+        100,
+        0
+      ],
       "usd": 0.000175,
       "thought": false
     },
@@ -78,14 +87,21 @@
               "output_tokens_details": {
                 "thinking_tokens": 800
               },
-              "service_tier": "batch"
+              "service_tier": "batch",
+              "inference_geo": "global"
             }
           }
         }
       },
       "outcome": "answered",
       "reason": "end_turn",
-      "usage": [3000, 0, 0, 900, 800],
+      "usage": [
+        3000,
+        0,
+        0,
+        900,
+        800
+      ],
       "usd": 0.000375,
       "thought": true
     },
@@ -118,14 +134,21 @@
               "cache_read_input_tokens": 0,
               "output_tokens": 900,
               "output_tokens_details": null,
-              "service_tier": "batch"
+              "service_tier": "batch",
+              "inference_geo": "global"
             }
           }
         }
       },
       "outcome": "answered",
       "reason": "end_turn",
-      "usage": [3000, 0, 0, 900, 0],
+      "usage": [
+        3000,
+        0,
+        0,
+        900,
+        0
+      ],
       "usd": 0.000375,
       "thought": true
     },
@@ -155,14 +178,21 @@
               "output_tokens_details": {
                 "thinking_tokens": 0
               },
-              "service_tier": "batch"
+              "service_tier": "batch",
+              "inference_geo": "global"
             }
           }
         }
       },
       "outcome": "answered",
       "reason": "end_turn",
-      "usage": [1000, 1600, 400, 100, 0],
+      "usage": [
+        1000,
+        1600,
+        400,
+        100,
+        0
+      ],
       "usd": 0.000108,
       "thought": false
     },
@@ -192,14 +222,21 @@
               "output_tokens_details": {
                 "thinking_tokens": 0
               },
-              "service_tier": "batch"
+              "service_tier": "batch",
+              "inference_geo": "global"
             }
           }
         }
       },
       "outcome": "answered",
       "reason": "end_turn",
-      "usage": [3000, 0, 0, 20, 0],
+      "usage": [
+        3000,
+        0,
+        0,
+        20,
+        0
+      ],
       "usd": 0.000155,
       "thought": false
     },
@@ -234,14 +271,21 @@
               "output_tokens_details": {
                 "thinking_tokens": 15900
               },
-              "service_tier": "batch"
+              "service_tier": "batch",
+              "inference_geo": "global"
             }
           }
         }
       },
       "outcome": "cut",
       "reason": "max_tokens",
-      "usage": [3000, 0, 0, 16000, 15900],
+      "usage": [
+        3000,
+        0,
+        0,
+        16000,
+        15900
+      ],
       "usd": 0.00415,
       "thought": true
     },
@@ -272,14 +316,21 @@
               "output_tokens_details": {
                 "thinking_tokens": 16000
               },
-              "service_tier": "batch"
+              "service_tier": "batch",
+              "inference_geo": "global"
             }
           }
         }
       },
       "outcome": "cut",
       "reason": "max_tokens",
-      "usage": [3000, 0, 0, 16000, 16000],
+      "usage": [
+        3000,
+        0,
+        0,
+        16000,
+        16000
+      ],
       "usd": 0.00415,
       "thought": true
     },
@@ -309,14 +360,21 @@
               "output_tokens_details": {
                 "thinking_tokens": 0
               },
-              "service_tier": "batch"
+              "service_tier": "batch",
+              "inference_geo": "global"
             }
           }
         }
       },
       "outcome": "refused",
       "reason": "refusal",
-      "usage": [3000, 0, 0, 0, 0],
+      "usage": [
+        3000,
+        0,
+        0,
+        0,
+        0
+      ],
       "usd": 0.00015,
       "thought": false
     },
@@ -351,14 +409,21 @@
               "output_tokens_details": {
                 "thinking_tokens": 0
               },
-              "service_tier": "batch"
+              "service_tier": "batch",
+              "inference_geo": "global"
             }
           }
         }
       },
       "outcome": "refused",
       "reason": "refusal",
-      "usage": [3000, 0, 0, 40, 0],
+      "usage": [
+        3000,
+        0,
+        0,
+        40,
+        0
+      ],
       "usd": 0.00016,
       "thought": false
     },
@@ -388,14 +453,21 @@
               "output_tokens_details": {
                 "thinking_tokens": 0
               },
-              "service_tier": "batch"
+              "service_tier": "batch",
+              "inference_geo": "global"
             }
           }
         }
       },
       "outcome": "answered",
       "reason": "end_turn",
-      "usage": [3000, 0, 0, 100, 0],
+      "usage": [
+        3000,
+        0,
+        0,
+        100,
+        0
+      ],
       "usd": 0.000175,
       "thought": false
     },
@@ -425,14 +497,153 @@
               "output_tokens_details": {
                 "thinking_tokens": 0
               },
-              "service_tier": "batch"
+              "service_tier": "batch",
+              "inference_geo": "global"
             }
           }
         }
       },
       "outcome": "answered",
       "reason": "end_turn",
-      "usage": [3000, 0, 0, 100, 0],
+      "usage": [
+        3000,
+        0,
+        0,
+        100,
+        0
+      ],
+      "usd": 0.000175,
+      "thought": false
+    },
+    "in the US": {
+      "line": {
+        "custom_id": "ID",
+        "result": {
+          "type": "succeeded",
+          "message": {
+            "id": "msg_made",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-haiku-5-5",
+            "content": [
+              {
+                "type": "text",
+                "text": "```sql\nSELECT NUMBER\n```"
+              }
+            ],
+            "stop_reason": "end_turn",
+            "stop_sequence": null,
+            "usage": {
+              "input_tokens": 3000,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "output_tokens": 100,
+              "output_tokens_details": {
+                "thinking_tokens": 0
+              },
+              "service_tier": "batch",
+              "inference_geo": "us"
+            }
+          }
+        }
+      },
+      "outcome": "answered",
+      "reason": "end_turn",
+      "usage": [
+        3000,
+        0,
+        0,
+        100,
+        0
+      ],
+      "usd": 0.000175,
+      "thought": false
+    },
+    "no place told": {
+      "line": {
+        "custom_id": "ID",
+        "result": {
+          "type": "succeeded",
+          "message": {
+            "id": "msg_made",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-haiku-5-5",
+            "content": [
+              {
+                "type": "text",
+                "text": "```sql\nSELECT NUMBER\n```"
+              }
+            ],
+            "stop_reason": "end_turn",
+            "stop_sequence": null,
+            "usage": {
+              "input_tokens": 3000,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "output_tokens": 100,
+              "output_tokens_details": {
+                "thinking_tokens": 0
+              },
+              "service_tier": "batch",
+              "inference_geo": null
+            }
+          }
+        }
+      },
+      "outcome": "answered",
+      "reason": "end_turn",
+      "usage": [
+        3000,
+        0,
+        0,
+        100,
+        0
+      ],
+      "usd": 0.000175,
+      "thought": false
+    },
+    "at the standard tier": {
+      "line": {
+        "custom_id": "ID",
+        "result": {
+          "type": "succeeded",
+          "message": {
+            "id": "msg_made",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-haiku-5-5",
+            "content": [
+              {
+                "type": "text",
+                "text": "```sql\nSELECT NUMBER\n```"
+              }
+            ],
+            "stop_reason": "end_turn",
+            "stop_sequence": null,
+            "usage": {
+              "input_tokens": 3000,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "output_tokens": 100,
+              "output_tokens_details": {
+                "thinking_tokens": 0
+              },
+              "service_tier": "standard",
+              "inference_geo": "global"
+            }
+          }
+        }
+      },
+      "outcome": "answered",
+      "reason": "end_turn",
+      "usage": [
+        3000,
+        0,
+        0,
+        100,
+        0
+      ],
       "usd": 0.000175,
       "thought": false
     },
@@ -452,7 +663,13 @@
       },
       "outcome": "vendor error",
       "reason": "api_error",
-      "usage": [0, 0, 0, 0, 0],
+      "usage": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
       "usd": 0,
       "thought": false
     },
@@ -472,7 +689,13 @@
       },
       "outcome": "vendor error",
       "reason": "overloaded_error",
-      "usage": [0, 0, 0, 0, 0],
+      "usage": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
       "usd": 0,
       "thought": false
     },
@@ -485,7 +708,13 @@
       },
       "outcome": "vendor error",
       "reason": "expired",
-      "usage": [0, 0, 0, 0, 0],
+      "usage": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
       "usd": 0,
       "thought": false
     },
@@ -498,7 +727,13 @@
       },
       "outcome": "vendor error",
       "reason": "canceled",
-      "usage": [0, 0, 0, 0, 0],
+      "usage": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
       "usd": 0,
       "thought": false
     },
@@ -518,7 +753,13 @@
       },
       "outcome": "bad request",
       "reason": "invalid_request_error",
-      "usage": [0, 0, 0, 0, 0],
+      "usage": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
       "usd": 0,
       "thought": false
     }

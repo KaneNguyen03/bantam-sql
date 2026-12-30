@@ -40,6 +40,7 @@ THOUGHT = "thinking not named"
 SWITCHED = "thought, though switched off"
 COST = "cost not as used"
 LEFT_OUT = "question left out"
+PLACE = "not at the place or tier of the table's price"
 FOREIGN = "not under this run's name"
 SETTINGS = "settings not the run's"
 RECORD = "record not as stored"
@@ -165,6 +166,8 @@ def findings(folder: Path, settings: Settings) -> list[str]:
                 state[i] = SETTLED if answer.outcome in FINAL else None
                 if answer.outcome in FINAL:
                     finals.setdefault(i, []).append(answer)
+                    if answer.ran != vendor.priced:
+                        name(PLACE, f"{i}, {answer.ran}")
                 if answer.thought and settings.thinking == "off":
                     name(SWITCHED, i)
 
@@ -174,7 +177,10 @@ def findings(folder: Path, settings: Settings) -> list[str]:
         is_model(m, settings.request["model"]) for m in models
     ):
         name(MODEL, ", ".join(models))
-    claims = {r["id"]: r for r in lines((folder / "replies.jsonl").read_bytes())}
+    replies = (folder / "replies.jsonl").read_bytes()
+    claims = {r["id"]: r for r in lines(replies)}
+    if len(claims) != len(lines(replies)):
+        name(RECORD, "a question stands twice in the replies")
     for i in sorted(set(pinned) - (set(finals) & set(claims))):
         name(LEFT_OUT, i)
     for i, claim in claims.items():
@@ -184,14 +190,27 @@ def findings(folder: Path, settings: Settings) -> list[str]:
         elif claim["text"] != texts[0]:
             name(LATER, i)
         else:
-            answer = finals[i][0]
-            finish = {CUT: "length", REFUSED: "refused"}.get(answer.outcome)
-            if claim["finish"] != (finish or "eos"):
-                name(FINISH, i)
+            answer, row = finals[i][0], pinned.get(i, {})
+            finish = {CUT: "length", REFUSED: "refused"}.get(answer.outcome, "eos")
             u = answer.usage
-            tokens = (u.input + u.cached + u.written, u.output)
-            if (claim["tokens_in"], claim["tokens_out"]) != tokens:
-                name(RECORD, f"the tokens of {i}")
+            line = {
+                "part": settings.part.name,
+                "set": settings.set,
+                "id": i,
+                "form": settings.form,
+                "hash": row.get(FORM_KEYS[settings.form]),
+                "prompt_user": row.get("prompt_user")
+                if settings.form == "no examples"
+                else None,
+                "text": texts[0],
+                "tokens_in": u.input + u.cached + u.written,
+                "tokens_out": u.output,
+                "finish": finish,
+            }
+            if claim["finish"] != finish:
+                name(FINISH, i)
+            elif claim != line:
+                name(RECORD, f"the reply to {i}")
 
     used = [a.usage for a in counted]
     price = list(sent.values())[-1]["price"]
@@ -242,6 +261,7 @@ def findings(folder: Path, settings: Settings) -> list[str]:
         ],
         "ledger_sha256": sha256((folder / "ledger.jsonl").read_bytes()),
         "files_sha256": files_sha256(folder),
+        "replies_sha256": sha256(replies),
     }
     record = json.loads((folder / "run.json").read_text("utf-8"))
     for key in sorted(stored.keys() | record.keys()):

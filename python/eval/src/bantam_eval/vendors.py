@@ -56,6 +56,7 @@ class Answer:
     model: str | None
     usage: Usage
     thought: bool = False
+    ran: tuple[str | None, str | None] = (None, None)
 
 
 @dataclass(frozen=True)
@@ -108,13 +109,14 @@ class Vendor(Protocol):
     headers: Mapping[str, str]
     messages_key: str
     limit_key: str
+    priced: tuple[str | None, str | None]
 
     def request(self, custom_id: str, body: dict[str, Any]) -> dict[str, Any]: ...
     def body(self, request: dict[str, Any]) -> dict[str, Any]: ...
     def send(self, call: Http, raw: bytes, run: str, batch: int) -> str: ...
     def find(
         self, call: Http, run: str, batch: int, since: float, size: int
-    ) -> list[str]: ...
+    ) -> tuple[list[str], bool]: ...
     def answers(self, call: Http, batch_id: str) -> bytes | None: ...
     def read(self, line: dict[str, Any]) -> Answer: ...
 
@@ -125,6 +127,7 @@ class Anthropic:
     headers: Mapping[str, str] = {"anthropic-version": "2026-10-21"}
     messages_key = "messages"
     limit_key = "max_tokens"
+    priced: tuple[str | None, str | None] = ("global", "batch")
     path = "/v1/messages/batches"
     ends: Mapping[str, str] = {
         "end_turn": ANSWERED,
@@ -146,14 +149,15 @@ class Anthropic:
 
     def find(
         self, call: Http, run: str, batch: int, since: float, size: int
-    ) -> list[str]:
-        listed = json.loads(call("GET", f"{self.path}?limit=100", None, JSON))["data"]
-        return [
+    ) -> tuple[list[str], bool]:
+        page = json.loads(call("GET", f"{self.path}?limit=1000", None, JSON))
+        made = [(moment(b["created_at"]), b) for b in page["data"]]
+        fits = [
             b["id"]
-            for b in listed
-            if moment(b["created_at"]) >= since
-            and sum(b["request_counts"].values()) == size
+            for at, b in made
+            if at >= since and sum(b["request_counts"].values()) == size
         ]
+        return fits, not page["has_more"] or min(at for at, _ in made) < since
 
     def answers(self, call: Http, batch_id: str) -> bytes | None:
         state = json.loads(call("GET", f"{self.path}/{batch_id}", None, JSON))
@@ -189,6 +193,7 @@ class Anthropic:
                 thinking,
             ),
             thinking > 0 or bool(kinds & {"thinking", "redacted_thinking"}),
+            (used.get("inference_geo"), used.get("service_tier")),
         )
 
 
@@ -198,6 +203,7 @@ class OpenAI:
     headers: Mapping[str, str] = {}
     messages_key = "input"
     limit_key = "max_output_tokens"
+    priced: tuple[str | None, str | None] = (None, None)
     path = "/v1/batches"
     endpoint = "/v1/responses"
     border = "bantam-sql-batch-file"
@@ -235,10 +241,12 @@ class OpenAI:
 
     def find(
         self, call: Http, run: str, batch: int, since: float, size: int
-    ) -> list[str]:
-        listed = json.loads(call("GET", f"{self.path}?limit=100", None, JSON))["data"]
+    ) -> tuple[list[str], bool]:
+        page = json.loads(call("GET", f"{self.path}?limit=100", None, JSON))
         mine = {"run": run, "batch": str(batch)}
-        return [b["id"] for b in listed if b.get("metadata") == mine]
+        fits = [b["id"] for b in page["data"] if b.get("metadata") == mine]
+        oldest = min((b["created_at"] for b in page["data"]), default=since)
+        return fits, not page["has_more"] or oldest < since
 
     def answers(self, call: Http, batch_id: str) -> bytes | None:
         state = json.loads(call("GET", f"{self.path}/{batch_id}", None, JSON))

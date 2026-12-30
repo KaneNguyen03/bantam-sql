@@ -63,6 +63,10 @@ class StoppedError(Exception):
     pass
 
 
+class AnewError(StoppedError):
+    pass
+
+
 @dataclass(frozen=True)
 class Question:
     id: int
@@ -177,6 +181,7 @@ def held(folder: Path, vendor: Vendor, events: list[dict[str, Any]]) -> list[Bat
             found[e["batch"]].searched = e["found"]
         elif e["event"] == "not ours":
             found[e["batch"]].vendor_id = None
+            found[e["batch"]].searched = False
         elif e["event"] == "not created":
             found[e["batch"]].not_created_by = e["by"]
         elif e["event"] == "answers":
@@ -205,10 +210,22 @@ def check(batches: Sequence[Batch], settings: Settings) -> None:
     refused = [a for a in seen if a.outcome == BAD_REQUEST]
     if refused and not settled(batches):
         a = refused[0]
-        raise StoppedError(
+        raise AnewError(
             f"{question_of(a)}: the vendor refuses it, {a.reason}. Nothing is answered "
             "yet: put it right and begin in a new folder"
         )
+    priced = VENDORS[settings.vendor].priced
+    places = {a.ran for a in seen if a.outcome in FINAL} - {priced}
+    if places:
+        ran = "; ".join(f"{place}, {tier}" for place, tier in places)
+        told = (
+            f"answers ran at {ran}, and the prices hold for {priced[0]}, {priced[1]} "
+            "only. The place is a setting of the workspace: make its default inference "
+            "geo global. The tier is none: ask the vendor before anything more is paid"
+        )
+        if len(settled(batches)) > FIRST_BATCH:
+            raise StoppedError(told)
+        raise AnewError(f"{told}. Then begin in a new folder: this run gets no record")
     models = {a.model for a in seen if a.model is not None}
     asked = settings.request["model"]
     if len(models) > 1 or not all(is_model(m, asked) for m in models):
@@ -278,10 +295,13 @@ class Runner:
     def could_be(self, batch: Batch) -> list[str]:
         since = dt.datetime.fromisoformat(batch.at).timestamp() - CLOCK_MARGIN
         known = {e.get("id") for e in self.ledger.events}
-        listed = self.vendor.find(
+        listed, whole = self.vendor.find(
             self.call, self.name, batch.number, since, len(batch.ids)
         )
-        return [i for i in listed if i not in known]
+        fits = [i for i in listed if i not in known]
+        if not fits and not whole:
+            raise LostError("it ends before it reaches back to the sending")
+        return fits
 
     def tries(self, batches: Sequence[Batch], question: int) -> int:
         return sum(
@@ -498,6 +518,7 @@ class Runner:
                 for b in batches
             ],
             "ledger_sha256": sha256(self.ledger.path.read_bytes()),
+            "replies_sha256": sha256((self.folder / "replies.jsonl").read_bytes()),
             "files_sha256": audit.files_sha256(self.folder),
         }
 
@@ -597,6 +618,14 @@ def main() -> int:
             runner.finish()
     except (StoppedError, ValueError) as error:
         print(f"stopped: {error}", file=sys.stderr)
+        ledger = given.folder / "ledger.jsonl"
+        answered = ledger.exists() and b'{"event": "answers"' in ledger.read_bytes()
+        if answered and not isinstance(error, AnewError):
+            print(
+                "Keep this folder: its answers are paid for. When the cause is put "
+                "right, start again with the same command, never with another folder",
+                file=sys.stderr,
+            )
         return 1
     return 0
 

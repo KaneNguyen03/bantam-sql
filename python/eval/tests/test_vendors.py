@@ -133,10 +133,12 @@ def test_the_one_paid_run_costs_at_most_what_the_log_says() -> None:
 
 
 def test_a_lost_batch_is_looked_for_by_its_time_and_size_or_by_its_name() -> None:
-    def listed(rows: list[dict[str, Any]]) -> vendors.Http:
+    def listed(
+        rows: list[dict[str, Any]], limit: int, more: bool = False
+    ) -> vendors.Http:
         def call(method: str, path: str, body: bytes | None, kind: str) -> bytes:
-            assert (method, path.partition("?")[2]) == ("GET", "limit=100")
-            return json.dumps({"data": rows}).encode()
+            assert (method, path.partition("?")[2]) == ("GET", f"limit={limit}")
+            return json.dumps({"data": rows, "has_more": more}).encode()
 
         return call
 
@@ -150,13 +152,31 @@ def test_a_lost_batch_is_looked_for_by_its_time_and_size_or_by_its_name() -> Non
     since = vendors.moment("2026-12-30T09:10:00+00:00")
     rows = [row("old", 9, 8), row("mine", 10, 8), row("larger", 11, 9)]
     anthropic, openai = vendors.VENDORS["anthropic"], vendors.VENDORS["openai"]
-    assert anthropic.find(listed(rows), "run", 1, since, 8) == ["mine"]
+    found = anthropic.find(listed(rows, 1_000), "run", 1, since, 8)
+    assert found == (["mine"], True)
+    assert anthropic.find(listed(rows, 1_000, True), "run", 1, since, 8)[1]
+    newer = listed(rows[1:], 1_000, True)
+    assert anthropic.find(newer, "run", 1, since, 8) == (["mine"], False)
+    assert anthropic.find(listed([], 1_000), "run", 1, since, 8) == ([], True)
     named: list[dict[str, Any]] = [
-        {"id": "none", "metadata": None},
-        {"id": "other", "metadata": {"run": "run", "batch": "2"}},
-        {"id": "mine", "metadata": {"run": "run", "batch": "1"}},
+        {"id": "none", "metadata": None, "created_at": int(since) + 2},
+        {
+            "id": "other",
+            "metadata": {"run": "run", "batch": "2"},
+            "created_at": int(since) + 1,
+        },
+        {
+            "id": "mine",
+            "metadata": {"run": "run", "batch": "1"},
+            "created_at": int(since),
+        },
     ]
-    assert openai.find(listed(named), "run", 1, since, 8) == ["mine"]
+    assert openai.find(listed(named, 100), "run", 1, since, 8) == (["mine"], True)
+    assert openai.find(listed(named, 100, True), "run", 1, since, 8) == (
+        ["mine"],
+        False,
+    )
+    assert openai.find(listed(named, 100, True), "run", 1, since + 1, 8)[1]
 
 
 @pytest.mark.parametrize("status", ["completed", "expired", "cancelled"])
