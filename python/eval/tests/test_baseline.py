@@ -319,6 +319,18 @@ def test_a_stored_file_that_lost_its_rows_is_refused(
         baseline.report_run({**scores, "rows": scores["rows"][1:]}, rows)
 
 
+def test_a_stored_file_with_a_row_too_many_is_refused(
+    tmp_path: Path,
+    rows: list[dict[str, Any]],
+    known: dict[tuple[str, int], baseline.Question],
+) -> None:
+    run = made_run(tmp_path / "m", rows, {KNOWN: fenced(REFERENCE)}, cut=64)
+    scores = scored(run, known)
+    scores["rows"].append(scores["rows"][0])
+    with pytest.raises(ValueError, match=r"known, no examples: 65 rows .* 64 counted"):
+        baseline.report_run(scores, rows)
+
+
 def test_the_gates_replies_are_not_dropped_without_a_word(
     tmp_path: Path,
     rows: list[dict[str, Any]],
