@@ -15,6 +15,7 @@ BASE = "untuned"
 VERSIONS = ("three examples", "general adapter", "narrow adapter")
 LARGE = "cheap large model"
 GROUPS = ("known", "unknown")
+STOPPED = ("wall_limit", "crash")
 LARGE_MAX_TOKENS = 16_000
 LARGE_MODEL = "claude-haiku-5-5"
 REQUEST_KEYS = ("model", "max_tokens", "messages")
@@ -42,6 +43,9 @@ class Gain:
     group: str
     paired: stats.Interval
     by_database: stats.Interval
+    won: int
+    lost: int
+    mcnemar: float
 
 
 @dataclass(frozen=True)
@@ -61,6 +65,7 @@ def load(path: Path) -> dict[str, Any]:
         "step_limit",
         "byte_limit",
         "temp_store",
+        "as_of",
         "rows",
     ):
         if key not in stored:
@@ -104,7 +109,7 @@ def paired_scores(
 ) -> tuple[list[float], list[float], list[str]]:
     if first["set"] != second["set"]:
         raise ValueError("the two runs answer different sets")
-    for key in ("step_limit", "byte_limit", "temp_store", "sqlite_version"):
+    for key in ("step_limit", "byte_limit", "temp_store", "as_of", "sqlite_version"):
         if first.get(key) != second.get(key):
             raise ValueError(f"the two runs were scored with another {key}")
     if score not in RIGHT_OR_WRONG:
@@ -138,7 +143,7 @@ def walled(first: dict[str, Any], second: dict[str, Any], ids: set[int]) -> int:
         for run in (first, second)
         for r in run["rows"]
         if r["id"] in ids
-        and "wall_limit" in (r.get("status"), r.get("reference_status"))
+        and any(r.get(k) in STOPPED for k in ("status", "reference_status"))
     }
     return len(stopped)
 
@@ -152,12 +157,13 @@ def verdict(
 ) -> Verdict:
     a, b, groups = paired_scores(first, second, manifest, where or {}, score)
     found = stats.paired(a, b)
+    p = stats.mcnemar([int(x) for x in a], [int(y) for y in b])
     return Verdict(
-        stats.word(found),
+        stats.word(found, p),
         score,
         found,
         stats.clustered(a, b, groups),
-        stats.mcnemar([int(x) for x in a], [int(y) for y in b]),
+        p,
         found.n,
         (first["date"], second["date"]),
         (first["commit"], second["commit"]),
@@ -177,8 +183,16 @@ def gain(
     a, b, databases = paired_scores(
         runs[version], runs[over], manifest, {"group": group}, score
     )
+    moved = [x - y for x, y in zip(a, b, strict=True)]
     return Gain(
-        version, over, group, stats.paired(a, b), stats.clustered(a, b, databases)
+        version,
+        over,
+        group,
+        stats.paired(a, b),
+        stats.clustered(a, b, databases),
+        moved.count(1),
+        moved.count(-1),
+        stats.mcnemar([int(x) for x in a], [int(y) for y in b]),
     )
 
 
@@ -227,7 +241,10 @@ def pilot(
     over_large = gain(runs, narrow, LARGE, "known", manifest, score)
     return Pilot(
         (*gains, over_general, over_large),
-        stats.pilot_goes_on(over_general.paired, over_large.paired),
+        stats.pilot_goes_on(
+            stats.sure_gain(over_general.won, over_general.lost, over_general.mcnemar),
+            over_large.paired,
+        ),
     )
 
 

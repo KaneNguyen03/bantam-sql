@@ -8,9 +8,8 @@ from typing import Any
 
 import pytest
 from bantam_data import evening
-from bantam_eval import baseline, clock, gate
-from bantam_eval import execute as execution
-from bantam_eval.execute import Limits, Result, run_here
+from bantam_eval import baseline, gate
+from bantam_eval.execute import Limits, Result, execute, run_here
 
 REFERENCE = "SELECT name FROM team WHERE city = 'Hanoi'"
 WRONG = "SELECT name FROM team WHERE city = 'Hue'"
@@ -120,11 +119,6 @@ def card(first: Path, known: Known) -> dict[str, Any]:
 
 
 @pytest.fixture(autouse=True)
-def pinned_clock(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(sqlite3, "connect", clock.connect)
-
-
-@pytest.fixture(autouse=True)
 def commits(monkeypatch: pytest.MonkeyPatch) -> None:
     pinned = dict(zip((FIRST_COMMIT, GATE_COMMIT), gate.GENERATORS, strict=True))
     pinned[OTHER_COMMIT] = "0" * 64
@@ -231,7 +225,6 @@ def as_the_gates(card: dict[str, Any]) -> dict[str, Any]:
         **card,
         "rows": rows,
         "again": {"wall_limit": 900.0, "rows": 0},
-        "as_of": clock.INSTANT,
         "drivers": ["1.0"],
         "refused_readings": [],
     }
@@ -281,6 +274,11 @@ def first_start_with_another_torch(record: dict[str, Any]) -> None:
     record["sessions"][0]["engine"]["versions"]["torch"] = "2"
 
 
+def second_start_without_a_torch(record: dict[str, Any]) -> None:
+    add_session("1.0")(record)
+    record["sessions"][1]["engine"]["versions"]["torch"] = None
+
+
 def forget_sessions(record: dict[str, Any]) -> None:
     record["sessions"] = [{"start": "x", "stop": "deadline"}]
 
@@ -309,6 +307,7 @@ def rewrite(folder: Path, change: Change) -> None:
         (add_session("2.0", first=None), "differ in driver:"),
         (add_session(None, first=None), "differ in driver:"),
         (first_start_with_another_torch, "differ in torch:"),
+        (second_start_without_a_torch, "differ in torch:"),
         (forget_sessions, "differ in model_revision_loaded:"),
         (lambda record: record.update(commit=OTHER_COMMIT), "not a pinned one"),
         (lambda record: record.update(commit=None), "names no commit"),
@@ -369,7 +368,7 @@ def test_another_first_record_than_the_one_card_1_was_scored_from_is_refused(
         gate.score_gate(run, run, card, known, here, 2)
 
 
-@pytest.mark.parametrize("key", ["step_limit", "wall_limit", "sqlite_version"])
+@pytest.mark.parametrize("key", ["step_limit", "wall_limit", "sqlite_version", "as_of"])
 def test_a_scorer_with_other_limits_or_another_sqlite_is_refused(
     ask: Callable[[Answers], Path],
     present: Answers,
@@ -383,7 +382,7 @@ def test_a_scorer_with_other_limits_or_another_sqlite_is_refused(
         gate.score_gate(ask(present), first, other, known, here, 2)
 
 
-@pytest.mark.parametrize("name", ["answer.py", "execute.py", "score.py"])
+@pytest.mark.parametrize("name", ["answer.py", "clock.py", "execute.py", "score.py"])
 def test_a_scorer_with_other_code_is_refused(
     monkeypatch: pytest.MonkeyPatch, card: dict[str, Any], name: str
 ) -> None:
@@ -452,6 +451,7 @@ def test_replies_with_every_line_separator_python_knows_are_still_528(
     assert (found["won"], found["lost"], found["again"]) == (0, 0, 1)
 
 
+@pytest.mark.parametrize("said", ["2027-01-05 08:00:00", "2026-12-29 12:00:01"])
 @pytest.mark.parametrize("wall", [120.0, 900.0])
 def test_a_clock_that_is_not_pinned_in_one_of_the_goes_is_refused(
     ask: Callable[[Answers], Path],
@@ -460,13 +460,14 @@ def test_a_clock_that_is_not_pinned_in_one_of_the_goes_is_refused(
     card: dict[str, Any],
     known: Known,
     wall: float,
+    said: str,
 ) -> None:
     def real_clock_in_one_go(database: Path, sql: str, limits: Limits) -> Result:
         if "'now'" in sql and limits.wall == wall:
-            return Result("ok", ("d",), (("2027-01-05 08:00:00",),), "", 0, 0.0)
+            return Result("ok", ("d",), ((said,),), "", 0, 0.0)
         return here(database, sql, limits)
 
-    with pytest.raises(ValueError, match="now was answered as 2027-01-05"):
+    with pytest.raises(ValueError, match=f"now was answered as {said}"):
         gate.score_gate(ask(present), first, card, known, real_clock_in_one_go, 2)
 
 
@@ -579,10 +580,8 @@ def test_a_walled_row_runs_again_once_and_what_is_still_stopped_is_wrong(
 ) -> None:
     right = [i for i, sql in present.items() if sql == REFERENCE]
     walls: dict[str, list[float]] = {SLOW: [], STUCK: []}
-    clocks: set[tuple[float, bool]] = set()
 
     def walled(database: Path, sql: str, limits: Limits) -> Result:
-        clocks.add((limits.wall, execution.child is clock.child))
         if sql in walls:
             walls[sql].append(limits.wall)
         if sql == STUCK or (sql == SLOW and limits.wall < baseline.AGAIN_WALL):
@@ -594,7 +593,57 @@ def test_a_walled_row_runs_again_once_and_what_is_still_stopped_is_wrong(
     assert walls == {SLOW: [120.0, 900.0], STUCK: [120.0, 900.0]}
     assert (found["again"], found["still_stopped"]) == (2, 1)
     assert (found["won"], found["lost"]) == (0, 1)
-    assert clocks == {(120.0, True), (900.0, True)}
+
+
+@pytest.mark.parametrize(("deaths", "won", "stopped"), [(1, 8, 0), (2, 7, 1)])
+def test_a_reply_whose_process_dies_runs_once_more_alone(
+    ask: Callable[[Answers], Path],
+    present: Answers,
+    first: Path,
+    card: dict[str, Any],
+    known: Known,
+    deaths: int,
+    won: int,
+    stopped: int,
+) -> None:
+    walls: list[float] = []
+
+    def dying(database: Path, sql: str, limits: Limits) -> Result:
+        if sql == SLOW:
+            walls.append(limits.wall)
+            if len(walls) <= deaths:
+                return Result("crash", (), (), "", -1, 0.0)
+        return here(database, sql, limits)
+
+    answers = changed(present, 8, 1)
+    dies = next(i for i in answers if answers[i] != present[i] == WRONG)
+    run = ask({**answers, dies: SLOW})
+    found = found_in(run, first, card, known, dying)
+    assert walls == [120.0, 900.0]
+    assert (found["won"], found["lost"], found["adopted"]) == (won, 1, won == 8)
+    assert (found["again"], found["still_stopped"]) == (1, stopped)
+
+
+def test_a_reference_whose_process_dies_twice_is_refused(
+    ask: Callable[[Answers], Path],
+    present: Answers,
+    first: Path,
+    card: dict[str, Any],
+    known: Known,
+) -> None:
+    dies = min(present)
+    dying = {
+        k: baseline.Question(q.database, STUCK if k[1] == dies else q.sql, "")
+        for k, q in known.items()
+    }
+
+    def dead(database: Path, sql: str, limits: Limits) -> Result:
+        if sql == STUCK:
+            return Result("crash", (), (), "", -1, 0.0)
+        return here(database, sql, limits)
+
+    with pytest.raises(gate.RefusedReadingError, match="on a quiet computer"):
+        gate.score_gate(ask(present), first, card, dying, dead, 2)
 
 
 def test_a_reply_that_asks_for_today_is_answered_as_of_the_pinned_instant(
@@ -605,7 +654,7 @@ def test_a_reply_that_asks_for_today_is_answered_as_of_the_pinned_instant(
     known: Known,
 ) -> None:
     def in_a_process(database: Path, sql: str, limits: Limits) -> Result:
-        run = execution.execute if sql == DATED else here
+        run = execute if sql == DATED else here
         return run(database, sql, limits)
 
     asked = next(i for i, sql in present.items() if sql == REFERENCE)
@@ -654,11 +703,14 @@ def test_the_command_goes_from_the_files_to_the_page_and_repeats_its_bytes(
     assert "**The run was read** once." in text
     everything = (made["result.json"] + made["README.md"]).decode()
     assert "SELECT" not in everything and "Hanoi" not in everything
-    assert gate.main(command) == 0 and files() == made
     assert gate.main([]) == 0 and files() == made
-    write_replies(run, lines[1:])
     capsys.readouterr()
     assert gate.main(command) == 1 and files() == made
+    assert "REFUSED result.json stands" in capsys.readouterr().out
+    (out / "result.json").unlink()
+    (out / "README.md").unlink()
+    write_replies(run, lines[1:])
+    assert gate.main(command) == 1 and files() == {}
     assert capsys.readouterr().out == "REFUSED 527 replies are stored, not 528\n"
 
 
@@ -684,16 +736,23 @@ def test_a_reading_refused_after_the_scoring_began_is_told_on_the_page(
             return Result("wall_limit", (), (), "", -1, limits.wall)
         return here(database, sql, limits)
 
-    monkeypatch.setattr(gate, "execute", busy)
-    assert gate.main(command) == 1
-    assert [p.name for p in out.iterdir()] == ["refused-readings.json"]
+    def later(database: Path, sql: str, limits: Limits) -> Result:
+        if "'now'" in sql:
+            return Result("ok", ("d",), (("2027-01-05 08:00:00",),), "", 0, 0.0)
+        return here(database, sql, limits)
+
+    for refusing in (busy, later):
+        monkeypatch.setattr(gate, "execute", refusing)
+        assert gate.main(command) == 1
+        assert [p.name for p in out.iterdir()] == ["refused-readings.json"]
     monkeypatch.setattr(gate, "execute", here)
     assert gate.main(command) == 0
     made = {p.name: p.read_bytes() for p in out.iterdir()}
     text = made["README.md"].decode()
-    assert "**The run was read** 2 times. Refused, with no verdict shown:" in text
-    assert "read again on a quiet computer" in text
-    assert gate.main(command) == 0 and gate.main([]) == 0
+    assert "**The run was read** 3 times. Refused, with no verdict shown:" in text
+    assert text.index("read again on a quiet computer") < text.index("2027-01-05")
+    monkeypatch.setattr(gate, "execute", busy)
+    assert gate.main(command) == 1 and gate.main([]) == 0
     assert {p.name: p.read_bytes() for p in out.iterdir()} == made
 
 

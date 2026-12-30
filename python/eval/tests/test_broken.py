@@ -33,6 +33,7 @@ CASE_BENDS = (
     "strings compared without case",
 )
 STATS_BENDS = (
+    "beats given by the interval alone",
     "the interval of unpaired samples",
     "the seed changed at each call",
     "matches given when the interval only touches the band",
@@ -170,7 +171,15 @@ def touching(found: Interval) -> str | None:
 
 
 def zero_beats(found: Interval) -> str | None:
-    return "beats" if found.n >= stats.MINIMUM and found.low >= 0 else stats.word(found)
+    return "beats" if found.n >= stats.MINIMUM and found.low >= 0 else by_word(found)
+
+
+def by_word(found: Interval) -> str | None:
+    return stats.word(found, 1.0)
+
+
+def by_the_interval_alone(found: Interval, p: float) -> str | None:
+    return stats.word(found, 0.0)
 
 
 def scenario(
@@ -182,11 +191,23 @@ def scenario(
     return a, b
 
 
+def exact(a: list[float], b: list[float]) -> float:
+    return stats.mcnemar([int(x) for x in a], [int(y) for y in b])
+
+
 PAIRED = [
     (scenario(200, 100, 0, 0), "matches"),
     (scenario(200, 100, 10, 0), "beats"),
     (scenario(200, 100, 0, 10), "trails"),
     (scenario(400, 200, 1, 1), "matches"),
+]
+EDGES = [
+    (scenario(528, 200, 4, 0), "matches"),
+    (scenario(528, 200, 5, 0), "matches"),
+    (scenario(528, 200, 0, 5), "matches"),
+    (scenario(528, 200, 48, 30), "inconclusive"),
+    (scenario(528, 200, 6, 0), "beats"),
+    (scenario(528, 200, 0, 6), "trails"),
 ]
 PINNED = [
     (scenario(200, 100, 10, 0), Interval(5.0, 2.0, 8.0, 200)),
@@ -210,13 +231,18 @@ WORDS = [
 def stats_failures(bend: str, manifest: list[dict[str, Any]]) -> int:
     failures = 0
     if bend == "the interval of unpaired samples":
-        failures += sum(stats.word(unpaired(a, b)) != w for (a, b), w in PAIRED)
+        failures += sum(stats.word(unpaired(a, b), 0.0) != w for (a, b), w in PAIRED)
+    if bend == "beats given by the interval alone":
+        failures += sum(
+            by_the_interval_alone(stats.paired(a, b), exact(a, b)) != w
+            for (a, b), w in EDGES
+        )
     if bend == "the seed changed at each call":
         seeds = itertools.count(1)
         failures += sum(
             stats.paired(a, b, seed=next(seeds)) != pinned for (a, b), pinned in PINNED
         )
-    rule: Callable[[Interval], str | None] = stats.word
+    rule: Callable[[Interval], str | None] = by_word
     if bend == "matches given when the interval only touches the band":
         rule = touching
     if bend == "beats given when the lower end is zero":
@@ -257,9 +283,10 @@ def manifest() -> list[dict[str, Any]]:
 def test_the_true_statistics_agree_with_every_written_expectation(
     manifest: list[dict[str, Any]],
 ) -> None:
-    assert sum(stats.word(stats.paired(a, b)) != w for (a, b), w in PAIRED) == 0
+    for (a, b), w in PAIRED + EDGES:
+        assert stats.word(stats.paired(a, b), exact(a, b)) == w
     assert sum(stats.paired(a, b) != pinned for (a, b), pinned in PINNED) == 0
-    assert sum(stats.word(found) != w for found, w in WORDS) == 0
+    assert sum(by_word(found) != w for found, w in WORDS) == 0
 
 
 @pytest.mark.parametrize("bend", STATS_BENDS)

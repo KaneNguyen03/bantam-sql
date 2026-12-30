@@ -1,13 +1,6 @@
-import os
 import sqlite3
-import time
 from collections.abc import Callable, Sequence
-from multiprocessing.connection import Connection
 from typing import Any
-from unittest.mock import patch
-
-from bantam_eval import execute as execution
-from bantam_eval.execute import Limits
 
 INSTANT = "2026-12-29 12:00:00Z"
 TIME_VALUES = {
@@ -69,10 +62,3 @@ def connect(*given: Any, **named: Any) -> sqlite3.Connection:
     connection: sqlite3.Connection = CONNECT(*given, **named)
     pin(connection, INSTANT)
     return connection
-
-
-def child(pipe: Connection, database: str, sql: str, limits: Limits) -> None:
-    os.environ["TZ"] = "UTC"
-    time.tzset()
-    with patch.object(sqlite3, "connect", connect):
-        execution.child(pipe, database, sql, limits)

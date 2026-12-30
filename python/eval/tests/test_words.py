@@ -116,7 +116,11 @@ def test_a_question_neither_run_holds_stops_the_comparison(
     found = stats.paired(
         [float(r["strict"]) for r in a["rows"]], [float(r["strict"]) for r in b["rows"]]
     )
-    assert (found.low, found.high, stats.word(found)) == (-4.0, 8.0, "inconclusive")
+    assert (found.low, found.high, stats.word(found, 0.75)) == (
+        -4.0,
+        8.0,
+        "inconclusive",
+    )
     with pytest.raises(ValueError, match="question 100: neither run holds it"):
         words.verdict(a, b, manifest)
 
@@ -143,6 +147,38 @@ def test_a_model_against_itself_matches(
     found = words.verdict(runs[0], runs[0], manifest)
     assert (found.word, found.paired) == ("matches", Interval(0.0, 0.0, 0.0, 500))
     assert found.mcnemar == 1.0
+
+
+@pytest.mark.parametrize(
+    ("won", "lost", "word"),
+    [
+        (4, 0, "matches"),
+        (5, 0, "matches"),
+        (6, 0, "beats"),
+        (0, 5, "matches"),
+        (0, 6, "trails"),
+        (48, 30, "inconclusive"),
+        (49, 30, "beats"),
+        (29, 15, "beats"),
+        (15, 29, "trails"),
+        (30, 48, "inconclusive"),
+        (30, 49, "trails"),
+    ],
+)
+def test_beats_and_trails_need_the_interval_and_the_exact_test(
+    manifest: list[dict[str, Any]],
+    runs: tuple[dict[str, Any], dict[str, Any]],
+    won: int,
+    lost: int,
+    word: str,
+) -> None:
+    first, second = copy.deepcopy(runs[0]), copy.deepcopy(runs[0])
+    for k, (left, right) in enumerate(zip(first["rows"], second["rows"], strict=True)):
+        left["strict"] = int(k < won or k >= 300)
+        right["strict"] = int(won <= k < won + lost or k >= 300)
+    found = words.verdict(first, second, manifest)
+    assert found.paired.low > 0 or found.paired.high < 0
+    assert found.word == word
 
 
 def test_a_question_left_out_by_one_run_only_is_refused(
@@ -189,7 +225,7 @@ def test_two_runs_on_different_sets_are_refused(
 
 
 @pytest.mark.parametrize(
-    "key", ["step_limit", "byte_limit", "temp_store", "sqlite_version"]
+    "key", ["step_limit", "byte_limit", "temp_store", "as_of", "sqlite_version"]
 )
 def test_two_runs_scored_under_other_limits_are_refused(
     manifest: list[dict[str, Any]],
@@ -201,11 +237,14 @@ def test_two_runs_scored_under_other_limits_are_refused(
         words.verdict(runs[0], other, manifest)
 
 
-def test_a_stored_run_without_its_step_limit_is_refused(tmp_path: Path) -> None:
+@pytest.mark.parametrize("key", ["step_limit", "as_of"])
+def test_a_stored_run_without_its_limits_or_its_instant_is_refused(
+    tmp_path: Path, key: str
+) -> None:
     stored = json.loads((STORED / "made-small.json").read_text())
-    del stored["step_limit"]
+    del stored[key]
     (tmp_path / "run.json").write_text(json.dumps(stored))
-    with pytest.raises(ValueError, match="step_limit"):
+    with pytest.raises(ValueError, match=key):
         words.load(tmp_path / "run.json")
 
 
@@ -342,6 +381,40 @@ def test_the_pilot_stops_when_the_narrow_gain_touches_zero(
     assert found.goes_on is False
 
 
+@pytest.mark.parametrize(
+    ("won", "lost", "goes_on"),
+    [
+        (4, 0, False),
+        (5, 0, False),
+        (6, 0, True),
+        (0, 6, False),
+        (48, 30, False),
+        (49, 30, True),
+        (30, 49, False),
+        (150, 117, True),
+    ],
+)
+def test_the_pilot_goes_on_only_by_more_won_than_lost_and_the_exact_test(
+    manifest: list[dict[str, Any]],
+    pilot_runs: dict[str, dict[str, Any]],
+    won: int,
+    lost: int,
+    goes_on: bool,
+) -> None:
+    known = [r["id"] for r in manifest if r.get("group") == "known"]
+    narrow, general = set(known[:won]), set(known[won : won + lost])
+    made = {
+        **pilot_runs,
+        "narrow adapter": made_run(manifest, "n", lambda r: r["id"] in narrow),
+        "general adapter": made_run(manifest, "g", lambda r: r["id"] in general),
+        words.LARGE: made_run(manifest, words.LARGE, lambda r: False),
+    }
+    found = words.pilot(made, manifest)
+    gain = next(g for g in found.gains if g.over == "general adapter")
+    assert (gain.won, gain.lost) == (won, lost)
+    assert found.goes_on is goes_on
+
+
 def test_the_pilot_without_its_large_model_gives_no_decision(
     manifest: list[dict[str, Any]], pilot_runs: dict[str, dict[str, Any]]
 ) -> None:
@@ -427,7 +500,7 @@ def test_the_pilot_asks_for_the_large_models_request_as_fixed(
         words.pilot({**pilot_runs, words.LARGE: large}, manifest)
 
 
-def test_the_verdict_counts_the_rows_the_wall_stopped(
+def test_the_verdict_counts_the_rows_that_were_stopped(
     manifest: list[dict[str, Any]], runs: tuple[dict[str, Any], dict[str, Any]]
 ) -> None:
     small, large = copy.deepcopy(runs[0]), copy.deepcopy(runs[1])
@@ -435,7 +508,8 @@ def test_the_verdict_counts_the_rows_the_wall_stopped(
     small["rows"][3]["status"] = "wall_limit"
     large["rows"][9]["reference_status"] = "wall_limit"
     large["rows"][3]["status"] = "wall_limit"
-    assert words.verdict(small, large, manifest).walled == 2
+    large["rows"][12]["status"] = "crash"
+    assert words.verdict(small, large, manifest).walled == 3
 
 
 def test_a_stop_sequence_cannot_turn_a_stop_into_go_on(

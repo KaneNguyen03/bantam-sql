@@ -1,11 +1,11 @@
 import sqlite3
 from pathlib import Path
 from typing import Any
-from unittest.mock import patch
 
 import pytest
+from bantam_data.fetch import data_root, fetch_small
 from bantam_eval import clock
-from bantam_eval import execute as execution
+from bantam_eval.agreement import replay
 from bantam_eval.execute import Limits, execute
 
 INSTANT = "'2026-12-29 12:00:00Z'"
@@ -100,10 +100,7 @@ def test_the_clock_is_pinned_in_the_process_that_runs_the_query(
     database: Path,
 ) -> None:
     sql = "SELECT CURRENT_TIMESTAMP, count(*) FROM team WHERE date('now') > founded"
-    with patch.object(execution, "child", clock.child):
-        found = execute(database, sql, Limits())
-    assert found.rows == (("2026-12-29 12:00:00", 5),)
-    assert execute(database, sql, Limits()).rows != found.rows
+    assert execute(database, sql, Limits()).rows == (("2026-12-29 12:00:00", 5),)
 
 
 def test_the_child_scores_in_utc_whatever_the_computers_zone(
@@ -111,7 +108,11 @@ def test_the_child_scores_in_utc_whatever_the_computers_zone(
 ) -> None:
     monkeypatch.setenv("TZ", "ICT-7")
     sql = "SELECT datetime('now', 'localtime'), datetime('2001-02-03 04:05', 'utc')"
-    assert execute(database, sql, Limits()).rows[0][1] == "2001-02-02 21:05:00"
-    with patch.object(execution, "child", clock.child):
-        found = execute(database, sql, Limits())
+    found = execute(database, sql, Limits())
     assert found.rows == (("2026-12-29 12:00:00", "2001-02-03 04:05:00"),)
+
+
+def test_birds_own_code_is_replayed_as_of_the_instant(database: Path) -> None:
+    fetch_small(data_root())
+    today = f"SELECT '{clock.INSTANT[:10]}'"
+    assert replay(("SELECT date('now')", today, str(database), 30.0))[0] == 1

@@ -30,8 +30,10 @@ BIRD's official EX comes first: it decides later. It is BIRD's rule, that both q
 | unknown, worked examples | 1006 of 1006 | 43.4 [40.4, 46.5] | 41.5 [38.4, 44.6] | 42.2 [39.1, 45.3] | 46.4 | 70.3 [67.5, 73.1] | 2 | 2 |
 | known, BIRD's full template | 528 of 528 | 37.9 [33.7, 42.0] | 33.0 [28.9, 37.0] | 33.5 [29.5, 37.6] | 39.9 | 70.6 [66.7, 74.6] | 1 | 0 |
 
-Rows still stopped by the wall: known, no examples 0, unknown, no examples 0, October, no examples 0, known, worked examples 0, unknown, worked examples 0, known, BIRD's full template 0.
-The rows the 120 s wall stopped at first (16) were run once more, alone, with a 900 s wall, since the wall depends on the computer: error/wall_limit -> error/ok, official 0 -> 0: 3; error/wall_limit -> error/step_limit, official 0 -> 0: 2; ok/wall_limit -> ok/step_limit, official 0 -> 0: 3; wall_limit/ok -> ok/ok, official 0 -> 0: 2; wall_limit/ok -> step_limit/ok, official 0 -> 0: 6.
+Rows still stopped by the wall, or whose process died: known, no examples 0, unknown, no examples 0, October, no examples 0, known, worked examples 0, unknown, worked examples 0, known, BIRD's full template 0.
+The rows the 120 s wall stopped at first, or whose process died (16), were run once more, alone, with a 900 s wall, since both depend on the computer: error/wall_limit -> error/ok, official 0 -> 0: 3; error/wall_limit -> error/step_limit, official 0 -> 0: 2; ok/wall_limit -> ok/step_limit, official 0 -> 0: 3; wall_limit/ok -> ok/ok, official 0 -> 0: 2; wall_limit/ok -> step_limit/ok, official 0 -> 0: 6.
+
+Queries that ask for today's date count as asked at 2026-12-29 12:00:00Z, on both sides, since an age or a year can be another on another day.
 
 ### What the prompt changes
 
