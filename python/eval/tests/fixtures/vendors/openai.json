@@ -58,7 +58,8 @@
       "outcome": "answered",
       "reason": "completed",
       "usage": [3000, 0, 0, 100, 0],
-      "usd": 0.014
+      "usd": 0.014,
+      "thought": false
     },
     "thought": {
       "line": {
@@ -114,7 +115,8 @@
       "outcome": "answered",
       "reason": "completed",
       "usage": [3000, 0, 0, 900, 800],
-      "usd": 0.03
+      "usd": 0.03,
+      "thought": true
     },
     "from the cache": {
       "line": {
@@ -165,7 +167,8 @@
       "outcome": "answered",
       "reason": "completed",
       "usage": [1000, 1600, 400, 100, 0],
-      "usd": 0.00832
+      "usd": 0.00832,
+      "thought": false
     },
     "no query": {
       "line": {
@@ -216,7 +219,8 @@
       "outcome": "answered",
       "reason": "completed",
       "usage": [3000, 0, 0, 20, 0],
-      "usd": 0.0124
+      "usd": 0.0124,
+      "thought": false
     },
     "cut": {
       "line": {
@@ -274,7 +278,8 @@
       "outcome": "cut",
       "reason": "max_output_tokens",
       "usage": [3000, 0, 0, 16000, 15900],
-      "usd": 0.332
+      "usd": 0.332,
+      "thought": true
     },
     "cut while thinking": {
       "line": {
@@ -318,7 +323,8 @@
       "outcome": "cut",
       "reason": "max_output_tokens",
       "usage": [3000, 0, 0, 16000, 16000],
-      "usd": 0.332
+      "usd": 0.332,
+      "thought": true
     },
     "refused": {
       "line": {
@@ -367,7 +373,8 @@
       "outcome": "refused",
       "reason": "completed",
       "usage": [3000, 0, 0, 10, 0],
-      "usd": 0.0122
+      "usd": 0.0122,
+      "thought": false
     },
     "refused half way": {
       "line": {
@@ -420,7 +427,8 @@
       "outcome": "refused",
       "reason": "content_filter",
       "usage": [3000, 0, 0, 40, 0],
-      "usd": 0.0128
+      "usd": 0.0128,
+      "thought": false
     },
     "dated model": {
       "line": {
@@ -471,7 +479,8 @@
       "outcome": "answered",
       "reason": "completed",
       "usage": [3000, 0, 0, 100, 0],
-      "usd": 0.014
+      "usd": 0.014,
+      "thought": false
     },
     "another model": {
       "line": {
@@ -522,7 +531,8 @@
       "outcome": "answered",
       "reason": "completed",
       "usage": [3000, 0, 0, 100, 0],
-      "usd": 0.014
+      "usd": 0.014,
+      "thought": false
     },
     "error": {
       "line": {
@@ -545,7 +555,8 @@
       "outcome": "vendor error",
       "reason": "server_error",
       "usage": [0, 0, 0, 0, 0],
-      "usd": 0
+      "usd": 0,
+      "thought": false
     },
     "expired": {
       "line": {
@@ -560,7 +571,8 @@
       "outcome": "vendor error",
       "reason": "batch_expired",
       "usage": [0, 0, 0, 0, 0],
-      "usd": 0
+      "usd": 0,
+      "thought": false
     },
     "bad request": {
       "line": {
@@ -583,7 +595,8 @@
       "outcome": "bad request",
       "reason": "invalid_value",
       "usage": [0, 0, 0, 0, 0],
-      "usd": 0
+      "usd": 0,
+      "thought": false
     }
   }
 }

@@ -1,4 +1,5 @@
 import collections
+import dataclasses
 import datetime as dt
 import json
 import types
@@ -10,7 +11,7 @@ from typing import Any
 import pytest
 from bantam_data import evening
 from bantam_data.fetch import data_root, fetch_small
-from bantam_eval import audit, baseline, cost, frontier, vendors, words
+from bantam_eval import audit, baseline, cost, frontier, gate, vendors, words
 from bantam_eval.execute import Limits, Result
 
 FIXTURES = Path(__file__).parent / "fixtures" / "vendors"
@@ -51,6 +52,8 @@ class MadeVendor:
     reject: int = 0
     fail_check: int = 0
     hide_list: bool = False
+    list_after: float = 0.0
+    slow_clock: float = 0.0
     asked: collections.Counter[int] = field(default_factory=collections.Counter)
     billed: collections.Counter[int] = field(default_factory=collections.Counter)
     files: dict[str, bytes] = field(default_factory=dict)
@@ -68,6 +71,19 @@ class MadeVendor:
         text = json.dumps(recorded["line"]).replace('"ID"', json.dumps(custom_id))
         return text.replace("NUMBER", f"{question}, {turn}").encode()
 
+    def foreign(self, name: str, size: int, sent: dt.datetime) -> None:
+        self.batches[name] = {
+            "id": name,
+            "created_at": sent.isoformat(),
+            "seen_from": sent,
+            "metadata": None,
+            "request_counts": {"processing": size, "succeeded": 0},
+            "looks": 0,
+        }
+        line = json.dumps(SHAPES[self.name]["answered"]["line"])
+        ids = (json.dumps(f"another-run-{i}") for i in range(size))
+        self.files[name] = "\n".join(line.replace('"ID"', i) for i in ids).encode()
+
     def create(self, requests: list[dict[str, Any]], metadata: object) -> bytes:
         if self.reject:
             raise vendors.RejectedError(self.reject, "made")
@@ -77,7 +93,10 @@ class MadeVendor:
         name = f"batch_{len(self.batches) + 1}"
         self.batches[name] = {
             "id": name,
-            "created_at": self.clock.now().isoformat(),
+            "created_at": (
+                self.clock.now() - dt.timedelta(seconds=self.slow_clock)
+            ).isoformat(),
+            "seen_from": self.clock.now() + dt.timedelta(seconds=self.list_after),
             "metadata": metadata,
             "request_counts": {"processing": len(requests), "succeeded": 0},
             "looks": 0,
@@ -85,13 +104,16 @@ class MadeVendor:
         if self.fail_check:
             self.fail_check -= 1
             self.batches[name]["failed"] = True
-            return json.dumps(self.batches[name]).encode()
+            return self.said(self.batches[name])
         done = [self.line(r) for r in reversed(requests)]
         self.files[name] = b"\n".join(done) + b"\n"
         if self.lose_after:
             self.lose_after -= 1
             raise vendors.LostError("made")
-        return json.dumps(self.batches[name]).encode()
+        return self.said(self.batches[name])
+
+    def said(self, batch: dict[str, Any]) -> bytes:
+        return json.dumps({k: v for k, v in batch.items() if k != "seen_from"}).encode()
 
     def __call__(self, method: str, path: str, body: bytes | None, kind: str) -> bytes:
         parts = path.partition("?")[0].strip("/").split("/")
@@ -109,7 +131,11 @@ class MadeVendor:
         if parts[-1] == "batches" and self.hide_list:
             raise vendors.LostError("made")
         if parts[-1] == "batches":
-            return json.dumps({"data": list(self.batches.values())}).encode()
+            seen = [
+                b for b in self.batches.values() if b["seen_from"] <= self.clock.now()
+            ]
+            listed = [json.loads(self.said(b)) for b in reversed(seen)]
+            return json.dumps({"data": listed}).encode()
         if parts[-1] in ("results", "content"):
             return self.files[parts[-2]]
         batch = self.batches[parts[-1]]
@@ -123,7 +149,7 @@ class MadeVendor:
         }
         if batch.get("failed"):
             state["status"] = "failed"
-        return json.dumps({**batch, **state}).encode()
+        return self.said({**batch, **state})
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -234,10 +260,11 @@ def test_the_pilots_settings_are_the_plans(asked: Asked, tmp_path: Path) -> None
     )
     vendor = MadeVendor("anthropic", Clock())
     record = finished(tmp_path, vendor, asked[PILOT])
-    pinned = [r for r in baseline.manifest_rows()]
-    rows = [{"id": r["id"], "prompt": r["prompt_user"]} for r in pinned]
+    replies = baseline.stored_replies(tmp_path)
+    rows = [{"id": r["id"], "prompt": r["prompt_user"]} for r in replies]
     run = {"set": settings.set, "request": record["settings"]["request"], "rows": rows}
-    words.check_request(run, pinned)
+    assert len(rows) == SMALL
+    words.check_request(run, baseline.manifest_rows())
     sent = vendors.lines((tmp_path / "batch-1.requests.jsonl").read_bytes())
     for request in sent:
         assert set(request["params"]) == {"model", "max_tokens", "messages"}
@@ -287,29 +314,112 @@ def test_a_lost_answer_to_a_sent_batch_is_found_again_and_not_paid_twice(
     assert audit.findings(tmp_path, vendors.settings_of(path)) == []
 
 
-def test_a_batch_that_never_arrived_waits_for_a_person(
+def lost_for_good(
+    folder: Path, vendor: MadeVendor, questions: list[frontier.Question], **more: Any
+) -> Any:
+    going = runner(folder, vendor, vendor.clock, questions, **more)
+    with pytest.raises(frontier.StoppedError, match="its sending was lost"):
+        going.go()
+    vendor.clock.sleep(frontier.LATE_LIST)
+    return runner(folder, vendor, vendor.clock, questions, **more)
+
+
+def test_a_batch_that_never_arrived_waits_for_a_person_and_an_hour(
     asked: Asked, tmp_path: Path
 ) -> None:
     vendor = MadeVendor("anthropic", Clock(), lose_before=1)
     first = runner(tmp_path, vendor, vendor.clock, asked[PILOT])
-    with pytest.raises(frontier.StoppedError, match="--not-created 1"):
+    with pytest.raises(frontier.StoppedError, match=r"5 of 5 looks.*--not-created 1"):
         first.go()
+    with pytest.raises(frontier.StoppedError, match="less than an hour ago"):
+        first.not_created(1)
     assert not vendor.billed
+    vendor.clock.sleep(frontier.LATE_LIST)
     second = runner(tmp_path, vendor, vendor.clock, asked[PILOT])
     second.not_created(1)
     second.go()
-    second.finish()
+    record = second.finish()
     assert set(vendor.billed.values()) == {1}
     assert audit.findings(tmp_path, vendors.settings_of(PILOT)) == []
-    with pytest.raises(frontier.StoppedError, match="not one whose sending was lost"):
-        second.not_created(2)
+    sent = vendors.lines((tmp_path / "ledger.jsonl").read_bytes())[1]
+    assert record["cost_usd"]["said_not_created_at_most"] == sent["most_usd"] > 0.03
+    assert [b["not_created_by"] for b in record["batches"]] == ["person", None, None]
+    for number in (1, 2):
+        with pytest.raises(frontier.StoppedError, match="not one whose sending"):
+            second.not_created(number)
+
+
+def test_a_person_who_is_wrong_cannot_pass_the_limit_and_the_record_says_so(
+    asked: Asked, tmp_path: Path
+) -> None:
+    questions = asked[PILOT]
+    always = {q.id: ["cut"] * 9 for q in questions}
+    vendor = MadeVendor("anthropic", Clock(), always, lose_after=1, list_after=1e9)
+    price = cost.price_of("anthropic", "claude-haiku-5-5", "2026-12-30")
+    each = [cost.at_most(q.size, 16_000, price, "batch") for q in questions]
+    limit = sum(each) + 0.001
+    second = lost_for_good(tmp_path, vendor, questions, limit=limit)
+    second.not_created(1)
+    with pytest.raises(frontier.StoppedError, match="said to be not created"):
+        second.go()
+
+    def billed() -> float:
+        return sum(vendor.billed.values()) * float(SHAPES["anthropic"]["cut"]["usd"])
+
+    assert 0 < billed() <= limit
+    record = finished(tmp_path, vendor, questions, limit=2 * limit)
+    assert audit.findings(tmp_path, vendors.settings_of(PILOT)) == []
+    told = record["cost_usd"]
+    assert sum(vendor.billed.values()) == SMALL + frontier.FIRST_BATCH
+    assert told["paid"] < billed() < told["paid"] + told["said_not_created_at_most"]
+
+
+def test_a_batch_that_the_list_shows_late_is_found_and_not_said_away(
+    asked: Asked, tmp_path: Path
+) -> None:
+    vendor = MadeVendor("anthropic", Clock(), lose_after=1, list_after=360.0)
+    second = lost_for_good(tmp_path, vendor, asked[PILOT])
+    with pytest.raises(frontier.StoppedError, match="without --not-created"):
+        second.not_created(1)
+    vendor.hide_list = True
+    with pytest.raises(frontier.StoppedError, match="list cannot be read"):
+        second.not_created(1)
+    vendor.hide_list = False
+    second.go()
+    record = second.finish()
+    assert set(vendor.billed.values()) == {1}
+    assert [b["found_by_search"] for b in record["batches"]] == [True, False]
+    assert audit.findings(tmp_path, vendors.settings_of(PILOT)) == []
+
+
+def test_other_batches_of_the_same_size_are_told_by_the_names_in_their_answers(
+    asked: Asked, tmp_path: Path
+) -> None:
+    vendor = MadeVendor("anthropic", Clock(), lose_after=2, list_after=90.0)
+    for name, minutes in (("one", -5), ("two", 1)):
+        sent = START + dt.timedelta(minutes=minutes)
+        vendor.foreign(name, frontier.FIRST_BATCH, sent)
+    vendor.foreign("three", SMALL - frontier.FIRST_BATCH, START)
+    record = finished(tmp_path, vendor, asked[PILOT])
+    assert set(vendor.billed.values()) == {1}
+    assert audit.findings(tmp_path, vendors.settings_of(PILOT)) == []
+    assert all(b["id"].startswith("batch_") for b in record["batches"])
+    assert "another-run" not in (tmp_path / "batch-1.answers.jsonl").read_text()
+
+
+def test_a_lost_batch_is_found_though_the_two_clocks_are_hours_apart(
+    asked: Asked, tmp_path: Path
+) -> None:
+    vendor = MadeVendor("anthropic", Clock(), lose_after=2, slow_clock=12 * 3_600.0)
+    finished(tmp_path, vendor, asked[PILOT])
+    assert set(vendor.billed.values()) == {1}
 
 
 def test_a_list_that_cannot_be_read_is_no_proof_that_nothing_arrived(
     asked: Asked, tmp_path: Path
 ) -> None:
     vendor = MadeVendor("anthropic", Clock(), lose_after=1, hide_list=True)
-    with pytest.raises(frontier.StoppedError, match="Start again later"):
+    with pytest.raises(frontier.StoppedError, match="0 of 5 looks"):
         runner(tmp_path, vendor, vendor.clock, asked[PILOT]).go()
     vendor.hide_list = False
     finished(tmp_path, vendor, asked[PILOT])
@@ -328,68 +438,95 @@ def test_a_file_the_vendor_refuses_stops_and_may_be_sent_again(
     assert audit.findings(tmp_path, vendors.settings_of(ASTRA)) == []
 
 
-def test_two_batches_that_could_be_the_lost_one_wait_for_a_person(
-    asked: Asked, tmp_path: Path
-) -> None:
-    vendor = MadeVendor("anthropic", Clock(), lose_after=1)
-    for number in ("a", "b"):
-        vendor.batches[number] = {
-            "id": number,
-            "created_at": START.isoformat(),
-            "request_counts": {"processing": frontier.FIRST_BATCH},
-        }
-    with pytest.raises(frontier.StoppedError, match="lists 3"):
-        runner(tmp_path, vendor, vendor.clock, asked[PILOT]).go()
-
-
 @dataclass
 class Killer:
-    vendor: MadeVendor
     left: int
-    after: bool
+    when: str
 
-    def __call__(self, method: str, path: str, body: bytes | None, kind: str) -> bytes:
+    def around(self, act: Callable[[], Any], half: Callable[[], Any]) -> Any:
         self.left -= 1
-        if self.left == 0 and not self.after:
+        if self.left == 0 and self.when != "after":
+            if self.when == "half":
+                half()
             raise KilledError
-        found = self.vendor(method, path, body, kind)
-        if self.left == 0:
-            raise KilledError
-        return found
+        try:
+            return act()
+        finally:
+            if self.left == 0:
+                raise KilledError
 
 
 @pytest.mark.parametrize("path", [PILOT, ASTRA], ids=["anthropic", "openai"])
-@pytest.mark.parametrize("after", [False, True], ids=["before", "after"])
-def test_a_run_killed_at_any_call_goes_on_and_pays_once(
-    path: Path, after: bool, asked: Asked, tmp_path: Path
+@pytest.mark.parametrize("when", ["before", "half", "after"])
+@pytest.mark.parametrize("never", [False, True], ids=["found again", "said away"])
+def test_a_run_killed_at_any_call_or_write_goes_on_and_pays_once(
+    path: Path,
+    when: str,
+    never: bool,
+    asked: Asked,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     settings = vendors.settings_of(path)
+    store, add = frontier.store, frontier.Ledger.add
+
+    def go(folder: Path, vendor: MadeVendor, killer: Killer) -> None:
+        def call(*given: Any) -> bytes:
+            found: bytes = killer.around(lambda: vendor(*given), lambda: None)
+            return found
+
+        def stored(to: Path, raw: bytes) -> None:
+            half = to.with_name(to.name + ".half")
+            killer.around(
+                lambda: store(to, raw), lambda: half.write_bytes(raw[: len(raw) // 2])
+            )
+
+        def added(self: frontier.Ledger, event: str, **values: Any) -> None:
+            def half() -> None:
+                with self.path.open("ab") as file:
+                    file.write(b'{"event": "' + event.encode())
+
+            killer.around(lambda: add(self, event, **values), half)
+
+        monkeypatch.setattr(frontier, "store", stored)
+        monkeypatch.setattr(frontier.Ledger, "add", added)
+        going = runner(folder, call, vendor.clock, asked[path], path)
+        while True:
+            try:
+                going.go()
+                break
+            except frontier.StoppedError as stopped:
+                assert "--not-created" in str(stopped)
+            vendor.clock.sleep(frontier.LATE_LIST)
+            open_ones = [b for b in going.batches() if b.answers is None]
+            lost = [b.number for b in open_ones if not b.not_created_by]
+            going.not_created(lost[0])
+        going.finish()
+
     killed = 0
-    for step in range(1, 40):
+    for step in range(1, 80):
         folder = tmp_path / str(step)
         folder.mkdir()
-        vendor = MadeVendor(settings.vendor, Clock(), mixed(asked[path]))
-        killer = Killer(vendor, step, after)
+        vendor = MadeVendor(
+            settings.vendor,
+            Clock(),
+            mixed(asked[path]),
+            lose_before=int(never),
+            lose_after=int(not never),
+        )
         try:
-            runner(folder, killer, vendor.clock, asked[path], path).go()
+            go(folder, vendor, Killer(step, when))
         except KilledError:
             killed += 1
+            go(folder, vendor, Killer(0, when))
         else:
             assert killed == step - 1
             break
-        going = runner(folder, vendor, vendor.clock, asked[path], path)
-        try:
-            going.go()
-        except frontier.StoppedError as stopped:
-            assert "--not-created" in str(stopped)
-            going.not_created(len(going.batches()))
-            going.go()
-        going.finish()
         assert set(vendor.billed.values()) == {1}
         assert audit.findings(folder, settings) == []
     else:
         pytest.fail("the run never came to its end")
-    assert killed >= 8
+    assert killed >= 20
 
 
 def test_a_half_written_line_of_the_ledger_is_dropped(
@@ -416,7 +553,7 @@ def test_the_run_stops_before_the_limit_of_money(asked: Asked, tmp_path: Path) -
     with pytest.raises(frontier.StoppedError, match="may pass the limit"):
         runner(tmp_path, vendor, vendor.clock, questions, limit=limit).go()
     paid = sum(
-        b.spent for b in runner(tmp_path, vendor, vendor.clock, questions).batches()
+        b.paid for b in runner(tmp_path, vendor, vendor.clock, questions).batches()
     )
     assert 0 < paid <= limit
     record = finished(tmp_path, vendor, questions)
@@ -459,15 +596,97 @@ def test_thinking_that_was_switched_off_stops_the_run(
         runner(tmp_path, vendor, vendor.clock, questions, EXAMPLES).go()
 
 
-def test_a_question_the_vendor_fails_three_times_leaves_the_run_unfinished(
+def test_an_outage_ends_a_start_and_not_the_run(asked: Asked, tmp_path: Path) -> None:
+    questions = asked[PILOT]
+    late = {q.id: ["overloaded"] * 4 for q in questions[-3:]}
+    vendor = MadeVendor("anthropic", Clock(), late)
+    with pytest.raises(frontier.StoppedError, match="overloaded_error"):
+        runner(tmp_path, vendor, vendor.clock, questions).go()
+    assert vendor.asked[questions[-1].id] == frontier.ATTEMPTS
+    assert vendor.clock.at - START > dt.timedelta(minutes=45)
+    assert not (tmp_path / "replies.jsonl").exists()
+    record = finished(tmp_path, vendor, questions)
+    assert record["outcomes"] == {"answered": SMALL, "vendor error": 12}
+    assert set(vendor.billed.values()) == {1}
+    assert audit.findings(tmp_path, vendors.settings_of(PILOT)) == []
+
+
+def test_a_request_refused_after_the_first_answer_may_be_asked_again(
     asked: Asked, tmp_path: Path
 ) -> None:
     questions = asked[PILOT]
-    vendor = MadeVendor("anthropic", Clock(), {questions[0].id: ["error"] * 9})
-    with pytest.raises(frontier.StoppedError, match="3 errors"):
+    late = {q.id: ["bad request"] for q in questions[-3:]}
+    vendor = MadeVendor("anthropic", Clock(), late)
+    record = finished(tmp_path, vendor, questions)
+    assert record["outcomes"] == {"answered": SMALL, "bad request": 3}
+    assert set(vendor.billed.values()) == {1}
+    assert audit.findings(tmp_path, vendors.settings_of(PILOT)) == []
+
+
+def test_a_batch_cancelled_at_the_vendors_is_not_sent_again_by_itself(
+    asked: Asked, tmp_path: Path
+) -> None:
+    questions = asked[PILOT]
+    late = {q.id: ["canceled"] for q in questions[-3:]}
+    vendor = MadeVendor("anthropic", Clock(), late)
+    with pytest.raises(frontier.StoppedError, match="3 questions have no answer"):
         runner(tmp_path, vendor, vendor.clock, questions).go()
-    assert vendor.asked[questions[0].id] == frontier.ATTEMPTS
-    assert not (tmp_path / "replies.jsonl").exists()
+    assert sum(vendor.asked.values()) == SMALL
+    finished(tmp_path, vendor, questions)
+    assert set(vendor.billed.values()) == {1}
+    assert audit.findings(tmp_path, vendors.settings_of(PILOT)) == []
+
+
+def test_midnight_between_two_looks_at_the_clock_changes_nothing(
+    asked: Asked, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rows = json.loads(cost.PRICES.read_text("utf-8"))
+    both = rows + [{**r, "read": "2026-12-31"} for r in rows]
+    prices = tmp_path / "prices.json"
+    prices.write_text(json.dumps(both), "utf-8")
+    monkeypatch.setattr(cost, "PRICES", prices)
+    monkeypatch.setattr(audit, "PRICES", prices)
+
+    class Ticking(Clock):
+        def now(self) -> dt.datetime:
+            self.at += dt.timedelta(seconds=1)
+            return self.at
+
+    for second in range(6):
+        folder = tmp_path / str(second)
+        folder.mkdir()
+        clock = Ticking(dt.datetime(2026, 12, 30, 23, 59, 54 + second, tzinfo=dt.UTC))
+        finished(folder, MadeVendor("anthropic", clock), asked[PILOT])
+        assert audit.findings(folder, vendors.settings_of(PILOT)) == []
+
+
+def test_a_run_from_two_commits_names_both(asked: Asked, tmp_path: Path) -> None:
+    questions = asked[PILOT]
+    late = {q.id: ["canceled"] for q in questions[-3:]}
+    vendor = MadeVendor("anthropic", Clock(), late)
+    with pytest.raises(frontier.StoppedError):
+        runner(tmp_path, vendor, vendor.clock, questions).go()
+    second = runner(tmp_path, vendor, vendor.clock, questions)
+    second.commit = "later"
+    second.go()
+    record = second.finish()
+    assert record["commits"] == ["made", "later"]
+    assert [b["commit"] for b in record["batches"]] == ["made", "made", "later"]
+
+
+@pytest.mark.parametrize("path", [PILOT, EXAMPLES], ids=["as shipped", "off"])
+def test_an_answer_that_thought_without_a_count_is_one_that_thought(
+    path: Path, asked: Asked, tmp_path: Path
+) -> None:
+    questions = asked[path]
+    shapes = {questions[0].id: ["thought, not counted"]}
+    vendor = MadeVendor("anthropic", Clock(), shapes)
+    if path == EXAMPLES:
+        with pytest.raises(frontier.StoppedError, match="switch it off"):
+            finished(tmp_path, vendor, questions, path)
+        return
+    record = finished(tmp_path, vendor, questions, path)
+    assert record["thinking"] == {"setting": "as shipped", "answers": 1}
 
 
 def test_a_rejected_batch_stops_and_may_be_sent_again(
@@ -515,6 +734,9 @@ def command(
     monkeypatch.setattr(cost, "PRICES", prices)
     monkeypatch.setattr(audit, "PRICES", prices)
     monkeypatch.setattr(frontier, "POLL_SECONDS", 0.0)
+    result = tmp_path / "result.json"
+    result.write_text('{"found": {"adopted": false}}', "utf-8")
+    monkeypatch.setattr(frontier, "GATE", result)
     monkeypatch.setattr(frontier, "git", lambda *words: "a" * 40 * ("HEAD" in words))
     monkeypatch.setenv("ANTHROPIC_API_KEY", "made-key")
     monkeypatch.setattr(
@@ -546,8 +768,9 @@ def test_the_command_reckons_runs_and_names_the_run_without_its_key_or_a_reply(
     record = json.loads(told.out)
     assert record["cost_usd"]["estimate"] == reckoned["usd"]["batch"]
     assert record["commit"] == "a" * 40
-    assert len(record["run_sha256"]) == 64
-    assert "SELECT" not in told.out and "batch_" not in told.out
+    assert len(record["files_sha256"]) == len(record["ledger_sha256"]) == 64
+    assert record["cost_usd"]["price"]["as_shipped"]["effort"] == "medium"
+    assert "SELECT" not in told.out
     stored = b"".join(f.read_bytes() for f in folder.iterdir())
     assert b"made-key" not in stored and "made-key" not in told.out + told.err
     replies = folder / "replies.jsonl"
@@ -578,6 +801,75 @@ def test_the_command_starts_no_paid_run_that_could_not_be_named(
     assert not (tmp_path / "run").exists()
 
 
+def test_no_paid_run_starts_before_the_gate_has_settled_the_prompt(
+    command: Callable[..., int | str | None],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    folder = tmp_path / "run"
+    asking = ("run", str(folder), "--limit-usd", "1")
+    frontier.GATE.write_text('{"found": {"adopted": true}}', "utf-8")
+    assert command(*asking) == 1
+    assert "'table lines', not this one" in capsys.readouterr().err
+    frontier.GATE.unlink()
+    assert command(*asking) == 1
+    assert "not read yet" in capsys.readouterr().err
+    assert not folder.exists()
+    frontier.GATE.write_text('{"found": {"adopted": false}}', "utf-8")
+    assert command(*asking) == 0
+
+
+def test_the_gates_result_is_where_the_gate_writes_it() -> None:
+    assert frontier.GATE == gate.RESULTS / "result.json"
+
+
+@pytest.mark.parametrize(
+    ("where", "value", "caught"),
+    [
+        ("commit", "b" * 40, audit.RECORD),
+        ("sessions", [], audit.RECORD),
+        ("outcomes", {"answered": SMALL}, audit.RECORD),
+        ("questions", 528, audit.RECORD),
+        ("tokens.output", 1, audit.RECORD),
+        ("tokens.input", 1, audit.RECORD),
+        ("settings.sha256", "0" * 64, audit.RECORD),
+        ("settings.request.temperature", 0, audit.RECORD),
+        ("thinking.setting", "off", audit.THOUGHT),
+        ("cost_usd.paid", 0.001, audit.COST),
+        ("cost_usd.per_thousand_batch", 9.0, audit.COST),
+        ("cost_usd.per_thousand_standard", 18.0, audit.COST),
+        ("cost_usd.price", {}, audit.COST),
+        ("cost_usd.estimate", {}, audit.COST),
+        ("batches", [], audit.RECORD),
+        ("ledger_sha256", "0" * 64, audit.RECORD),
+        ("files_sha256", "0" * 64, audit.RECORD),
+        ("more", 1, audit.RECORD),
+    ],
+)
+def test_every_figure_of_the_record_is_held_against_the_stored_files(
+    where: str, value: object, caught: str, asked: Asked, tmp_path: Path
+) -> None:
+    questions = asked[PILOT]
+    finished(tmp_path, MadeVendor("anthropic", Clock(), mixed(questions)), questions)
+    path = tmp_path / "run.json"
+    record = json.loads(path.read_text("utf-8"))
+    *above, last = where.split(".")
+    inner = record
+    for key in above:
+        inner = inner[key]
+    inner[last] = value
+    path.write_text(json.dumps(record), "utf-8")
+    found = audit.findings(tmp_path, vendors.settings_of(PILOT))
+    assert found == [f"{caught}: {where.partition('.')[0]}"]
+
+
+def test_other_settings_than_the_runs_are_named(asked: Asked, tmp_path: Path) -> None:
+    finished(tmp_path, MadeVendor("anthropic", Clock()), asked[PILOT])
+    later = dataclasses.replace(vendors.settings_of(PILOT), sha256="0" * 64)
+    found = audit.findings(tmp_path, later)
+    assert [f.partition(":")[0] for f in found] == [audit.SETTINGS]
+
+
 @dataclass(frozen=True)
 class Bend:
     name: str
@@ -587,6 +879,9 @@ class Bend:
     shape: str = "answered"
     times: int = 1
     lose_after: int = 0
+    lose_before: int = 0
+    said_away: bool = False
+    other_run: bool = False
     path: Path = PILOT
     limit: float = 100.0
     honest_stops: str = ""
@@ -643,7 +938,7 @@ BENDS = [
     ),
     Bend(
         "thinking by the maker's default is not named",
-        "sum(u.thinking > 0 for u in used)",
+        "sum(a.thought for _, a in answers.values())",
         "0",
         audit.THOUGHT,
         shape="thought",
@@ -699,13 +994,73 @@ BENDS = [
     ),
     Bend(
         "a question the vendor fails is left out",
-        'raise StoppedError(f"{q.id}: {ATTEMPTS} errors of the vendor")',
-        """self.questions = [x for x in self.questions if x.id in answered]
-                    return""",
+        "            if tried >= ATTEMPTS:\n",
+        """            if tried >= ATTEMPTS:
+                self.questions = [x for x in self.questions if x.id in answered]
+                return
+            if False:
+""",
         audit.LEFT_OUT,
         shape="error",
         times=9,
         honest_stops="3 errors of the vendor",
+    ),
+    Bend(
+        "a batch said to be not created is not counted as spent",
+        'self.most if self.not_created_by == "person" else 0.0',
+        "0.0",
+        audit.COST,
+        lose_before=1,
+        said_away=True,
+    ),
+    Bend(
+        "a batch of another run is taken for the lost one",
+        'came = sorted(str(line["custom_id"]) for line in lines(raw))',
+        'came = sorted(f"{self.name}-{i}" for i in batch.ids)',
+        audit.FOREIGN,
+        lose_before=1,
+        other_run=True,
+        honest_stops="its sending was lost",
+    ),
+    Bend(
+        "two names of one model answer in one run",
+        "len(models) > 1 or ",
+        "",
+        audit.MODEL,
+        shape="dated model",
+        honest_stops="20261001",
+    ),
+    Bend(
+        "the tokens of one answer stand for all",
+        "sum(getattr(u, key) for u in used)",
+        "sum(getattr(u, key) for u in used[:1])",
+        audit.RECORD,
+    ),
+    Bend(
+        "the cost of 1,000 requests is reckoned from one answer",
+        'per_thousand(used, price, "standard")',
+        'per_thousand(used[:1], price, "standard")',
+        audit.COST,
+        shape="thought",
+    ),
+    Bend(
+        "the cut answers are not counted",
+        "outcomes.count(o) for o in sorted(set(outcomes))",
+        "outcomes.count(o) for o in sorted(set(outcomes) - {CUT})",
+        audit.RECORD,
+        shape="cut",
+    ),
+    Bend(
+        "only the first commit is named",
+        '"commits": commits,',
+        '"commits": ["made", "later"],',
+        audit.RECORD,
+    ),
+    Bend(
+        "the small model's tokens are not the ones used",
+        '"tokens_out": answer.usage.output,',
+        '"tokens_out": 1,',
+        audit.RECORD,
     ),
     Bend(
         "the requests are written down as others than the ones sent",
@@ -736,7 +1091,20 @@ def test_a_broken_runner_is_caught_by_name(
     def run(name: str, module: Any) -> set[str]:
         folder = tmp_path / name
         folder.mkdir()
-        vendor = MadeVendor("anthropic", Clock(), shapes, lose_after=bend.lose_after)
+        vendor = MadeVendor("anthropic", Clock(), shapes)
+        if bend.other_run:
+            other = tmp_path / f"beside {name}"
+            other.mkdir()
+            finished(other, vendor, questions, bend.path)
+        vendor.lose_after, vendor.lose_before = bend.lose_after, bend.lose_before
+        if bend.said_away:
+            going = runner(
+                folder, vendor, vendor.clock, questions, bend.path, module=module
+            )
+            with pytest.raises(module.StoppedError):
+                going.go()
+            vendor.clock.sleep(frontier.LATE_LIST)
+            going.not_created(1)
         finished(folder, vendor, questions, bend.path, module, bend.limit)
         return {f.partition(":")[0] for f in audit.findings(folder, settings)}
 
@@ -756,4 +1124,8 @@ def test_stored_answers_that_changed_are_not_read(asked: Asked, tmp_path: Path) 
     with pytest.raises(vendors.UnreadError, match="not the answers that came"):
         finished(tmp_path, vendor, asked[PILOT])
     found = audit.findings(tmp_path, vendors.settings_of(PILOT))
-    assert {f.partition(":")[0] for f in found} == {audit.CHANGED, audit.OTHER}
+    assert {f.partition(":")[0] for f in found} == {
+        audit.CHANGED,
+        audit.OTHER,
+        audit.RECORD,
+    }

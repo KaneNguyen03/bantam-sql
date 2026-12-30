@@ -42,6 +42,7 @@ def test_a_recorded_answer_is_read_and_priced(vendor: str, shape: str) -> None:
         recorded["reason"],
     )
     assert list(dataclasses.astuple(answer.usage)) == recorded["usage"]
+    assert answer.thought is recorded["thought"]
     price = price_of(vendor, SHAPES[vendor]["model"], DAY)
     assert cost(answer.usage, price, "batch") == pytest.approx(recorded["usd"])
 
@@ -93,6 +94,7 @@ def test_a_price_counts_only_on_the_day_it_was_read() -> None:
 def test_a_batch_costs_half_and_a_long_prompt_costs_more() -> None:
     for row in json.loads(PRICES.read_text("utf-8")):
         assert row["link"].startswith("https://")
+        assert set(row["as_shipped"]) == {"thinking", "effort", "link"}
         for tier in row["tiers"]:
             for kind, usd in tier["standard"].items():
                 assert tier["batch"][kind] == pytest.approx(usd / 2)
@@ -132,7 +134,11 @@ def test_the_one_paid_run_costs_at_most_what_the_log_says() -> None:
 
 def test_a_lost_batch_is_looked_for_by_its_time_and_size_or_by_its_name() -> None:
     def listed(rows: list[dict[str, Any]]) -> vendors.Http:
-        return lambda *_: json.dumps({"data": rows}).encode()
+        def call(method: str, path: str, body: bytes | None, kind: str) -> bytes:
+            assert (method, path.partition("?")[2]) == ("GET", "limit=100")
+            return json.dumps({"data": rows}).encode()
+
+        return call
 
     def row(name: str, minute: int, size: int) -> dict[str, Any]:
         return {
@@ -224,7 +230,7 @@ def test_the_transport_tells_a_rejection_from_a_lost_call(server: HTTPServer) ->
             call("POST", "/v1/made", b"{}", vendors.JSON)
         assert rejected.value.status == status
         assert str(rejected.value) == f"{status} at POST /v1/made: {{}}"
-    for status in (206, 302, 408, 409, 500, 504, 529):
+    for status in (206, 302, 408, 409, 500, 502, 503, 504, 529):
         Loopback.status = status
         with pytest.raises(vendors.LostError):
             call("POST", "/v1/made", b"{}", vendors.JSON)

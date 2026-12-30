@@ -21,6 +21,7 @@ ANSWERED, CUT, REFUSED = "answered", "cut", "refused"
 VENDOR_ERROR, BAD_REQUEST = "vendor error", "bad request"
 FINAL = (ANSWERED, CUT, REFUSED)
 SLOW_DOWN = 429
+CANCELED = "canceled"
 REJECTED = (400, 401, 402, 403, 404, 413, 422, SLOW_DOWN)
 
 
@@ -54,6 +55,7 @@ class Answer:
     reason: str
     model: str | None
     usage: Usage
+    thought: bool = False
 
 
 @dataclass(frozen=True)
@@ -86,6 +88,10 @@ def settings_of(path: Path) -> Settings:
 def is_model(answered: str, asked: str) -> bool:
     dated = re.escape(asked) + r"(-\d{4}-?\d{2}-?\d{2})?"
     return re.fullmatch(dated, answered) is not None
+
+
+def run_name(first: dict[str, Any]) -> str:
+    return hashlib.sha256(json.dumps(first, sort_keys=True).encode()).hexdigest()[:16]
 
 
 def batch_file(folder: Path, number: int, kind: str) -> Path:
@@ -167,7 +173,8 @@ class Anthropic:
         reason, used = message["stop_reason"], message["usage"]
         if reason not in self.ends:
             raise UnreadError(f"{custom_id}: stop_reason {reason!r} is not known")
-        details = used.get("output_tokens_details") or {}
+        thinking = (used.get("output_tokens_details") or {}).get("thinking_tokens") or 0
+        kinds = {b["type"] for b in message["content"]}
         return Answer(
             custom_id,
             self.ends[reason],
@@ -179,8 +186,9 @@ class Anthropic:
                 used.get("cache_read_input_tokens") or 0,
                 used.get("cache_creation_input_tokens") or 0,
                 used["output_tokens"],
-                details.get("thinking_tokens") or 0,
+                thinking,
             ),
+            thinking > 0 or bool(kinds & {"thinking", "redacted_thinking"}),
         )
 
 
@@ -285,6 +293,8 @@ class OpenAI:
                 used["output_tokens"],
                 got["reasoning_tokens"],
             ),
+            got["reasoning_tokens"] > 0
+            or any(item["type"] == "reasoning" for item in body["output"]),
         )
 
 

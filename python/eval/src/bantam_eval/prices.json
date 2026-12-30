@@ -4,6 +4,11 @@
     "model": "claude-haiku-5-5",
     "read": "2026-12-30",
     "link": "https://platform.claude.com/docs/en/about-claude/pricing",
+    "as_shipped": {
+      "thinking": "on",
+      "effort": "medium",
+      "link": "https://platform.claude.com/docs/en/build-with-claude/effort"
+    },
     "tiers": [
       {
         "up_to": 100000,
@@ -42,6 +47,11 @@
     "model": "gpt-6.3-astra",
     "read": "2026-12-30",
     "link": "https://developers.openai.com/api/docs/pricing",
+    "as_shipped": {
+      "thinking": "on",
+      "effort": "medium",
+      "link": "https://developers.openai.com/api/docs/guides/reasoning"
+    },
     "tiers": [
       {
         "up_to": 272000,
@@ -51,7 +61,12 @@
           "written": 10.0,
           "output": 40.0
         },
-        "batch": { "input": 4.0, "cached": 0.2, "written": 5.0, "output": 20.0 }
+        "batch": {
+          "input": 4.0,
+          "cached": 0.2,
+          "written": 5.0,
+          "output": 20.0
+        }
       },
       {
         "up_to": null,

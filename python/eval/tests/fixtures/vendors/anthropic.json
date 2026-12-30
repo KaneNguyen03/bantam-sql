@@ -44,7 +44,8 @@
       "outcome": "answered",
       "reason": "end_turn",
       "usage": [3000, 0, 0, 100, 0],
-      "usd": 0.000175
+      "usd": 0.000175,
+      "thought": false
     },
     "thought": {
       "line": {
@@ -85,7 +86,48 @@
       "outcome": "answered",
       "reason": "end_turn",
       "usage": [3000, 0, 0, 900, 800],
-      "usd": 0.000375
+      "usd": 0.000375,
+      "thought": true
+    },
+    "thought, not counted": {
+      "line": {
+        "custom_id": "ID",
+        "result": {
+          "type": "succeeded",
+          "message": {
+            "id": "msg_made",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-haiku-5-5",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "",
+                "signature": "made"
+              },
+              {
+                "type": "text",
+                "text": "```sql\nSELECT NUMBER\n```"
+              }
+            ],
+            "stop_reason": "end_turn",
+            "stop_sequence": null,
+            "usage": {
+              "input_tokens": 3000,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "output_tokens": 900,
+              "output_tokens_details": null,
+              "service_tier": "batch"
+            }
+          }
+        }
+      },
+      "outcome": "answered",
+      "reason": "end_turn",
+      "usage": [3000, 0, 0, 900, 0],
+      "usd": 0.000375,
+      "thought": true
     },
     "from the cache": {
       "line": {
@@ -121,7 +163,8 @@
       "outcome": "answered",
       "reason": "end_turn",
       "usage": [1000, 1600, 400, 100, 0],
-      "usd": 0.000108
+      "usd": 0.000108,
+      "thought": false
     },
     "no query": {
       "line": {
@@ -157,7 +200,8 @@
       "outcome": "answered",
       "reason": "end_turn",
       "usage": [3000, 0, 0, 20, 0],
-      "usd": 0.000155
+      "usd": 0.000155,
+      "thought": false
     },
     "cut": {
       "line": {
@@ -198,7 +242,8 @@
       "outcome": "cut",
       "reason": "max_tokens",
       "usage": [3000, 0, 0, 16000, 15900],
-      "usd": 0.00415
+      "usd": 0.00415,
+      "thought": true
     },
     "cut while thinking": {
       "line": {
@@ -235,7 +280,8 @@
       "outcome": "cut",
       "reason": "max_tokens",
       "usage": [3000, 0, 0, 16000, 16000],
-      "usd": 0.00415
+      "usd": 0.00415,
+      "thought": true
     },
     "refused": {
       "line": {
@@ -271,7 +317,8 @@
       "outcome": "refused",
       "reason": "refusal",
       "usage": [3000, 0, 0, 0, 0],
-      "usd": 0.00015
+      "usd": 0.00015,
+      "thought": false
     },
     "refused half way": {
       "line": {
@@ -312,7 +359,8 @@
       "outcome": "refused",
       "reason": "refusal",
       "usage": [3000, 0, 0, 40, 0],
-      "usd": 0.00016
+      "usd": 0.00016,
+      "thought": false
     },
     "dated model": {
       "line": {
@@ -348,7 +396,8 @@
       "outcome": "answered",
       "reason": "end_turn",
       "usage": [3000, 0, 0, 100, 0],
-      "usd": 0.000175
+      "usd": 0.000175,
+      "thought": false
     },
     "another model": {
       "line": {
@@ -384,7 +433,8 @@
       "outcome": "answered",
       "reason": "end_turn",
       "usage": [3000, 0, 0, 100, 0],
-      "usd": 0.000175
+      "usd": 0.000175,
+      "thought": false
     },
     "error": {
       "line": {
@@ -403,7 +453,28 @@
       "outcome": "vendor error",
       "reason": "api_error",
       "usage": [0, 0, 0, 0, 0],
-      "usd": 0
+      "usd": 0,
+      "thought": false
+    },
+    "overloaded": {
+      "line": {
+        "custom_id": "ID",
+        "result": {
+          "type": "errored",
+          "error": {
+            "type": "error",
+            "error": {
+              "type": "overloaded_error",
+              "message": "Overloaded"
+            }
+          }
+        }
+      },
+      "outcome": "vendor error",
+      "reason": "overloaded_error",
+      "usage": [0, 0, 0, 0, 0],
+      "usd": 0,
+      "thought": false
     },
     "expired": {
       "line": {
@@ -415,7 +486,8 @@
       "outcome": "vendor error",
       "reason": "expired",
       "usage": [0, 0, 0, 0, 0],
-      "usd": 0
+      "usd": 0,
+      "thought": false
     },
     "canceled": {
       "line": {
@@ -427,7 +499,8 @@
       "outcome": "vendor error",
       "reason": "canceled",
       "usage": [0, 0, 0, 0, 0],
-      "usd": 0
+      "usd": 0,
+      "thought": false
     },
     "bad request": {
       "line": {
@@ -446,7 +519,8 @@
       "outcome": "bad request",
       "reason": "invalid_request_error",
       "usage": [0, 0, 0, 0, 0],
-      "usd": 0
+      "usd": 0,
+      "thought": false
     }
   }
 }
