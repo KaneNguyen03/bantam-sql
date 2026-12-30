@@ -105,23 +105,27 @@ def answer(item: Item) -> str:
     return "```sql\n" + item.sql.strip() + "\n```"
 
 
+def turns(
+    template: str, schemas: Mapping[str, str], item: Item, examples: Sequence[Item]
+) -> list[Message]:
+    first, *rest = [*examples, item]
+    said = [Message("user", bird_prompt(template, schemas[item.db_id], first))]
+    previous = first
+    for current in rest:
+        said.append(Message("assistant", answer(previous)))
+        said.append(Message("user", "Question:\n" + question_block(current)))
+        previous = current
+    return said
+
+
 def zero_shot(template: str, schemas: Mapping[str, str], item: Item) -> str:
-    return granite_chat(
-        [Message("user", bird_prompt(template, schemas[item.db_id], item))]
-    )
+    return granite_chat(turns(template, schemas, item, ()))
 
 
 def few_shot(
     template: str, schemas: Mapping[str, str], item: Item, examples: Sequence[Item]
 ) -> str:
-    first, *rest = [*examples, item]
-    turns = [Message("user", bird_prompt(template, schemas[item.db_id], first))]
-    previous = first
-    for current in rest:
-        turns.append(Message("assistant", answer(previous)))
-        turns.append(Message("user", "Question:\n" + question_block(current)))
-        previous = current
-    return granite_chat(turns)
+    return granite_chat(turns(template, schemas, item, examples))
 
 
 def draw_examples(item: Item, pool: Sequence[Item]) -> list[Item]:

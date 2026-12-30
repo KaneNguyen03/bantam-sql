@@ -1,0 +1,73 @@
+[
+  {
+    "vendor": "anthropic",
+    "model": "claude-haiku-5-5",
+    "read": "2026-12-30",
+    "link": "https://platform.claude.com/docs/en/about-claude/pricing",
+    "tiers": [
+      {
+        "up_to": 100000,
+        "standard": {
+          "input": 0.1,
+          "cached": 0.01,
+          "written": 0.125,
+          "output": 0.5
+        },
+        "batch": {
+          "input": 0.05,
+          "cached": 0.005,
+          "written": 0.0625,
+          "output": 0.25
+        }
+      },
+      {
+        "up_to": null,
+        "standard": {
+          "input": 0.5,
+          "cached": 0.05,
+          "written": 0.625,
+          "output": 2.5
+        },
+        "batch": {
+          "input": 0.25,
+          "cached": 0.025,
+          "written": 0.3125,
+          "output": 1.25
+        }
+      }
+    ]
+  },
+  {
+    "vendor": "openai",
+    "model": "gpt-6.3-astra",
+    "read": "2026-12-30",
+    "link": "https://developers.openai.com/api/docs/pricing",
+    "tiers": [
+      {
+        "up_to": 272000,
+        "standard": {
+          "input": 8.0,
+          "cached": 0.4,
+          "written": 10.0,
+          "output": 40.0
+        },
+        "batch": { "input": 4.0, "cached": 0.2, "written": 5.0, "output": 20.0 }
+      },
+      {
+        "up_to": null,
+        "standard": {
+          "input": 16.0,
+          "cached": 0.8,
+          "written": 20.0,
+          "output": 60.0
+        },
+        "batch": {
+          "input": 8.0,
+          "cached": 0.4,
+          "written": 10.0,
+          "output": 30.0
+        }
+      }
+    ]
+  }
+]

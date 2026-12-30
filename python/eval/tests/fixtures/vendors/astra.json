@@ -1,0 +1,17 @@
+{
+  "vendor": "openai",
+  "set": "dev-20251106",
+  "group": "known",
+  "form": "no examples",
+  "thinking": "as shipped",
+  "request": {
+    "model": "gpt-6.3-astra",
+    "max_output_tokens": 16000,
+    "input": [
+      {
+        "role": "user",
+        "content": "prompt_user"
+      }
+    ]
+  }
+}

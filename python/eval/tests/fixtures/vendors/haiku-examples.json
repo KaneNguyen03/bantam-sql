@@ -1,0 +1,20 @@
+{
+  "vendor": "anthropic",
+  "set": "dev-20251106",
+  "group": "known",
+  "form": "worked examples",
+  "thinking": "off",
+  "request": {
+    "model": "claude-haiku-5-5",
+    "max_tokens": 16000,
+    "thinking": {
+      "type": "disabled"
+    },
+    "messages": [
+      {
+        "role": "user",
+        "content": "prompt_examples"
+      }
+    ]
+  }
+}

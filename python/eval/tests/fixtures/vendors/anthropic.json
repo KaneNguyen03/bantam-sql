@@ -1,0 +1,452 @@
+{
+  "written": "by hand from the published schemas; no vendor was called",
+  "read": "2026-12-30",
+  "links": [
+    "https://platform.claude.com/docs/en/build-with-claude/batch-processing",
+    "https://platform.claude.com/docs/en/api/messages/create",
+    "https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons",
+    "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback",
+    "https://platform.claude.com/docs/en/api/errors"
+  ],
+  "model": "claude-haiku-5-5",
+  "answers": {
+    "answered": {
+      "line": {
+        "custom_id": "ID",
+        "result": {
+          "type": "succeeded",
+          "message": {
+            "id": "msg_made",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-haiku-5-5",
+            "content": [
+              {
+                "type": "text",
+                "text": "```sql\nSELECT NUMBER\n```"
+              }
+            ],
+            "stop_reason": "end_turn",
+            "stop_sequence": null,
+            "usage": {
+              "input_tokens": 3000,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "output_tokens": 100,
+              "output_tokens_details": {
+                "thinking_tokens": 0
+              },
+              "service_tier": "batch"
+            }
+          }
+        }
+      },
+      "outcome": "answered",
+      "reason": "end_turn",
+      "usage": [3000, 0, 0, 100, 0],
+      "usd": 0.000175
+    },
+    "thought": {
+      "line": {
+        "custom_id": "ID",
+        "result": {
+          "type": "succeeded",
+          "message": {
+            "id": "msg_made",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-haiku-5-5",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "",
+                "signature": "made"
+              },
+              {
+                "type": "text",
+                "text": "```sql\nSELECT NUMBER\n```"
+              }
+            ],
+            "stop_reason": "end_turn",
+            "stop_sequence": null,
+            "usage": {
+              "input_tokens": 3000,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "output_tokens": 900,
+              "output_tokens_details": {
+                "thinking_tokens": 800
+              },
+              "service_tier": "batch"
+            }
+          }
+        }
+      },
+      "outcome": "answered",
+      "reason": "end_turn",
+      "usage": [3000, 0, 0, 900, 800],
+      "usd": 0.000375
+    },
+    "from the cache": {
+      "line": {
+        "custom_id": "ID",
+        "result": {
+          "type": "succeeded",
+          "message": {
+            "id": "msg_made",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-haiku-5-5",
+            "content": [
+              {
+                "type": "text",
+                "text": "```sql\nSELECT NUMBER\n```"
+              }
+            ],
+            "stop_reason": "end_turn",
+            "stop_sequence": null,
+            "usage": {
+              "input_tokens": 1000,
+              "cache_creation_input_tokens": 400,
+              "cache_read_input_tokens": 1600,
+              "output_tokens": 100,
+              "output_tokens_details": {
+                "thinking_tokens": 0
+              },
+              "service_tier": "batch"
+            }
+          }
+        }
+      },
+      "outcome": "answered",
+      "reason": "end_turn",
+      "usage": [1000, 1600, 400, 100, 0],
+      "usd": 0.000108
+    },
+    "no query": {
+      "line": {
+        "custom_id": "ID",
+        "result": {
+          "type": "succeeded",
+          "message": {
+            "id": "msg_made",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-haiku-5-5",
+            "content": [
+              {
+                "type": "text",
+                "text": "The tables hold no such column: NUMBER."
+              }
+            ],
+            "stop_reason": "end_turn",
+            "stop_sequence": null,
+            "usage": {
+              "input_tokens": 3000,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "output_tokens": 20,
+              "output_tokens_details": {
+                "thinking_tokens": 0
+              },
+              "service_tier": "batch"
+            }
+          }
+        }
+      },
+      "outcome": "answered",
+      "reason": "end_turn",
+      "usage": [3000, 0, 0, 20, 0],
+      "usd": 0.000155
+    },
+    "cut": {
+      "line": {
+        "custom_id": "ID",
+        "result": {
+          "type": "succeeded",
+          "message": {
+            "id": "msg_made",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-haiku-5-5",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "",
+                "signature": "made"
+              },
+              {
+                "type": "text",
+                "text": "```sql\nSELECT NUMBER"
+              }
+            ],
+            "stop_reason": "max_tokens",
+            "stop_sequence": null,
+            "usage": {
+              "input_tokens": 3000,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "output_tokens": 16000,
+              "output_tokens_details": {
+                "thinking_tokens": 15900
+              },
+              "service_tier": "batch"
+            }
+          }
+        }
+      },
+      "outcome": "cut",
+      "reason": "max_tokens",
+      "usage": [3000, 0, 0, 16000, 15900],
+      "usd": 0.00415
+    },
+    "cut while thinking": {
+      "line": {
+        "custom_id": "ID",
+        "result": {
+          "type": "succeeded",
+          "message": {
+            "id": "msg_made",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-haiku-5-5",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "",
+                "signature": "made"
+              }
+            ],
+            "stop_reason": "max_tokens",
+            "stop_sequence": null,
+            "usage": {
+              "input_tokens": 3000,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "output_tokens": 16000,
+              "output_tokens_details": {
+                "thinking_tokens": 16000
+              },
+              "service_tier": "batch"
+            }
+          }
+        }
+      },
+      "outcome": "cut",
+      "reason": "max_tokens",
+      "usage": [3000, 0, 0, 16000, 16000],
+      "usd": 0.00415
+    },
+    "refused": {
+      "line": {
+        "custom_id": "ID",
+        "result": {
+          "type": "succeeded",
+          "message": {
+            "id": "msg_made",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-haiku-5-5",
+            "content": [],
+            "stop_reason": "refusal",
+            "stop_sequence": null,
+            "stop_details": {
+              "type": "refusal",
+              "category": null,
+              "explanation": null
+            },
+            "usage": {
+              "input_tokens": 3000,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "output_tokens": 0,
+              "output_tokens_details": {
+                "thinking_tokens": 0
+              },
+              "service_tier": "batch"
+            }
+          }
+        }
+      },
+      "outcome": "refused",
+      "reason": "refusal",
+      "usage": [3000, 0, 0, 0, 0],
+      "usd": 0.00015
+    },
+    "refused half way": {
+      "line": {
+        "custom_id": "ID",
+        "result": {
+          "type": "succeeded",
+          "message": {
+            "id": "msg_made",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-haiku-5-5",
+            "content": [
+              {
+                "type": "text",
+                "text": "```sql\nSELECT NUMBER\n```"
+              }
+            ],
+            "stop_reason": "refusal",
+            "stop_sequence": null,
+            "stop_details": {
+              "type": "refusal",
+              "category": null,
+              "explanation": null
+            },
+            "usage": {
+              "input_tokens": 3000,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "output_tokens": 40,
+              "output_tokens_details": {
+                "thinking_tokens": 0
+              },
+              "service_tier": "batch"
+            }
+          }
+        }
+      },
+      "outcome": "refused",
+      "reason": "refusal",
+      "usage": [3000, 0, 0, 40, 0],
+      "usd": 0.00016
+    },
+    "dated model": {
+      "line": {
+        "custom_id": "ID",
+        "result": {
+          "type": "succeeded",
+          "message": {
+            "id": "msg_made",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-haiku-5-5-20261001",
+            "content": [
+              {
+                "type": "text",
+                "text": "```sql\nSELECT NUMBER\n```"
+              }
+            ],
+            "stop_reason": "end_turn",
+            "stop_sequence": null,
+            "usage": {
+              "input_tokens": 3000,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "output_tokens": 100,
+              "output_tokens_details": {
+                "thinking_tokens": 0
+              },
+              "service_tier": "batch"
+            }
+          }
+        }
+      },
+      "outcome": "answered",
+      "reason": "end_turn",
+      "usage": [3000, 0, 0, 100, 0],
+      "usd": 0.000175
+    },
+    "another model": {
+      "line": {
+        "custom_id": "ID",
+        "result": {
+          "type": "succeeded",
+          "message": {
+            "id": "msg_made",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-haiku-4-5-20251001",
+            "content": [
+              {
+                "type": "text",
+                "text": "```sql\nSELECT NUMBER\n```"
+              }
+            ],
+            "stop_reason": "end_turn",
+            "stop_sequence": null,
+            "usage": {
+              "input_tokens": 3000,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "output_tokens": 100,
+              "output_tokens_details": {
+                "thinking_tokens": 0
+              },
+              "service_tier": "batch"
+            }
+          }
+        }
+      },
+      "outcome": "answered",
+      "reason": "end_turn",
+      "usage": [3000, 0, 0, 100, 0],
+      "usd": 0.000175
+    },
+    "error": {
+      "line": {
+        "custom_id": "ID",
+        "result": {
+          "type": "errored",
+          "error": {
+            "type": "error",
+            "error": {
+              "type": "api_error",
+              "message": "Internal server error"
+            }
+          }
+        }
+      },
+      "outcome": "vendor error",
+      "reason": "api_error",
+      "usage": [0, 0, 0, 0, 0],
+      "usd": 0
+    },
+    "expired": {
+      "line": {
+        "custom_id": "ID",
+        "result": {
+          "type": "expired"
+        }
+      },
+      "outcome": "vendor error",
+      "reason": "expired",
+      "usage": [0, 0, 0, 0, 0],
+      "usd": 0
+    },
+    "canceled": {
+      "line": {
+        "custom_id": "ID",
+        "result": {
+          "type": "canceled"
+        }
+      },
+      "outcome": "vendor error",
+      "reason": "canceled",
+      "usage": [0, 0, 0, 0, 0],
+      "usd": 0
+    },
+    "bad request": {
+      "line": {
+        "custom_id": "ID",
+        "result": {
+          "type": "errored",
+          "error": {
+            "type": "error",
+            "error": {
+              "type": "invalid_request_error",
+              "message": "made: a field is wrong"
+            }
+          }
+        }
+      },
+      "outcome": "bad request",
+      "reason": "invalid_request_error",
+      "usage": [0, 0, 0, 0, 0],
+      "usd": 0
+    }
+  }
+}
