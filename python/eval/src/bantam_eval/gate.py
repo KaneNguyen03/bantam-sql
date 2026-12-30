@@ -101,11 +101,12 @@ def check_references(rows: list[dict[str, Any]], card: dict[str, Any]) -> None:
     stored = {r["id"]: r for r in card["rows"] if r["part"] == PRESENT}
     for row in rows:
         before = stored[row["id"]]
-        if row["reference_status"] == "wall_limit":
+        if row["reference_status"] in baseline.STOPPED:
             if before["reference_status"] in DONE:
                 raise RefusedReadingError(
-                    f"{row['id']}: the wall stopped its reference twice, and it "
-                    "finished for card-1: read again on a quiet computer"
+                    f"{row['id']}: its reference was stopped twice, last by "
+                    f"{row['reference_status']}, and it finished for card-1: read "
+                    "again on a quiet computer"
                 )
         elif any(row[k] != before[k] for k in keys):
             raise RefusedReadingError(
@@ -243,8 +244,9 @@ def page(scores: dict[str, Any], found: dict[str, Any]) -> str:
         "decides nothing.",
         f"- **Questions won:** {found['won']}. **Questions lost:** {found['lost']}. "
         f"The exact two-sided McNemar p {p}.",
-        "- **Rows the 120 s wall stopped,** run once more, alone, with "
-        f"{scores['again']['wall_limit']:g} s: {found['again']}. Still stopped, and so "
+        "- **Rows the 120 s wall stopped, or whose process died,** run once more, "
+        f"alone, with {scores['again']['wall_limit']:g} s: {found['again']}. Still "
+        "stopped, and so "
         f"wrong: {found['still_stopped']}.",
         "- **Queries that ask for today's date** were answered as of "
         f"{scores['as_of']}, because the stored answers were scored that day, and an "
@@ -279,6 +281,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     card = json.loads(CARD_1.read_text("utf-8"))
     stored, refusals = RESULTS / "result.json", RESULTS / "refused-readings.json"
     refused = json.loads(refusals.read_text("utf-8")) if refusals.exists() else []
+    if args.run_dir and stored.exists():
+        print(
+            f"REFUSED {stored.name} stands, and the first finished reading counts. "
+            "Without a folder the page is drawn again from it"
+        )
+        return 1
     try:
         if args.run_dir:
             root = data_root()

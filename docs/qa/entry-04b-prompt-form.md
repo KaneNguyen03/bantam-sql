@@ -268,7 +268,7 @@ Written after the review of pull request 9. `uv run python -m bantam_eval.gate <
 | N46, "not a pinned one"                  | the same words for a commit the clone does not have                                             | it says that the commit is not in this clone, and `git fetch`                                                                                          | `test_two_runs_made_differently_are_refused_before_a_reply_is_read`                                                                               |
 | N47, the PowerShell lines                | read                                                                                            | the number is printed and set anew for each start, and anything but `True` means that nothing was changed                                              | none; not run                                                                                                                                     |
 
-- **How often a run was read.** A reading counts from the first query on. One that is refused after that shows no verdict, and its reason is kept in `refused-readings.json`. Reading the same run again with the same result changes no byte and is not counted.
+- **How often a run was read.** A reading that the command refuses after its first query shows no verdict, and its reason is kept in `refused-readings.json`. One that somebody stops half way writes nothing and shows nothing, so it is not counted. The first finished reading counts, and the command reads no run after it (section 12).
 - **Found on the way, and left:** at a second start the generator itself splits `replies.jsonl` at those three characters. It then drops such a reply as broken, keeps a copy of the file, and asks that question again. No question is lost. `training/generate.py` keeps every byte.
 
 **The 528 stored replies once more,** through this scoring path and with the computer's zone set seven hours off: every stored field of every row came back, the step counts included; 205 are right, as stored. Two rows, 518 and 973, were stopped by the 120 s wall and ended at the second go as `card-1` has them. The clock was asked before each go and was pinned.
@@ -297,3 +297,15 @@ Written after the review of pull request 9. `uv run python -m bantam_eval.gate <
 | a reference's steps not compared (N45)           | `test_a_reference_with_another_count_of_steps_is_refused`                   |
 | only the last start compared (N45)               | `test_two_runs_made_differently_are_refused_before_a_reply_is_read`         |
 | an unknown commit called not pinned (N46)        | `test_two_runs_made_differently_are_refused_before_a_reply_is_read`         |
+
+## 12. The closing look at pull request 10: read once is once
+
+30 December 2026, in the first commits of the next pull request, and still before the card was asked for. Nobody had a reply of the gate's run.
+
+| Finding | Seen first | What was done | Test |
+|---|---|---|---|
+| S2, a finished reading replaced by another | a second reading of the same run wrote over the first, with another verdict, and the page said "once" | the first finished reading counts: once `result.json` stands, the command refuses a run folder and says so. Without a folder it still draws the page again. A refused reading after a finished one can no longer be lost, since there is none | `test_the_command_goes_from_the_files_to_the_page_and_repeats_its_bytes`, `test_a_reading_refused_after_the_scoring_began_is_told_on_the_page` |
+| S3, a reply whose process dies | it counted as wrong after one try, and the page said "Still stopped: 0" | such a row runs once more, alone, as a walled one does. Dead twice is wrong and is counted under "still stopped"; a reference dead twice refuses the reading. Entry 9's page keeps its bytes: no stored row died | `test_a_reply_whose_process_dies_runs_once_more_alone`, `test_a_reference_whose_process_dies_twice_is_refused` |
+| N50, three rules without a test | the three faults stayed green | a test for each; the rules are unchanged | two refusals kept in `test_a_reading_refused_after_the_scoring_began_is_told_on_the_page`; an instant one second off in `test_a_clock_that_is_not_pinned_in_one_of_the_goes_is_refused`; a start without a recorded torch in `test_two_runs_made_differently_are_refused_before_a_reply_is_read` |
+| N51, "a reading counts from the first query on" | read | the sentence in section 11 says what is so | none |
+| N48, N49, N52, the steps for the home computer | read | see below | `test_the_runbook_names_only_flags_and_exit_codes_the_script_has`; the rest is not run |

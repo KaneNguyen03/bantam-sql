@@ -47,6 +47,7 @@ SETS = tuple(sorted({p.set for p in evening.PARTS}))
 HEADER_KEYS = ("device", "cuda", "versions", "load_seconds", "attention", "dtype")
 Executor = Callable[[Path, str, Limits], Result]
 AGAIN_WALL = 900.0
+STOPPED = ("wall_limit", "crash")
 FIRST_TABLE = (
     "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name LIMIT 1"
 )
@@ -448,7 +449,7 @@ def failure(row: dict[str, Any]) -> str:
 
 
 def walled(row: dict[str, Any]) -> bool:
-    return "wall_limit" in (row.get("status"), row.get("reference_status"))
+    return any(row.get(k) in STOPPED for k in ("status", "reference_status"))
 
 
 def _count(values: Iterable[str]) -> dict[str, int]:
