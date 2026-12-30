@@ -100,46 +100,69 @@ A run is also killed before, in the middle of and after every single call and ev
 
 ## Faults planted in the vendors, the cost, the runner and the audit
 
-36 faults, each planted alone in a copy of the committed code and put back. The clean copy passed its 88 tests before the first one. Each fault turned the named test red.
+59 faults, each planted alone in a copy of the committed code and put back. The clean copy passed its 138 tests before the first one. Each fault turned the named test red. One made the runner go round for ever instead of failing; the stand-in vendor now ends such a run after 2,000 calls, and the fault is caught.
 
-| Planted fault                               | Test that failed                                                                                           |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| a cut answer read as ended                  | `test_a_recorded_answer_is_read_and_priced[anthropic-cut]`                                                 |
-| a refusal read as an answer                 | `test_a_recorded_answer_is_read_and_priced[anthropic-refused]`                                             |
-| a wrong request asked again                 | `test_a_recorded_answer_is_read_and_priced[anthropic-bad request]`                                         |
-| cached tokens counted twice                 | `test_a_recorded_answer_is_read_and_priced[openai-from the cache]`                                         |
-| thinking tokens not read                    | `test_a_recorded_answer_is_read_and_priced[anthropic-thought]`                                             |
-| an unknown ending let through               | `test_an_ending_nobody_published_stops_the_reader`                                                         |
-| a server error taken for a rejection        | `test_the_transport_tells_a_rejection_from_a_lost_call`                                                    |
-| any longer model name accepted              | `test_only_the_asked_model_or_its_dated_name_counts[claude-haiku-5-5-fast-False]`                          |
-| a redirect followed with the key            | `test_the_transport_tells_a_rejection_from_a_lost_call`                                                    |
-| a lost batch looked for by time alone       | `test_a_lost_batch_is_looked_for_by_its_time_and_size_or_by_its_name`                                      |
-| a lost batch looked for by size alone       | `test_a_lost_batch_is_looked_for_by_its_time_and_size_or_by_its_name`                                      |
-| any batch taken for the lost one            | `test_a_lost_batch_is_looked_for_by_its_time_and_size_or_by_its_name`                                      |
-| a refused file leaves the run stuck         | `test_answers_and_errors_of_an_ended_batch_come_together[completed]`                                       |
-| the vendor's errors not fetched             | `test_answers_and_errors_of_an_ended_batch_come_together[completed]`                                       |
-| the dearer price one token early            | `test_a_batch_costs_half_and_a_long_prompt_costs_more`                                                     |
-| any day's price                             | `test_a_price_counts_only_on_the_day_it_was_read`                                                          |
-| the prompt's length without its cached part | `test_a_batch_costs_half_and_a_long_prompt_costs_more`                                                     |
-| the most reckoned from a guess              | `test_the_reckoning_holds_what_was_used_between_its_ends`                                                  |
-| a wrong price in the table                  | `test_a_recorded_answer_is_read_and_priced[anthropic-answered]`                                            |
-| another setting in the pilot's file         | `test_the_one_paid_run_costs_at_most_what_the_log_says`                                                    |
-| everything sent at once                     | `test_two_batches_that_could_be_the_lost_one_wait_for_a_person`                                            |
-| errors asked again for ever                 | `test_a_question_the_vendor_fails_three_times_leaves_the_run_unfinished`                                   |
-| a half-written ledger line kept             | `test_a_half_written_line_of_the_ledger_is_dropped`                                                        |
-| two settings in one folder                  | `test_a_folder_holds_one_run_and_one_runner`                                                               |
-| two runners in one folder                   | `test_a_folder_holds_one_run_and_one_runner`                                                               |
-| one of several batches taken                | `test_two_batches_that_could_be_the_lost_one_wait_for_a_person`                                            |
-| an unread list taken for an empty one       | `test_a_list_that_cannot_be_read_is_no_proof_that_nothing_arrived`                                         |
-| a whole batch refused                       | `test_a_run_asks_each_question_until_one_answer_and_no_more[anthropic]`                                    |
-| other requests stored than sent             | `test_a_run_asks_each_question_until_one_answer_and_no_more[anthropic]`                                    |
-| a refused request goes on                   | `test_a_fault_of_the_whole_run_costs_the_first_small_batch_only[bad request-invalid_request_error]`        |
-| changed answers read                        | `test_stored_answers_that_changed_are_not_read`                                                            |
-| audit: asking again not seen                | `test_a_broken_runner_is_caught_by_name[a lost answer is taken for a batch that never arrived]`            |
-| audit: a later answer not seen              | `test_a_broken_runner_is_caught_by_name[an answer without a query is asked again and the better one kept]` |
-| audit: the limit not seen                   | `test_a_broken_runner_is_caught_by_name[nobody looks at the limit of money]`                               |
-| audit: another day's price not seen         | `test_a_broken_runner_is_caught_by_name[the price of another day is taken]`                                |
-| audit: another model not seen               | `test_a_broken_runner_is_caught_by_name[another model answers and nobody looks]`                           |
+| Planted fault                                     | Test that failed                                                                                                                         |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| a cut answer read as ended                        | `test_a_recorded_answer_is_read_and_priced[anthropic-cut]`                                                                               |
+| a refusal read as an answer                       | `test_a_recorded_answer_is_read_and_priced[anthropic-refused]`                                                                           |
+| a wrong request asked again                       | `test_a_recorded_answer_is_read_and_priced[anthropic-bad request]`                                                                       |
+| cached tokens counted twice                       | `test_a_recorded_answer_is_read_and_priced[openai-from the cache]`                                                                       |
+| thinking tokens not read                          | `test_a_recorded_answer_is_read_and_priced[anthropic-thought]`                                                                           |
+| an unknown ending let through                     | `test_an_ending_nobody_published_stops_the_reader`                                                                                       |
+| a server error taken for a rejection              | `test_the_transport_tells_a_rejection_from_a_lost_call`                                                                                  |
+| any longer model name accepted                    | `test_only_the_asked_model_or_its_dated_name_counts[claude-haiku-5-5-fast-False]`                                                        |
+| a redirect followed with the key                  | `test_the_transport_tells_a_rejection_from_a_lost_call`                                                                                  |
+| a lost batch looked for by time alone             | `test_a_lost_batch_is_looked_for_by_its_time_and_size_or_by_its_name`                                                                    |
+| a lost batch looked for by size alone             | `test_a_lost_batch_is_looked_for_by_its_time_and_size_or_by_its_name`                                                                    |
+| any batch taken for the lost one                  | `test_a_lost_batch_is_looked_for_by_its_time_and_size_or_by_its_name`                                                                    |
+| a refused file leaves the run stuck               | `test_answers_and_errors_of_an_ended_batch_come_together[completed]`                                                                     |
+| the vendor's errors not fetched                   | `test_answers_and_errors_of_an_ended_batch_come_together[completed]`                                                                     |
+| the dearer price one token early                  | `test_a_batch_costs_half_and_a_long_prompt_costs_more`                                                                                   |
+| any day's price                                   | `test_a_price_counts_only_on_the_day_it_was_read`                                                                                        |
+| the prompt's length without its cached part       | `test_a_batch_costs_half_and_a_long_prompt_costs_more`                                                                                   |
+| the most reckoned from a guess                    | `test_the_reckoning_holds_what_was_used_between_its_ends`                                                                                |
+| a wrong price in the table                        | `test_a_recorded_answer_is_read_and_priced[anthropic-answered]`                                                                          |
+| another setting in the pilot's file               | `test_the_one_paid_run_costs_at_most_what_the_log_says`                                                                                  |
+| everything sent at once                           | `test_a_batch_that_never_arrived_waits_for_a_person_and_an_hour`                                                                         |
+| errors asked again for ever                       | `test_an_outage_ends_a_start_and_not_the_run`                                                                                            |
+| a half-written ledger line kept                   | `test_a_half_written_line_of_the_ledger_is_dropped`                                                                                      |
+| two settings in one folder                        | `test_a_folder_holds_one_run_and_one_runner`                                                                                             |
+| two runners in one folder                         | `test_a_folder_holds_one_run_and_one_runner`                                                                                             |
+| a batch of others not told by its names           | `test_other_batches_of_the_same_size_are_told_by_the_names_in_their_answers`                                                             |
+| the looks that succeeded not counted              | `test_a_batch_that_never_arrived_waits_for_a_person_and_an_hour`                                                                         |
+| a whole batch refused                             | `test_a_run_asks_each_question_until_one_answer_and_no_more[anthropic]`                                                                  |
+| other requests stored than sent                   | `test_a_run_asks_each_question_until_one_answer_and_no_more[anthropic]`                                                                  |
+| a refused request goes on                         | `test_a_fault_of_the_whole_run_costs_the_first_small_batch_only[bad request-invalid_request_error]`                                      |
+| changed answers read                              | `test_stored_answers_that_changed_are_not_read`                                                                                          |
+| audit: asking again not seen                      | `test_a_broken_runner_is_caught_by_name[a lost answer is taken for a batch that never arrived]`                                          |
+| audit: a later answer not seen                    | `test_a_broken_runner_is_caught_by_name[an answer without a query is asked again and the better one kept]`                               |
+| audit: the limit not seen                         | `test_a_broken_runner_is_caught_by_name[nobody looks at the limit of money]`                                                             |
+| audit: another day's price not seen               | `test_a_broken_runner_is_caught_by_name[the price of another day is taken]`                                                              |
+| audit: another model not seen                     | `test_a_broken_runner_is_caught_by_name[another model answers and nobody looks]`                                                         |
+| a paid run before the gate is read                | `test_no_paid_run_starts_before_the_gate_has_settled_the_prompt`                                                                         |
+| a paid run with another form than the settled one | `test_no_paid_run_starts_before_the_gate_has_settled_the_prompt`                                                                         |
+| a lost batch said away in the first hour          | `test_a_batch_that_never_arrived_waits_for_a_person_and_an_hour`                                                                         |
+| the list not read before a batch is said away     | `test_a_batch_that_the_list_shows_late_is_found_and_not_said_away`                                                                       |
+| a batch said away does not count as spent         | `test_a_batch_that_never_arrived_waits_for_a_person_and_an_hour`                                                                         |
+| audit: a batch said away does not count as spent  | `test_a_batch_that_never_arrived_waits_for_a_person_and_an_hour`                                                                         |
+| no margin between the two clocks                  | `test_a_lost_batch_is_found_though_the_two_clocks_are_hours_apart`                                                                       |
+| a batch already told as another's taken again     | `test_a_broken_runner_is_caught_by_name[a batch of another run is taken for the lost one]`                                               |
+| the errors of earlier starts counted              | `test_an_outage_ends_a_start_and_not_the_run`                                                                                            |
+| no pause before asking again                      | `test_an_outage_ends_a_start_and_not_the_run`                                                                                            |
+| one refused request ends a run that has answers   | `test_a_request_refused_after_the_first_answer_may_be_asked_again`                                                                       |
+| a cancelled batch sent again by itself            | `test_a_batch_cancelled_at_the_vendors_is_not_sent_again_by_itself`                                                                      |
+| the clock read twice in one sending               | `test_midnight_between_two_looks_at_the_clock_changes_nothing`                                                                           |
+| the commit of a later start not written           | `test_a_run_from_two_commits_names_both`                                                                                                 |
+| a thinking block without a count not seen         | `test_a_recorded_answer_is_read_and_priced[anthropic-thought, not counted]`                                                              |
+| the chat form's hash stored for the message's     | `test_the_pilots_settings_are_the_plans`                                                                                                 |
+| the tokens of one answer stand for all            | `test_a_run_asks_each_question_until_one_answer_and_no_more[anthropic]`                                                                  |
+| audit: the record not compared                    | `test_every_figure_of_the_record_is_held_against_the_stored_files[commit-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-record not as stored]` |
+| audit: other settings not seen                    | `test_other_settings_than_the_runs_are_named`                                                                                            |
+| audit: answers under another run's name not seen  | `test_a_broken_runner_is_caught_by_name[a batch of another run is taken for the lost one]`                                               |
+| audit: a reply's tokens not compared              | `test_a_broken_runner_is_caught_by_name[the small model's tokens are not the ones used]`                                                 |
+| a gateway's error taken for a rejection           | `test_the_transport_tells_a_rejection_from_a_lost_call`                                                                                  |
+| one batch of the vendor's list read               | `test_a_lost_batch_is_looked_for_by_its_time_and_size_or_by_its_name`                                                                    |
 
 ## Commands
 

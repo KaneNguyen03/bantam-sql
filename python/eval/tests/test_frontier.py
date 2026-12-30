@@ -20,6 +20,7 @@ ASTRA = FIXTURES / "astra.json"
 EXAMPLES = FIXTURES / "haiku-examples.json"
 SOURCE = Path(frontier.__file__).read_text("utf-8")
 SMALL = 20
+MANY_CALLS = 2_000
 START = dt.datetime(2026, 12, 30, 9, 0, tzinfo=dt.UTC)
 SHAPES: dict[str, dict[str, Any]] = {
     name: json.loads((FIXTURES / f"{name}.json").read_text("utf-8"))["answers"]
@@ -54,6 +55,7 @@ class MadeVendor:
     hide_list: bool = False
     list_after: float = 0.0
     slow_clock: float = 0.0
+    calls: int = 0
     asked: collections.Counter[int] = field(default_factory=collections.Counter)
     billed: collections.Counter[int] = field(default_factory=collections.Counter)
     files: dict[str, bytes] = field(default_factory=dict)
@@ -116,6 +118,8 @@ class MadeVendor:
         return json.dumps({k: v for k, v in batch.items() if k != "seen_from"}).encode()
 
     def __call__(self, method: str, path: str, body: bytes | None, kind: str) -> bytes:
+        self.calls += 1
+        assert self.calls < MANY_CALLS, "the runner goes round and round"
         parts = path.partition("?")[0].strip("/").split("/")
         if method == "POST" and parts[-1] == "files":
             assert body is not None
