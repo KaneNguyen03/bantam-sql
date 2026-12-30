@@ -78,15 +78,21 @@ About 13 minutes: 1 for the load, the count and the probe, 11 for the replies, 1
 
 In the first run, the paired interval reached 2.1 points to each side where 31 of 528 questions changed, and 3.4 points where 87 did. So a true gain under about 3 points will probably not be adopted. That is the price of the rule, and it is known before the run.
 
-In questions, by the same interval, the form needs at least:
+In questions, by the rule of 30 December (more won than lost, and an exact two-sided McNemar p below 0.05), the form needs at least:
 
-| Questions lost | Questions won, at least | Difference and interval |
-| -------------- | ----------------------- | ----------------------- |
-| 0              | 4                       | +0.76 [0.19, 1.52]      |
-| 5              | 14                      | +1.70 [0.19, 3.22]      |
-| 15             | 29                      | +2.65 [0.19, 5.11]      |
-| 30             | 48                      | +3.41 [0.19, 6.63]      |
-| 45             | 66                      | +3.98 [0.19, 7.95]      |
+| Questions lost | Won, at least | p      | Difference and interval | Won, at least, by the interval alone |
+| -------------- | ------------- | ------ | ----------------------- | ------------------------------------ |
+| 0              | 6             | 0.0313 | +1.14 [0.38, 2.08]      | 4                                    |
+| 1              | 8             | 0.0391 | +1.33 [0.38, 2.46]      | 7                                    |
+| 2              | 10            | 0.0386 | +1.52 [0.19, 2.84]      | 9                                    |
+| 5              | 15            | 0.0414 | +1.89 [0.19, 3.60]      | 14                                   |
+| 10             | 23            | 0.0351 | +2.46 [0.38, 4.55]      | 22                                   |
+| 15             | 29            | 0.0488 | +2.65 [0.19, 5.11]      | 29                                   |
+| 20             | 36            | 0.0440 | +3.03 [0.19, 5.87]      | 35                                   |
+| 30             | 49            | 0.0422 | +3.60 [0.38, 6.82]      | 48                                   |
+| 40             | 61            | 0.0460 | +3.98 [0.38, 7.77]      | 60                                   |
+| 45             | 67            | 0.0467 | +4.17 [0.19, 8.14]      | 66                                   |
+| 60             | 85            | 0.0459 | +4.73 [0.19, 9.09]      | 85                                   |
 
 **What a run that adopts nothing does not tell us.** It says that this block, added to the present prompt, is not worth adopting under the rule. It does not say that the prompt is innocent. The form adds and never replaces, so a shorter layout, or one without the long descriptions, stays untried. The form does speak to the failure it is meant for: by the review of pull request 9, 72 of the 101 replies that name a column on the wrong table want one that is one declared key away.
 
@@ -163,19 +169,18 @@ Written after the review of pull request 9. `uv run python -m bantam_eval.gate <
 
 **Where each point is decided, and which test holds it.** The code is in `python/eval/src/bantam_eval/gate.py`, the tests in `python/eval/tests/test_gate.py`.
 
-| Point                                         | Decided in                              | Test                                                                                                                                                                                                                                                                  |
-| --------------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. The stored `card-1` rows, by question      | `compare`                               | `test_the_stored_rows_of_card_1_against_themselves_change_nothing`, `test_rows_that_are_not_each_question_once_are_not_compared`                                                                                                                                      |
-| 2. A walled row once more, alone, with 900 s  | `score_gate`, by `baseline.again`       | `test_a_walled_row_runs_again_once_and_what_is_still_stopped_is_wrong`                                                                                                                                                                                                |
-| 3. The scorer of `card-1`                     | `check_scorer`, `check_references`      | `test_a_scorer_with_other_limits_or_another_sqlite_is_refused`, `test_a_scorer_with_other_code_is_refused`, `test_another_database_or_none_is_refused`                                                                                                                |
-| 3. As of one instant                          | `clock.py`, switched on in `score_gate` | `test_clock.py` (49 tests), `test_a_reply_that_asks_for_today_is_answered_as_of_the_pinned_instant`, and the test of the walled row for both goes                                                                                                                     |
-| 4. The two runs made alike                    | `check_runs`, `generator_sha256`        | `test_two_runs_made_differently_are_refused_before_a_reply_is_read`, `test_either_pinned_generator_and_a_run_in_two_starts_are_taken`, `test_another_first_record_than_the_one_card_1_was_scored_from_is_refused`, `test_the_generators_hash_is_read_from_its_commit` |
-| 5. New less present, the lower end as printed | `compare`, `adopted`                    | `test_the_rule_adopts_only_a_gain_that_is_sure`, `test_the_lower_end_decides_as_the_page_prints_it`                                                                                                                                                                   |
-| 6. The refusals                               | `score_gate`, by `baseline.score_run`   | `test_replies_that_are_not_the_gates_528_are_refused`, `test_the_first_runs_replies_are_refused_as_the_new_ones`                                                                                                                                                      |
-| From files to the page, the same bytes twice  | `main`, `report`                        | `test_the_command_goes_from_the_files_to_the_page_and_repeats_its_bytes`                                                                                                                                                                                              |
+| Point                                                              | Decided in                              | Test                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------------ | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. The stored `card-1` rows, by question                           | `compare`                               | `test_the_stored_rows_of_card_1_against_themselves_change_nothing`, `test_rows_that_are_not_each_question_once_are_not_compared`                                                                                                                                      |
+| 2. A walled row once more, alone, with 900 s                       | `score_gate`, by `baseline.again`       | `test_a_walled_row_runs_again_once_and_what_is_still_stopped_is_wrong`                                                                                                                                                                                                |
+| 3. The scorer of `card-1`                                          | `check_scorer`, `check_references`      | `test_a_scorer_with_other_limits_or_another_sqlite_is_refused`, `test_a_scorer_with_other_code_is_refused`, `test_another_database_or_none_is_refused`                                                                                                                |
+| 3. As of one instant                                               | `clock.py`, switched on in `score_gate` | `test_clock.py` (50 tests), `test_a_reply_that_asks_for_today_is_answered_as_of_the_pinned_instant`, and the test of the walled row for both goes                                                                                                                     |
+| 4. The two runs made alike                                         | `check_runs`, `generator_sha256`        | `test_two_runs_made_differently_are_refused_before_a_reply_is_read`, `test_either_pinned_generator_and_a_run_in_two_starts_are_taken`, `test_another_first_record_than_the_one_card_1_was_scored_from_is_refused`, `test_the_generators_hash_is_read_from_its_commit` |
+| 5. New less present; more won than lost, and an exact p below 0.05 | `compare`, `adopted`                    | `test_the_rule_adopts_only_a_gain_that_is_sure`, `test_more_won_than_lost_and_an_exact_p_below_five_hundredths_adopts`                                                                                                                                                |
+| 6. The refusals                                                    | `score_gate`, by `baseline.score_run`   | `test_replies_that_are_not_the_gates_528_are_refused`, `test_the_first_runs_replies_are_refused_as_the_new_ones`                                                                                                                                                      |
+| From files to the page, the same bytes twice                       | `main`, `report`                        | `test_the_command_goes_from_the_files_to_the_page_and_repeats_its_bytes`                                                                                                                                                                                              |
 
 - **The same input gives the same bytes,** on any day, but for one thing: how many rows the 120 s wall stops depends on the computer. The page says how many ran again. The verdict of such a row comes from its second go.
-- **A lower end of 0.005 cannot come from 528 questions:** one question is 0.19 points. The two tests at that edge hand the rule a made interval.
 - **The page does not decide twice.** With no folder, the command renders the page again from the stored rows, and CI does the same once a result is stored.
 
 **What `card-1` had not stored, and how the equality is shown.**
@@ -203,7 +208,7 @@ Written after the review of pull request 9. `uv run python -m bantam_eval.gate <
 
 **The runbook** now says what slowed the first start and how to switch it off, and gives the memory the first run really had. The call was written from Microsoft's pages. The PowerShell lines have not been run: there was no Windows here.
 
-**Planted faults.** 34, each planted on commit `3d4ae55` and put back; every one turned a test red.
+**Planted faults.** 34, each planted on commit `3d4ae55` and put back; every one turned a test red. The three on the lower end belong to the rule of that day; section 11 has the faults of the present one.
 
 | Planted fault                                 | Test that failed                                                           |
 | --------------------------------------------- | -------------------------------------------------------------------------- |
@@ -241,3 +246,54 @@ Written after the review of pull request 9. `uv run python -m bantam_eval.gate <
 | --gate ignored (N39)                          | `test_the_prompts_command_writes_the_gate_only_when_asked`                 |
 | a run folder takes another prompts file (N39) | `test_a_first_run_folder_refuses_the_gates_prompts`                        |
 | the end time ignored before a batch (N39)     | `test_a_batch_that_would_pass_the_end_time_is_not_started`                 |
+
+## 11. The review of pull request 10: no good run lost, and the rule changed
+
+30 December 2026, before the card was asked for. Nobody had a reply of the gate's run. The reviewer's own reader, written before opening the command, agrees with it on 40 of 40 made runs, and got all 528 stored rows back.
+
+**The rule.** The planner replaced the interval by the exact test: more questions won than lost, and an exact two-sided McNemar p below 0.05, compared before it is rounded. The interval stays on the page and decides nothing. For 0 to 120 questions lost, there is no count of questions won that the exact test adopts and the interval does not. Section 4 has the least won for each count lost, by both rules.
+
+- 150 won and 117 lost is the one near the edge where rounding would change the answer: p is 0.049983, and 0.0500 with four decimals. It adopts.
+- The values of p in the test were worked out in fractions, apart from the code.
+
+| Finding                                  | Seen first                                                                                      | What was done                                                                                                                                          | Test                                                                                                                                              |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1, a run from a git worktree            | the runbook's line prints `None` in a worktree of this repository, and the 40 digits in a clone | the runbook asks the script itself before the start, and says that a worktree does not do; a run without a commit is still refused, with that reason   | `test_two_runs_made_differently_are_refused_before_a_reply_is_read`                                                                               |
+| S1, one failed driver query              | a run whose first start had no driver was refused                                               | another driver is refused, as before; a query that failed is named on the page as "not recorded"; at least one start must have recorded it             | `test_a_start_whose_driver_was_not_recorded_is_named_on_the_page`                                                                                 |
+| S1, U+2028, U+2029 and U+0085 in a reply | "2112 replies are stored, not 528"                                                              | one reader for `replies.jsonl`, which splits at line feeds only, in all three places                                                                   | `test_replies_with_every_line_separator_python_knows_are_still_528`                                                                               |
+| N42, a clock that is not pinned          | nothing noticed it                                                                              | the command asks for now through the same executor before each go, and refuses any other instant                                                       | `test_a_clock_that_is_not_pinned_in_one_of_the_goes_is_refused`                                                                                   |
+| N43, a busy computer                     | a reference stopped twice made the reply wrong                                                  | a reference that finished for `card-1` and is stopped twice refuses the reading, which spends no run; the page says how often the run was read and why | `test_a_reference_that_finished_for_card_1_and_is_stopped_twice_is_refused`, `test_a_reading_refused_after_the_scoring_began_is_told_on_the_page` |
+| N44, the computer's time zone            | `'localtime'` gave the zone's hour                                                              | the processes that run queries score in UTC                                                                                                            | `test_the_child_scores_in_utc_whatever_the_computers_zone`                                                                                        |
+| N45, two rules without a test            | both faults stayed green                                                                        | a test for each; the rules are unchanged                                                                                                               | `test_a_reference_with_another_count_of_steps_is_refused`, and two starts of which only the first differs                                         |
+| N46, "not a pinned one"                  | the same words for a commit the clone does not have                                             | it says that the commit is not in this clone, and `git fetch`                                                                                          | `test_two_runs_made_differently_are_refused_before_a_reply_is_read`                                                                               |
+| N47, the PowerShell lines                | read                                                                                            | the number is printed and set anew for each start, and anything but `True` means that nothing was changed                                              | none; not run                                                                                                                                     |
+
+- **How often a run was read.** A reading counts from the first query on. One that is refused after that shows no verdict, and its reason is kept in `refused-readings.json`. Reading the same run again with the same result changes no byte and is not counted.
+- **Found on the way, and left:** at a second start the generator itself splits `replies.jsonl` at those three characters. It then drops such a reply as broken, keeps a copy of the file, and asks that question again. No question is lost. `training/generate.py` keeps every byte.
+
+**The 528 stored replies once more,** through this scoring path and with the computer's zone set seven hours off: every stored field of every row came back, the step counts included; 205 are right, as stored. Two rows, 518 and 973, were stopped by the 120 s wall and ended at the second go as `card-1` has them. The clock was asked before each go and was pinned.
+
+**Planted faults.** 20, each planted on commit `a8edfed` and put back; every one turned a test red.
+
+| Planted fault                                    | Test that failed                                                            |
+| ------------------------------------------------ | --------------------------------------------------------------------------- |
+| a loss as sure as a win adopts                   | `test_more_won_than_lost_and_an_exact_p_below_five_hundredths_adopts`       |
+| more won than lost is enough                     | `test_more_won_than_lost_and_an_exact_p_below_five_hundredths_adopts`       |
+| p compared after it is rounded                   | `test_more_won_than_lost_and_an_exact_p_below_five_hundredths_adopts`       |
+| the limit at 0.06                                | `test_more_won_than_lost_and_an_exact_p_below_five_hundredths_adopts`       |
+| the interval decides again                       | `test_more_won_than_lost_and_an_exact_p_below_five_hundredths_adopts`       |
+| a start without a driver refused (S1)            | `test_a_start_whose_driver_was_not_recorded_is_named_on_the_page`           |
+| no driver recorded at any start let through (S1) | `test_two_runs_made_differently_are_refused_before_a_reply_is_read`         |
+| another driver let through (S1)                  | `test_two_runs_made_differently_are_refused_before_a_reply_is_read`         |
+| a failed driver query not named on the page (S1) | `test_a_start_whose_driver_was_not_recorded_is_named_on_the_page`           |
+| a run without a commit let through (S1)          | `test_two_runs_made_differently_are_refused_before_a_reply_is_read`         |
+| replies split at every line separator (S1)       | `test_replies_with_every_line_separator_python_knows_are_still_528`         |
+| the clock not asked in the first go (N42)        | `test_a_clock_that_is_not_pinned_in_one_of_the_goes_is_refused`             |
+| the clock not asked in the second go (N42)       | `test_a_clock_that_is_not_pinned_in_one_of_the_goes_is_refused`             |
+| a reference stopped twice let through (N43)      | `test_a_reference_that_finished_for_card_1_and_is_stopped_twice_is_refused` |
+| a reference that never finished refused (N43)    | `test_a_reference_that_finished_for_card_1_and_is_stopped_twice_is_refused` |
+| a refused reading not kept (N43)                 | `test_a_reading_refused_after_the_scoring_began_is_told_on_the_page`        |
+| the computer's own zone (N44)                    | `test_the_child_scores_in_utc_whatever_the_computers_zone`                  |
+| a reference's steps not compared (N45)           | `test_a_reference_with_another_count_of_steps_is_refused`                   |
+| only the last start compared (N45)               | `test_two_runs_made_differently_are_refused_before_a_reply_is_read`         |
+| an unknown commit called not pinned (N46)        | `test_two_runs_made_differently_are_refused_before_a_reply_is_read`         |
