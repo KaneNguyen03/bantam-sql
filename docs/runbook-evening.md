@@ -129,11 +129,23 @@ Never send or commit `replies.jsonl`, `alone.jsonl` or `.data/evening-prompts.js
 
 One more run of the untuned model: the 528 known questions with the other form of the prompt. It decides whether that form is adopted, by the rule at plan entry 4b. The same script, model, revision and settings; only the prompts file is another. It takes about 13 minutes on the card.
 
-The steps are in the order they are done, once, by one person. Lines in a box are for PowerShell, in the repository folder. `<python>` is the full path of `python.exe` in the training environment; the `&` before a path in quotes is PowerShell's way to run it. Every path is a full one.
+The steps are in the order they are done, once, by one person. Boxes are for Windows PowerShell, in the repository folder. The `&` before a path in quotes is PowerShell's way to run it. Fill in first, every path a full one:
+
+- `<commit>`, `<slot file>` and whom to ask for the slot: the request names them.
+- `<repository>`: a new folder, for step 1.
+- `<python>`: `python.exe` of the environment the first run used. Do not build a new one.
+- `<cache>`: the folder that holds `hub`, with the model in it. It is `HF_HOME` of the first run.
+- `<run folder>`: a new folder, outside the repository and outside any synced or backed-up folder. The first run's folder refuses these prompts (23).
 
 ### Before the slot is asked for (no card needed)
 
-1. **A git clone at the commit named in the request.** A git worktree does not do, and neither does a copy without git: there the script stores no commit, and the command that reads the run refuses it after it is spent.
+1. **A git clone at that commit.** A git worktree does not do, and neither does a copy without git: there the script stores no commit, and the command that reads the run refuses it after it is spent.
+
+   ```powershell
+   git clone https://github.com/KaneNguyen03/bantam-sql "<repository>"
+   Set-Location "<repository>"
+   git checkout <commit>
+   ```
 
 2. **The script is a new one.** The first run's script refuses these prompts. Its SHA-256 is counted with LF line ends (Windows may have checked it out with CRLF, so `Get-FileHash` can differ):
 
@@ -143,16 +155,20 @@ The steps are in the order they are done, once, by one person. Lines in a box ar
 
    It must print `568e68eaf36230f2cd1a09a2bf49239b3262dbb8b815064cbbc781f6cd7cfb72`.
 
-3. **The computer must be the first run's.** Ask the script for the commit and the driver, and then for the libraries:
+3. **The computer must be the first run's.** Ask the script for the commit and the driver, then for the libraries, and look for the model:
 
    ```powershell
    & "<python>" -I -c "import runpy; m = runpy.run_path('training/generate.py'); print(m['commit'](), m['gpu_query']())"
    & "<python>" -I -c "import importlib.metadata as m; print([m.version(n) for n in ('torch', 'transformers', 'tokenizers', 'safetensors')])"
+   Test-Path "<cache>\hub\models--ibm-granite--granite-4.1-3b\snapshots\c0650403e44e78ec0262dab1c90914c65b196c4e\config.json"
    ```
 
-   The first prints the 40 hex digits of the commit and `'driver': '610.88'`. The second prints `['2.15.0+cu132', '5.27.1', '0.23.3', '0.8.0']`. With `None`, an `error` or another version, **do not start, and say so:** a run made otherwise is not read.
+   - The first prints the 40 digits of `<commit>` and `'driver': '610.88'`.
+   - The second prints `['2.15.0+cu132', '5.27.1', '0.23.3', '0.8.0']`.
+   - The third prints `True`.
+   - With `None`, an `error`, `False` or another version, **do not start tonight:** a run made otherwise is not read.
 
-4. **The prompts.** With any Python 3.12; the training environment's does:
+4. **The prompts:**
 
    ```powershell
    $env:PYTHONPATH = 'python/data/src'
@@ -162,44 +178,46 @@ The steps are in the order they are done, once, by one person. Lines in a box ar
 
    It prints the full path of `.data\gate-prompts.jsonl` and 528.
 
-5. **A new, empty run folder,** outside the repository and outside any synced or backed-up folder. The first run's folder refuses these prompts (23).
+5. **The folders.** The second line must print `True`: the slot file's folder is there.
 
    ```powershell
    New-Item -ItemType Directory "<run folder>"
+   Test-Path (Split-Path "<slot file>")
    ```
 
-6. **The check.** It loads nothing and takes no slot:
-
-   ```powershell
-   & "<python>" -I training/generate.py --prompts .data/gate-prompts.jsonl --run-dir "<run folder>" --slot-file "<slot file>" --check
-   ```
-
-   It prints `CHECK 528 prompts, every hash in the manifest: {'known, table lines': 528}`.
-
-7. **The command file of the first start,** `<run folder>\start-1.cmd`, four lines with full paths:
+6. **The command file of the first start,** `<run folder>\start-1.cmd`. Write it in Notepad, with "Save as type: All files" and the encoding UTF-8; a file that PowerShell writes with `>` cannot be read by `cmd`. If a path has letters that are not English, its first line is `chcp 65001 > nul`.
 
    ```bat
-   set "HF_HOME=<full path of the model cache>"
+   set "HF_HOME=<cache>"
    set "PYTHONPATH="
-   cd /d "<full path of the repository>"
-   "<python>" -I -X utf8 training\generate.py --prompts "<full path of the repository>\.data\gate-prompts.jsonl" --run-dir "<run folder>" --slot-file "<slot file>" --max-minutes 30 > "<run folder>\out-1.txt" 2> "<run folder>\err-1.txt"
+   cd /d "<repository>"
+   "<python>" -I -X utf8 training\generate.py --prompts "<repository>\.data\gate-prompts.jsonl" --run-dir "<run folder>" --slot-file "<slot file>" --max-minutes 30 > "<run folder>\out-1.txt" 2> "<run folder>\err-1.txt"
    ```
 
-8. **The sleeper and the stub.** They show, before the slot is spent, that a process started this way lives on without its window, and that `full-speed.ps1` works here. Write `<run folder>\stub.cmd`, one line. It counts for ten minutes, and writes its process number and then the milliseconds of each round:
+7. **The same file once without the card.** Copy it to `check.cmd` and change two things: after `--max-minutes 30` add `--check`, and make the outputs `out-0.txt` and `err-0.txt`. Add one line at the end:
+
+   ```bat
+   nvidia-smi --query-gpu=driver_version --format=csv,noheader > "<run folder>\driver.txt" 2>&1
+   ```
+
+   Start it the way the run will be started:
+
+   ```powershell
+   Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = 'cmd.exe /c ""<run folder>\check.cmd""' }
+   ```
+
+   It loads nothing and takes no slot. After a few seconds `out-0.txt` says `CHECK 528 prompts, every hash in the manifest: {'known, table lines': 528}`, `err-0.txt` is empty, and `driver.txt` says `610.88`. If `driver.txt` says anything else, the run would record no driver and could not be read: do not start.
+
+8. **The sleeper and the stub.** They show, before the slot is spent, that a process started this way lives on without your window, and that `full-speed.ps1` works here. Write `<run folder>\stub.cmd`, one line. It counts for ten minutes, and writes its process number and then the milliseconds of each round:
 
    ```bat
    "<python>" -u -c "import os, time; print(os.getpid()); f = lambda s: (sum(range(200000)), time.perf_counter() - s)[1]; [(print(round(f(time.perf_counter()) * 1000, 1)), time.sleep(1)) for _ in range(600)]" > "<run folder>\stub.txt"
    ```
 
-   Start it, and close that window:
+   Start it as in step 7, with `stub.cmd`. Then close the PowerShell window you typed in, and only that one. **If a black window opens by itself, leave it open, now and in step 13:** closing it ends the process. In a new PowerShell window, half a minute later:
 
    ```powershell
-   Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = 'cmd.exe /c ""<run folder>\stub.cmd""' }
-   ```
-
-   In a new window, half a minute later:
-
-   ```powershell
+   Set-Location "<repository>"
    $number = [int](Get-Content "<run folder>\stub.txt" -TotalCount 1)
    Get-Content "<run folder>\stub.txt" -Tail 5
    powershell -ExecutionPolicy Bypass -File training\full-speed.ps1 -Number $number
@@ -208,65 +226,77 @@ The steps are in the order they are done, once, by one person. Lines in a box ar
    Stop-Process -Id $number
    ```
 
-   The rounds go on after the first window is closed, `full-speed.ps1` prints the number, `python` and `True`, and the later rounds are no slower than the earlier ones. If it does not print `True`, say so before asking for the slot: a slowed run is still a good run, but it takes three to four times as long.
+   The rounds went on after your window was closed, and `full-speed.ps1` prints the number, `python` and `True`. `True` decides; single slow rounds mean nothing. Without `True`, do not ask for a slot of 30 minutes: a slowed run is a good run, but it takes three to four times as long.
+
+9. **Memory, drive, restart, updates:** points 2 to 4 of [the checks, before the start](#the-checks-before-the-start). They come now, because making room or restarting would eat the slot. After a restart, step 3 again.
 
 ### The slot and the start
 
-9. **Ask for a slot of 30 minutes** on the shared card. The run needs about 13: one for the load, the count and the probe, 11 for the 528 replies, and one for the twenty asked alone. The 11 are reckoned from the first run's batch times. Replies that run to 1,280 tokens cost up to 45 s for each batch that holds one.
+10. **Ask for a slot of 30 minutes** on the shared card. The run needs about 13: one for the load, the count and the probe, 11 for the 528 replies, and one for the twenty asked alone. The 11 are reckoned from the first run's batch times. Replies that run to 1,280 tokens cost up to 45 s for each batch that holds one.
 
-10. **When the slot is yours,** the four checks of [the checks, before the start](#the-checks-before-the-start): the card twice, the memory, the drive, no restart pending. Note the time: the 30 minutes run from here.
+11. **When the slot is yours,** note the time: the 30 minutes run from here. The card twice (point 1 of the checks), then the memory and the drive once more. Then, in `start-1.cmd`, set `--max-minutes` to what is left of the 30, so that the run cannot reach into the next person's slot.
 
-11. **In one window, let `full-speed.ps1` wait** for the slot file:
+12. **In one window, let `full-speed.ps1` wait** for the slot file:
 
     ```powershell
+    Set-Location "<repository>"
     powershell -ExecutionPolicy Bypass -File training\full-speed.ps1 -Slot "<slot file>"
     ```
 
-12. **In a second window, start the run:**
+13. **In a second window, start the run:**
 
     ```powershell
     Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = 'cmd.exe /c ""<run folder>\start-1.cmd""' }
     ```
 
     Within a few seconds the first window prints the number, `python` and `True`.
+    - Nothing after 20 seconds: read `err-1.txt` and `out-1.txt`. `BUSY` means that another job holds the slot: stop here.
+    - Anything but `True` while the run goes on: the line of step 12 again, at once. The slot file is there now. The run need not start again.
 
-13. **Follow it:**
+14. **Follow it.** Ctrl+C here ends only the display, not the run:
 
     ```powershell
     Get-Content "<run folder>\out-1.txt" -Wait
     ```
 
-    `CALIBRATED` comes after about a minute. `probe_seconds` is about 35 to 55. If it is above 70, stop it (step 14), look at what `full-speed.ps1` printed, and start once more (step 15). A second time above 70: stop, and give the slot back. The replies stored so far stay, and the run goes on in another slot. The longest prompt has 4,608 tokens, below the 5,412 the card held in the first run.
+    - `CALIBRATED` comes after about a minute. `probe_seconds` is about 35 to 55, `budget_tokens` 16,000 to 19,000, and `out_of_memory_alone` is empty.
+    - `probe_seconds` above 70: stop it (step 15), look at what `full-speed.ps1` printed, and start once more (step 16). A second time above 70: stop, and give the slot back. The replies stored so far stay, and the run goes on in another slot.
+    - `budget_tokens` under 12,000, or something in `out_of_memory_alone`: stop, and give the slot back.
+    - Then it is silent for a minute or two, until the first 64 replies are stored and `PROGRESS` comes. It is silent once more while the twenty are asked alone.
+    - `END` without `CALIBRATED`: the line before it says why (`REFUSED`, `BUSY`, `ABORT` or `STOP`), and the exit codes under [Stop](#stop) say what it means.
+    - The longest prompt has 4,608 tokens, below the 5,412 the card held in the first run.
 
-14. **To stop it,** at any time. It ends within seconds and gives the slot file back:
+15. **To stop it,** at any time. It ends within seconds, or when the load ends if it is still loading:
 
     ```powershell
     New-Item "<run folder>\STOP"
     ```
 
-15. **To start once more,** in the same folder. It goes on where it stopped, and it is still the same run:
+16. **To start once more,** in the same folder. It goes on where it stopped, and it is still the same run:
 
-    1. Delete `STOP`: `Remove-Item "<run folder>\STOP"`. With the file there, it does not start.
-    2. Copy `start-1.cmd` to `start-2.cmd`. In it, change `out-1.txt` and `err-1.txt` to `out-2.txt` and `err-2.txt`, and `--max-minutes` to what is left of the 30. With six minutes or less it stops before the load: ask for another slot.
-    3. Steps 11 to 13 again, with `start-2.cmd` and `out-2.txt`.
+    1. Wait for the `END` line, and see that the slot file is gone. After a crash without `END`, delete the slot file if it names this run's number.
+    2. Only then delete `STOP`, if you made it: `Remove-Item "<run folder>\STOP"`. With the file there, it does not start.
+    3. Copy `start-1.cmd` to `start-2.cmd`. In it, change `out-1.txt` and `err-1.txt` to `out-2.txt` and `err-2.txt`, and `--max-minutes` to what is left of the 30. With six minutes or less it stops before the load: ask for another slot.
+    4. **In another slot, step 3 comes first again.** A start with another driver is stored in `run.json`, and then the whole run is not read.
+    5. Steps 12 to 14 again, with `start-2.cmd` and `out-2.txt`.
 
-16. **Before the slot is given back, look at what is stored.** When `out-1.txt` says the end:
+17. **Before the slot is given back, look at what is stored.** The script deletes its slot file by itself when it ends, so tell the others that the card is yours until step 18. When `out-1.txt` says `END done status=0`:
 
     ```powershell
     & "<python>" -I -c "import json, pathlib, sys; f = pathlib.Path(sys.argv[1]); r = json.loads((f / 'run.json').read_text('utf-8')); print((f / 'replies.jsonl').read_bytes().count(b'\n'), r['commit'], [(s.get('card_before_load') or {}).get('driver') for s in r['sessions'] if 'engine' in s])" "<run folder>"
     ```
 
-    It must print 528, the 40 hex digits, and `610.88` at least once.
-    - Fewer than 528: step 15.
-    - No driver at any start (`[None]`): step 15 too. The new start records the driver and asks nothing. Without a driver the run is not read.
+    It must print 528, the 40 digits, and `610.88` at least once.
+    - Fewer than 528: step 16.
+    - No driver at any start (`[None]`): step 16 too. The new start records the driver and asks nothing. Without a driver the run is not read.
 
-17. **Give the slot back.** The slot file is gone by itself; if it is still there after the end and names this run's number, delete it.
+18. **Give the slot back.**
 
 ### After it
 
-18. **One run.** Do not start it again in another folder, whatever it shows: a second run decides nothing.
-19. **What to send back:** `run.json`, the last 50 lines of each `out-<n>.txt`, and each `err-<n>.txt`. `replies.jsonl` goes to the computer that scores it, the way the first run's did. It holds BIRD's text: never in the repository, a pull request or a log. Nobody opens a reply before it is read.
-20. **How it is read,** on the computer that scores, with the dev databases there: `uv run python -m bantam_eval.gate <run folder> --first-run <first run's folder>`. That computer runs Linux or macOS: Windows cannot set the time zone of a query's process, and the command would refuse.
+19. **One run.** Do not start it again in another folder, whatever it shows: a second run decides nothing.
+20. **What to send back:** `run.json`, the last 50 lines of each `out-<n>.txt`, and each `err-<n>.txt`. `replies.jsonl` goes only to the computer that scores it, by a direct copy between the two computers, as after the first run. It, `alone.jsonl` and `.data\gate-prompts.jsonl` hold BIRD's text: never in the repository, a pull request, a chat or a log. Nobody opens a reply before it is read.
+21. **How it is read,** on the computer that scores, with the dev databases there: `uv run python -m bantam_eval.gate <run folder> --first-run <first run's folder>`. That computer runs Linux or macOS: Windows has no `tzset`, so nobody has shown that a query's process there counts in UTC, as the rule asks.
     - It writes `docs/results/entry-04b/result.json` and `README.md`, or says `REFUSED` with the reason.
     - **The first finished reading counts.** Once `result.json` stands, the command refuses a run folder. Without one, it draws the page again from the stored result.
     - Run it when that computer is quiet. A reply that is stopped twice, by the wall or because its process died, counts as wrong. A reference that is stopped twice, though it finished for `card-1`, makes the command refuse.

@@ -309,3 +309,12 @@ Written after the review of pull request 9. `uv run python -m bantam_eval.gate <
 | N50, three rules without a test | the three faults stayed green | a test for each; the rules are unchanged | two refusals kept in `test_a_reading_refused_after_the_scoring_began_is_told_on_the_page`; an instant one second off in `test_a_clock_that_is_not_pinned_in_one_of_the_goes_is_refused`; a start without a recorded torch in `test_two_runs_made_differently_are_refused_before_a_reply_is_read` |
 | N51, "a reading counts from the first query on" | read | the sentence in section 11 says what is so | none |
 | N48, N49, N52, the steps for the home computer | read | see below | `test_the_runbook_names_only_flags_and_exit_codes_the_script_has`; the rest is not run |
+
+**The steps for the home computer** are written anew in `docs/runbook-evening.md`, in the order one person does them once: what needs no card before the slot is asked for, the slot before the start, and a look at the stored run (528 lines, a commit, a driver) before the slot is given back. The lines against throttling are one script, `training/full-speed.ps1`. It waits for the slot file, so nobody has to catch the minute between the start and the probe.
+
+An agent that had never seen the steps then read them as the person who does them, with the generator beside them. It found 2 places that spoil the run, 10 that cost time and 10 in the words. All are worked in but what only Windows can show. The two that spoil it:
+
+- **A later slot.** A start in another slot under a new driver is stored in `run.json`, and then the whole run is refused. The check of the computer now comes again before a start in another slot.
+- **The driver, seen from the wrong window.** The first check ran in the person's own window. The run asks from a process that Windows starts for it, which may not find `nvidia-smi`; no start would then record a driver, and starting again would not help. The command file now runs once with `--check`, started the same way, and must write `610.88`.
+
+Not run: nothing of this was tried on Windows or in PowerShell. The Python lines of the steps ran on Linux and print what the steps say. Whether the process gets a window of its own, which `PATH` it has, and whether `full-speed.ps1` compiles there shows in steps 7 and 8, before the slot is asked for.
