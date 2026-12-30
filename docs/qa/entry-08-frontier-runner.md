@@ -105,7 +105,7 @@ A run is also killed before, in the middle of and after every single call and ev
 
 ## Faults planted in the vendors, the cost, the runner and the audit
 
-59 faults, each planted alone in a copy of the committed code and put back. The clean copy passed its 138 tests before the first one. Each fault turned the named test red. One made the runner go round for ever instead of failing; the stand-in vendor now ends such a run after 2,000 calls, and the fault is caught.
+75 faults, each planted alone in a copy of commit `767b132` and put back; the code has not changed since. The clean copy passed its 164 tests before the first one. Each fault turned the named test red.
 
 | Planted fault                                     | Test that failed                                                                                                                         |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -152,7 +152,7 @@ A run is also killed before, in the middle of and after every single call and ev
 | a batch said away does not count as spent         | `test_a_batch_that_never_arrived_waits_for_a_person_and_an_hour`                                                                         |
 | audit: a batch said away does not count as spent  | `test_a_batch_that_never_arrived_waits_for_a_person_and_an_hour`                                                                         |
 | no margin between the two clocks                  | `test_a_lost_batch_is_found_though_the_two_clocks_are_hours_apart`                                                                       |
-| a batch already told as another's taken again     | `test_a_broken_runner_is_caught_by_name[a batch of another run is taken for the lost one]`                                               |
+| a batch already told as another's taken again     | `test_other_batches_of_the_same_size_are_told_by_the_names_in_their_answers`                                                             |
 | the errors of earlier starts counted              | `test_an_outage_ends_a_start_and_not_the_run`                                                                                            |
 | no pause before asking again                      | `test_an_outage_ends_a_start_and_not_the_run`                                                                                            |
 | one refused request ends a run that has answers   | `test_a_request_refused_after_the_first_answer_may_be_asked_again`                                                                       |
@@ -160,14 +160,30 @@ A run is also killed before, in the middle of and after every single call and ev
 | the clock read twice in one sending               | `test_midnight_between_two_looks_at_the_clock_changes_nothing`                                                                           |
 | the commit of a later start not written           | `test_a_run_from_two_commits_names_both`                                                                                                 |
 | a thinking block without a count not seen         | `test_a_recorded_answer_is_read_and_priced[anthropic-thought, not counted]`                                                              |
-| the chat form's hash stored for the message's     | `test_the_pilots_settings_are_the_plans`                                                                                                 |
+| the chat form's hash stored for the message's     | `test_a_run_asks_each_question_until_one_answer_and_no_more[anthropic]`                                                                  |
 | the tokens of one answer stand for all            | `test_a_run_asks_each_question_until_one_answer_and_no_more[anthropic]`                                                                  |
 | audit: the record not compared                    | `test_every_figure_of_the_record_is_held_against_the_stored_files[commit-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-record not as stored]` |
 | audit: other settings not seen                    | `test_other_settings_than_the_runs_are_named`                                                                                            |
 | audit: answers under another run's name not seen  | `test_a_broken_runner_is_caught_by_name[a batch of another run is taken for the lost one]`                                               |
-| audit: a reply's tokens not compared              | `test_a_broken_runner_is_caught_by_name[the small model's tokens are not the ones used]`                                                 |
+| audit: a reply's tokens not compared              | `test_every_line_of_the_replies_is_held_against_the_stored_answers[tokens]`                                                              |
 | a gateway's error taken for a rejection           | `test_the_transport_tells_a_rejection_from_a_lost_call`                                                                                  |
 | one batch of the vendor's list read               | `test_a_lost_batch_is_looked_for_by_its_time_and_size_or_by_its_name`                                                                    |
+| a stranger's batch leaves its trace in the record | `test_a_strangers_batch_leaves_no_trace_in_the_line_of_a_batch_said_away`                                                                |
+| the record holds nothing of the replies           | `test_a_run_asks_each_question_until_one_answer_and_no_more[anthropic]`                                                                  |
+| audit: a question that stands twice not seen      | `test_every_line_of_the_replies_is_held_against_the_stored_answers[twice]`                                                               |
+| audit: the line of a reply not compared           | `test_every_line_of_the_replies_is_held_against_the_stored_answers[hash]`                                                                |
+| an answer at another price goes on                | `test_an_answer_at_another_price_than_the_tables_stops_the_first_batch[in the US-us, batch]`                                             |
+| a place that changed late sends to a new folder   | `test_a_place_that_changes_after_most_is_paid_sends_nobody_to_a_new_folder`                                                              |
+| audit: an answer at another price not seen        | `test_a_broken_runner_is_caught_by_name[answers of the US are taken at the table's price]`                                               |
+| the place not read from the answer                | `test_an_answer_at_another_price_than_the_tables_stops_the_first_batch[in the US-us, batch]`                                             |
+| the tier not read from the answer                 | `test_an_answer_at_another_price_than_the_tables_stops_the_first_batch[at the standard tier-global, standard]`                           |
+| a list that ends too early taken for whole        | `test_a_list_that_ends_before_the_sending_is_no_proof_that_nothing_arrived[anthropic]`                                                   |
+| Anthropic's list always called whole              | `test_a_lost_batch_is_looked_for_by_its_time_and_size_or_by_its_name`                                                                    |
+| OpenAI's list always called whole                 | `test_a_lost_batch_is_looked_for_by_its_time_and_size_or_by_its_name`                                                                    |
+| nobody is told to keep the folder                 | `test_every_stop_after_an_answer_says_to_keep_the_folder[shapes0-True]`                                                                  |
+| a stop for a new folder says to keep the old one  | `test_every_stop_after_an_answer_says_to_keep_the_folder[shapes2-False]`                                                                 |
+| a batch with an answer missing taken              | `test_answers_with_one_missing_are_refused_and_fetched_again`                                                                            |
+| the half answer of a refusal handed on            | `test_a_run_asks_each_question_until_one_answer_and_no_more[anthropic]`                                                                  |
 
 ## Commands
 
@@ -177,7 +193,7 @@ A run is also killed before, in the middle of and after every single call and ev
 | `uv run pytest python/data/tests/test_prompt.py python/data/tests/test_table_lines.py python/data/tests/test_testsets.py` | 31 passed: the prompts kept every pinned hash after the turns were taken out of the chat form       |
 | `npm run lint`, `npm run typecheck`, `npm run build`                                                                      | passed                                                                                              |
 
-The touched tests three times and the whole suite once are in the pull request's comment "logs".
+The touched tests three times and the whole suite by CI three times are in the pull request's comment "logs".
 
 ## The review of pull request 12
 
