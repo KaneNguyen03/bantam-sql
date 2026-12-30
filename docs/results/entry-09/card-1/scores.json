@@ -55,6 +55,7 @@
   "wall_limit": 120.0,
   "byte_limit": 67108864,
   "temp_store": "MEMORY",
+  "as_of": "2026-12-29 12:00:00Z",
   "sqlite_version": "3.55.0"
  },
  "sets": [

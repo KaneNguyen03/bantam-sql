@@ -33,6 +33,8 @@ BIRD's official EX comes first: it decides later. It is BIRD's rule, that both q
 Rows still stopped by the wall: known, no examples 0, unknown, no examples 0, October, no examples 0, known, worked examples 0, unknown, worked examples 0, known, BIRD's full template 0.
 The rows the 120 s wall stopped at first (16) were run once more, alone, with a 900 s wall, since the wall depends on the computer: error/wall_limit -> error/ok, official 0 -> 0: 3; error/wall_limit -> error/step_limit, official 0 -> 0: 2; ok/wall_limit -> ok/step_limit, official 0 -> 0: 3; wall_limit/ok -> ok/ok, official 0 -> 0: 2; wall_limit/ok -> step_limit/ok, official 0 -> 0: 6.
 
+Queries that ask for today's date were answered as of 2026-12-29 12:00:00Z, on both sides, since an age or a year can be another on another day.
+
 ### What the prompt changes
 
 Paired on the same questions, official EX, points. The worked examples are three questions of the same database with their queries, drawn by a hash. A question near in words, or with a query of the same shape, is never drawn. The schema and BIRD's instructions stand once, in the first turn, with the first example. The other two examples follow, each with its query, and the last turn holds only the question asked and its evidence. So the points below are those of three such examples, laid out this way, for this model. That is no rule about small models, and examples chosen for their likeness or laid out otherwise were not tried.
