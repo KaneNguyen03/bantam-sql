@@ -39,13 +39,13 @@ Database Schema:
 
 **Why this form and no other,** in five sentences:
 
-1. A join needs the tables' keys, and adding foreign keys to a prompt with one line for each table raised execution accuracy on Spider from 71.8 to 73.1 for Codex and from 69.1 to 71.2 for ChatGPT ([Chang and Fosler-Lussier, 2023](https://arxiv.org/abs/2305.11853), section 5.1).
+1. A join needs the tables' keys, and adding foreign keys to a prompt with one line for each table raised execution accuracy on Spider from 71.8 to 73.1 for Codex and from 69.1 to 71.2 for ChatGPT ([Chang and Fosler-Lussier, 2023](https://arxiv.org/abs/2305.11853), section 5.1), though that prompt had no keys before, as ours has, and in the same table a `CREATE TABLE` prompt with its keys does about as well (73.1 and 71.7).
 2. The lines stand right before the question because models use best what stands at the beginning or the end of a long input ([Liu et al., 2023](https://arxiv.org/abs/2307.03172)), while in the present prompt each key is the last line of a table's block, behind all its descriptions and example values.
 3. The lines are added and replace nothing, because example values help too (2.0 points for Codex and 1.7 for ChatGPT in the first study): a shorter form without them could lose by that loss, and the run would not tell us what the layout did.
 4. Saying a thing twice is known to help models that answer without reasoning, in 47 of 70 tests with none worse, where padding to the same length did not ([Leviathan et al., 2025](https://arxiv.org/abs/2512.14982)); those were seven large models, no test was text-to-SQL, and repeating only a part is named there as not yet tried.
 5. The lines leave out types, descriptions and example values, which stay above them in the same prompt; and the gain is not sure, since for an open model, Vicuna-33B, foreign keys helped some forms and hurt others, among them the one with one line for each table ([Gao et al., 2023](https://arxiv.org/abs/2308.15363)).
 
-**No word of ours.** If the form is adopted, it goes into the training prompts, where no text written by a Claude model may stand (rule 9). So the added block holds only BIRD's heading and the names and key lines of BIRD's schema text, copied by a program, with brackets and commas between them. A test checks it for all eleven schemas.
+**No word of ours.** If the form is adopted, it goes into the training prompts, where no text written by a Claude model may stand (rule 9). So the added block holds only BIRD's heading and the names and key lines of BIRD's schema text, copied by a program, with brackets and commas between them. A test checks it for all eleven schemas. Every word of the block is BIRD's, and its arrangement was chosen by a Claude agent; Kane knows.
 
 ## 2. What is pinned
 
@@ -77,6 +77,18 @@ About 13 minutes: 1 for the load, the count and the probe, 11 for the replies, 1
 ## 4. What the run can show
 
 In the first run, the paired interval reached 2.1 points to each side where 31 of 528 questions changed, and 3.4 points where 87 did. So a true gain under about 3 points will probably not be adopted. That is the price of the rule, and it is known before the run.
+
+In questions, by the same interval, the form needs at least:
+
+| Questions lost | Questions won, at least | Difference and interval |
+| -------------- | ----------------------- | ----------------------- |
+| 0              | 4                       | +0.76 [0.19, 1.52]      |
+| 5              | 14                      | +1.70 [0.19, 3.22]      |
+| 15             | 29                      | +2.65 [0.19, 5.11]      |
+| 30             | 48                      | +3.41 [0.19, 6.63]      |
+| 45             | 66                      | +3.98 [0.19, 7.95]      |
+
+**What a run that adopts nothing does not tell us.** It says that this block, added to the present prompt, is not worth adopting under the rule. It does not say that the prompt is innocent. The form adds and never replaces, so a shorter layout, or one without the long descriptions, stays untried. The form does speak to the failure it is meant for: by the review of pull request 9, 72 of the 101 replies that name a column on the wrong table want one that is one declared key away.
 
 ## 5. The two places in the generator
 
@@ -117,7 +129,7 @@ Changed in `training/generate.py` with the coordinator's word, and nothing else 
 - **The generator on the card with the new form.** Only a stand-in for the model has answered these prompts.
 - **The minutes,** which are reckoned.
 - **What the tokenizer script does on other text** than the 4,096 prompts it was checked on. It is not in the repository.
-- **The command that scores the gate's run** and computes the paired interval across two runs. It is not built; it comes with the run's results, and the plan fixes what it computes.
+- **What Windows does with the call against throttling** (section 10).
 
 ## 9. Gates and planted faults
 
@@ -144,3 +156,88 @@ Each fault was planted on commit `63d6c51` and put back. Since then only the clo
 **A test that failed once, and why.** In the third run of the touched tests, on a computer with a load of 50, `test_an_out_of_memory_in_the_alone_check_does_not_end_the_run` failed. The test is older than this change. It timed the stand-in's batches with the real clock, so the noise of the busy computer looked like slow batches; the generator halved its budget each time, down to one prompt a batch, and this stand-in fails every prompt that is alone. A made-up noisy clock brings the same end every time. All tests of the generator now use the stand-in clock. The generator itself is not touched by this.
 
 Before the change, two tests of the generator and the two of N33 were red for the reasons given above. The gates and CI of the last head are in the pull request's comment named "logs".
+
+## 10. The command that reads the run, before anybody has a reply
+
+Written after the review of pull request 9. `uv run python -m bantam_eval.gate <run folder> --first-run <first run's folder>` reads the gate's run and writes one stored result and one page. No reply of that run exists yet. It uses the page's scorer, its second go for walled rows, and `stats.paired`; no package is new.
+
+**Where each point is decided, and which test holds it.** The code is in `python/eval/src/bantam_eval/gate.py`, the tests in `python/eval/tests/test_gate.py`.
+
+| Point                                         | Decided in                              | Test                                                                                                                                                                                                                                                                  |
+| --------------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. The stored `card-1` rows, by question      | `compare`                               | `test_the_stored_rows_of_card_1_against_themselves_change_nothing`, `test_rows_that_are_not_each_question_once_are_not_compared`                                                                                                                                      |
+| 2. A walled row once more, alone, with 900 s  | `score_gate`, by `baseline.again`       | `test_a_walled_row_runs_again_once_and_what_is_still_stopped_is_wrong`                                                                                                                                                                                                |
+| 3. The scorer of `card-1`                     | `check_scorer`, `check_references`      | `test_a_scorer_with_other_limits_or_another_sqlite_is_refused`, `test_a_scorer_with_other_code_is_refused`, `test_another_database_or_none_is_refused`                                                                                                                |
+| 3. As of one instant                          | `clock.py`, switched on in `score_gate` | `test_clock.py` (49 tests), `test_a_reply_that_asks_for_today_is_answered_as_of_the_pinned_instant`, and the test of the walled row for both goes                                                                                                                     |
+| 4. The two runs made alike                    | `check_runs`, `generator_sha256`        | `test_two_runs_made_differently_are_refused_before_a_reply_is_read`, `test_either_pinned_generator_and_a_run_in_two_starts_are_taken`, `test_another_first_record_than_the_one_card_1_was_scored_from_is_refused`, `test_the_generators_hash_is_read_from_its_commit` |
+| 5. New less present, the lower end as printed | `compare`, `adopted`                    | `test_the_rule_adopts_only_a_gain_that_is_sure`, `test_the_lower_end_decides_as_the_page_prints_it`                                                                                                                                                                   |
+| 6. The refusals                               | `score_gate`, by `baseline.score_run`   | `test_replies_that_are_not_the_gates_528_are_refused`, `test_the_first_runs_replies_are_refused_as_the_new_ones`                                                                                                                                                      |
+| From files to the page, the same bytes twice  | `main`, `report`                        | `test_the_command_goes_from_the_files_to_the_page_and_repeats_its_bytes`                                                                                                                                                                                              |
+
+- **The same input gives the same bytes,** on any day, but for one thing: how many rows the 120 s wall stops depends on the computer. The page says how many ran again. The verdict of such a row comes from its second go.
+- **A lower end of 0.005 cannot come from 528 questions:** one question is 0.19 points. The two tests at that edge hand the rule a made interval.
+- **The page does not decide twice.** With no folder, the command renders the page again from the stored rows, and CI does the same once a result is stored.
+
+**What `card-1` had not stored, and how the equality is shown.**
+
+- It stored the limits and the SQLite version. The command compares them.
+- It did not store which code read, ran and scored the answers. The three files (`answer.py`, `execute.py`, `score.py`) are the same bytes at the commit that scored `card-1` (`4c36fbf`) and now, by git. The command holds them to those hashes, so a later change to the scorer is refused until the gate is read.
+- **The proof by rows** found what else was not stored: the day.
+  - The first run's 528 replies went through today's scorer on 29 and 30 December. 527 verdicts were the stored ones. Dev 1235 was stored as wrong and came out right, with the same code, limits, SQLite and database.
+  - Its reference counts an age by calendar years and the reply counts it by days, and both ask for today's date. The two agree or not by the moment they are asked.
+  - Of the 528 questions, 16 have a reference (11) or a present reply (15) that asks for today's date. The planner's decision of 30 December: both sides are answered as of 2026-12-29 12:00:00 UTC.
+  - As of that instant, today's scorer gives all 528 stored verdicts again, and every other stored field of the 528 rows too, the step counts included. Three rows were stopped by the 120 s wall on the busy computer and ended at the second go as `card-1` has them. The reference of dev 518 is one of them: on the first try, at a higher load, 900 s were not enough for it, so the run is to be read on a quiet computer.
+- It did not store the hashes of the databases. The fetch checks them against the pins. Beyond that, the command compares each reference's outcome and its count of steps with `card-1`'s, so a missing or another database is refused and does not pass as a model that got everything wrong.
+- It did not store the driver. That stands in the first run's `run.json`, so the command reads that file too, and only if its SHA-256 is the one `card-1` stored.
+- Neither run record stores the generator's hash. The command takes the commit from `run.json` and reads the script from git. It cannot see a script that was changed by hand and not committed; the runbook has the hash checked before the start.
+
+**The pinned instant** (`python/eval/src/bantam_eval/clock.py`).
+
+- **How.** In the process that runs a query, SQLite's ten functions that have to do with time are replaced by functions of the same names. Where a call asks for now, they put the instant in its place, and then SQLite itself computes the answer. The text of a query is never touched, so the word "now" as a value stays a word. `answer.py`, `execute.py` and `score.py` are unchanged.
+- **Which calls ask for now** was asked of SQLite 3.55.0, the scorer's, and of 3.45.1: both have the same ten functions, and no other built-in one reads the clock. Beside the word in any letter case, the calls without a time value and the three `CURRENT_` words, two more ways turned up: the word `subsec` as the time value, and the word given as a blob. `test_every_way_to_ask_for_now_gets_the_pinned_instant` holds 28 calls against SQLite's own answer for the instant written out, and `test_a_call_that_does_not_ask_for_now_is_answered_by_sqlite_as_ever` holds 19 others against SQLite's own functions.
+- **No query has to be recognised.** The clock is pinned for every query, so none can be missed. It costs nothing where no time function is called. Whether a call asks for now can be known only while it runs, since the word can come from the data.
+- **What it costs.** 85 of the 1,056 queries (references and present replies) call a time function. Each gave the same status and the same count of steps with the pinned clock as without it. The dearest took 6 s more (6.9 s against 0.7 s). Of those that ask for now, the slowest took 2.1 s. The wall is at 120 s.
+- **Why an instant and not a day.** The stored verdicts of all 46 rows of the three known parts that ask for now come out the same as of 00:00:00 and 12:00:00 UTC on 29 December. As of 23:59:59, one does not: dev 1235 again, without examples. It turns at 18:00:00. The stored rows were scored between 10:32 and 11:46.
+
+**The gaps in older tests (N39).** Each rule was there; each now has a test: `test_the_prompts_command_writes_the_gate_only_when_asked`, `test_a_stored_file_with_a_row_too_many_is_refused`, `test_a_first_run_folder_refuses_the_gates_prompts`, `test_a_batch_that_would_pass_the_end_time_is_not_started`. `training/generate.py` keeps every byte.
+
+**The runbook** now says what slowed the first start and how to switch it off, and gives the memory the first run really had. The call was written from Microsoft's pages. The PowerShell lines have not been run: there was no Windows here.
+
+**Planted faults.** 34, each planted on commit `3d4ae55` and put back; every one turned a test red.
+
+| Planted fault                                 | Test that failed                                                           |
+| --------------------------------------------- | -------------------------------------------------------------------------- |
+| the difference taken the other way round      | `test_the_rule_adopts_only_a_gain_that_is_sure`                            |
+| a printed 0.00 adopts                         | `test_the_rule_adopts_only_a_gain_that_is_sure`                            |
+| the lower end read before it is rounded       | `test_the_lower_end_decides_as_the_page_prints_it`                         |
+| rows not checked to be each question once     | `test_rows_that_are_not_each_question_once_are_not_compared`               |
+| the count of replies not checked              | `test_replies_that_are_not_the_gates_528_are_refused`                      |
+| a question twice let through                  | `test_replies_that_are_not_the_gates_528_are_refused`                      |
+| the prompt's hash not checked                 | `test_replies_that_are_not_the_gates_528_are_refused`                      |
+| the first run's part let through              | `test_the_first_runs_replies_are_refused_as_the_new_ones`                  |
+| the settings of the runs not compared         | `test_two_runs_made_differently_are_refused_before_a_reply_is_read`        |
+| the libraries not compared                    | `test_two_runs_made_differently_are_refused_before_a_reply_is_read`        |
+| the driver not compared                       | `test_two_runs_made_differently_are_refused_before_a_reply_is_read`        |
+| the generator's hash not checked              | `test_two_runs_made_differently_are_refused_before_a_reply_is_read`        |
+| the runs compared after the replies are read  | `test_two_runs_made_differently_are_refused_before_a_reply_is_read`        |
+| any first record taken                        | `test_another_first_record_than_the_one_card_1_was_scored_from_is_refused` |
+| the scorer's limits not compared              | `test_a_scorer_with_other_limits_or_another_sqlite_is_refused`             |
+| the scorer's code not compared                | `test_a_scorer_with_other_code_is_refused`                                 |
+| a missing database let through                | `test_another_database_or_none_is_refused`                                 |
+| another database let through                  | `test_another_database_or_none_is_refused`                                 |
+| walled rows not run again                     | `test_a_walled_row_runs_again_once_and_what_is_still_stopped_is_wrong`     |
+| walled rows run again twice                   | `test_a_walled_row_runs_again_once_and_what_is_still_stopped_is_wrong`     |
+| the clock not pinned                          | `test_a_walled_row_runs_again_once_and_what_is_still_stopped_is_wrong`     |
+| a refused run writes a page                   | `test_the_command_goes_from_the_files_to_the_page_and_repeats_its_bytes`   |
+| NOW in capitals missed                        | `test_every_way_to_ask_for_now_gets_the_pinned_instant`                    |
+| now as a blob missed                          | `test_every_way_to_ask_for_now_gets_the_pinned_instant`                    |
+| now before a zero byte missed                 | `test_every_way_to_ask_for_now_gets_the_pinned_instant`                    |
+| a call without a time value missed            | `test_every_way_to_ask_for_now_gets_the_pinned_instant`                    |
+| subsec missed                                 | `test_every_way_to_ask_for_now_gets_the_pinned_instant`                    |
+| the format of strftime taken for its time     | `test_every_way_to_ask_for_now_gets_the_pinned_instant`                    |
+| the second value of timediff missed           | `test_every_way_to_ask_for_now_gets_the_pinned_instant`                    |
+| CURRENT_DATE missed                           | `test_every_way_to_ask_for_now_gets_the_pinned_instant`                    |
+| a row too many let through (N39)              | `test_a_stored_file_with_a_row_too_many_is_refused`                        |
+| --gate ignored (N39)                          | `test_the_prompts_command_writes_the_gate_only_when_asked`                 |
+| a run folder takes another prompts file (N39) | `test_a_first_run_folder_refuses_the_gates_prompts`                        |
+| the end time ignored before a batch (N39)     | `test_a_batch_that_would_pass_the_end_time_is_not_started`                 |
