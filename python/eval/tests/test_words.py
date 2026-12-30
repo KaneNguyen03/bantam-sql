@@ -498,7 +498,7 @@ def test_the_pilot_asks_for_the_large_models_request_as_fixed(
         words.pilot({**pilot_runs, words.LARGE: large}, manifest)
 
 
-def test_the_verdict_counts_the_rows_the_wall_stopped(
+def test_the_verdict_counts_the_rows_that_were_stopped(
     manifest: list[dict[str, Any]], runs: tuple[dict[str, Any], dict[str, Any]]
 ) -> None:
     small, large = copy.deepcopy(runs[0]), copy.deepcopy(runs[1])
@@ -506,7 +506,8 @@ def test_the_verdict_counts_the_rows_the_wall_stopped(
     small["rows"][3]["status"] = "wall_limit"
     large["rows"][9]["reference_status"] = "wall_limit"
     large["rows"][3]["status"] = "wall_limit"
-    assert words.verdict(small, large, manifest).walled == 2
+    large["rows"][12]["status"] = "crash"
+    assert words.verdict(small, large, manifest).walled == 3
 
 
 def test_a_stop_sequence_cannot_turn_a_stop_into_go_on(

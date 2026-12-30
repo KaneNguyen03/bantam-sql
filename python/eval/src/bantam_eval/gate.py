@@ -10,7 +10,7 @@ from typing import Any
 from bantam_data import evening
 from bantam_data.fetch import data_root, fetch_small
 
-from bantam_eval import baseline, clock, stats
+from bantam_eval import baseline, clock, stats, words
 from bantam_eval.execute import DONE, Limits, execute
 
 CARD_1 = baseline.RESULTS / "card-1" / "scores.json"
@@ -99,7 +99,7 @@ def check_references(rows: list[dict[str, Any]], card: dict[str, Any]) -> None:
     stored = {r["id"]: r for r in card["rows"] if r["part"] == PRESENT}
     for row in rows:
         before = stored[row["id"]]
-        if row["reference_status"] in baseline.STOPPED:
+        if row["reference_status"] in words.STOPPED:
             if before["reference_status"] in DONE:
                 raise RefusedReadingError(
                     f"{row['id']}: its reference was stopped twice, last by "

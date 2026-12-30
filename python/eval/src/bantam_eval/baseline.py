@@ -12,7 +12,7 @@ from bantam_data import evening
 from bantam_data.fetch import data_root, fetch_small
 from bantam_data.manifest import load_sets
 
-from bantam_eval import stats
+from bantam_eval import stats, words
 from bantam_eval.agreement import database
 from bantam_eval.answer import read
 from bantam_eval.clock import INSTANT
@@ -48,7 +48,6 @@ SETS = tuple(sorted({p.set for p in evening.PARTS}))
 HEADER_KEYS = ("device", "cuda", "versions", "load_seconds", "attention", "dtype")
 Executor = Callable[[Path, str, Limits], Result]
 AGAIN_WALL = 900.0
-STOPPED = ("wall_limit", "crash")
 FIRST_TABLE = (
     "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name LIMIT 1"
 )
@@ -451,7 +450,7 @@ def failure(row: dict[str, Any]) -> str:
 
 
 def walled(row: dict[str, Any]) -> bool:
-    return any(row.get(k) in STOPPED for k in ("status", "reference_status"))
+    return any(row.get(k) in words.STOPPED for k in ("status", "reference_status"))
 
 
 def _count(values: Iterable[str]) -> dict[str, int]:

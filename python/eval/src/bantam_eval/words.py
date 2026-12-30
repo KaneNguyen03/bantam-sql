@@ -15,6 +15,7 @@ BASE = "untuned"
 VERSIONS = ("three examples", "general adapter", "narrow adapter")
 LARGE = "cheap large model"
 GROUPS = ("known", "unknown")
+STOPPED = ("wall_limit", "crash")
 LARGE_MAX_TOKENS = 16_000
 LARGE_MODEL = "claude-haiku-5-5"
 REQUEST_KEYS = ("model", "max_tokens", "messages")
@@ -142,7 +143,7 @@ def walled(first: dict[str, Any], second: dict[str, Any], ids: set[int]) -> int:
         for run in (first, second)
         for r in run["rows"]
         if r["id"] in ids
-        and "wall_limit" in (r.get("status"), r.get("reference_status"))
+        and any(r.get(k) in STOPPED for k in ("status", "reference_status"))
     }
     return len(stopped)
 
