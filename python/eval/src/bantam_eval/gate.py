@@ -13,7 +13,7 @@ from bantam_data.fetch import data_root, fetch_small
 
 from bantam_eval import baseline, clock, stats
 from bantam_eval import execute as execution
-from bantam_eval.execute import Limits, execute
+from bantam_eval.execute import DONE, Limits, execute
 
 CARD_1 = baseline.RESULTS / "card-1" / "scores.json"
 RESULTS = baseline.ROOT / "docs" / "results" / "entry-04b"
@@ -34,6 +34,10 @@ SCORER = {
 SETTINGS = ("model", "revision", "answer_limit", "max_rows")
 ENGINE = ("model_revision_loaded", "cuda", "device", "attention", "dtype")
 LIBRARIES = ("torch", "transformers", "tokenizers", "safetensors")
+
+
+class RefusedReadingError(ValueError):
+    pass
 
 
 def generator_sha256(commit: str) -> str | None:
@@ -64,11 +68,19 @@ def made_with(record: dict[str, Any]) -> dict[str, list[Any]]:
 def check_runs(new: dict[str, Any], first: dict[str, Any]) -> None:
     here, there = made_with(new), made_with(first)
     for key, values in there.items():
-        if not here[key] or any(v != values[0] or v is None for v in here[key]):
+        found = here[key]
+        if key == "driver":
+            found = [v for v in found if v is not None]
+        if not found or any(v != values[0] or v is None for v in found):
             raise ValueError(f"the two runs differ in {key}: {here[key]}, {values}")
     for record in (first, new):
-        commit = str(record.get("commit"))
-        if generator_sha256(commit) not in GENERATORS:
+        commit = record.get("commit")
+        if not commit:
+            raise ValueError("run.json names no commit: it was not run from a clone")
+        generator = generator_sha256(commit)
+        if generator is None:
+            raise ValueError(f"commit {commit} is not in this clone: git fetch")
+        if generator not in GENERATORS:
             raise ValueError(f"the generator of commit {commit} is not a pinned one")
 
 
@@ -87,10 +99,24 @@ def check_references(rows: list[dict[str, Any]], card: dict[str, Any]) -> None:
     keys = ("reference_status", "reference_steps")
     stored = {r["id"]: r for r in card["rows"] if r["part"] == PRESENT}
     for row in rows:
-        if row["reference_status"] != "wall_limit" and any(
-            row[k] != stored[row["id"]][k] for k in keys
-        ):
-            raise ValueError(f"{row['id']}: its reference ran otherwise for card-1")
+        before = stored[row["id"]]
+        if row["reference_status"] == "wall_limit":
+            if before["reference_status"] in DONE:
+                raise RefusedReadingError(
+                    f"{row['id']}: the wall stopped its reference twice, and it "
+                    "finished for card-1: read again on a quiet computer"
+                )
+        elif any(row[k] != before[k] for k in keys):
+            raise RefusedReadingError(
+                f"{row['id']}: its reference ran otherwise for card-1"
+            )
+
+
+def check_clock(executor: baseline.Executor, database: Path, limits: Limits) -> None:
+    found = executor(database, "SELECT datetime('now')", limits)
+    said = found.rows[0][0] if found.rows else found.status
+    if f"{said}Z" != clock.INSTANT:
+        raise RefusedReadingError(f"now was answered as {said}, not as {clock.INSTANT}")
 
 
 def score_gate(
@@ -109,21 +135,29 @@ def score_gate(
     )
     check_runs(new, first)
     check_scorer(card)
-    answered = len((run_dir / "replies.jsonl").read_text("utf-8").splitlines())
+    answered = len(baseline.stored_replies(run_dir))
     if answered != QUESTIONS:
         raise ValueError(f"{answered} replies are stored, not {QUESTIONS}")
     asked = {(t.set, t.id) for t in evening.order(baseline.manifest_rows(), GATE)}
-    for path in sorted({known[key].database for key in asked}):
+    databases = sorted({known[key].database for key in asked})
+    for path in databases:
         if not path.exists():
             raise ValueError(f"the database {path.name} is not there")
     with patch.object(execution, "child", clock.child):
+        check_clock(executor, databases[0], Limits())
         once = baseline.score_run(
             run_dir, known, executor, Limits(), workers, (GATE[0].set,), GATE
         )
+        check_clock(executor, databases[0], Limits(wall=baseline.AGAIN_WALL))
         scores = baseline.again(once, run_dir, known, executor, asked=GATE)
     check_references(scores["rows"], card)
     kept = {k: v for k, v in scores.items() if k != "trivial"}
-    return {"as_of": clock.INSTANT, **kept}
+    return {
+        "as_of": clock.INSTANT,
+        "drivers": made_with(new)["driver"],
+        "refused_readings": [],
+        **kept,
+    }
 
 
 def adopted(low: float) -> bool:
@@ -167,6 +201,14 @@ def page(scores: dict[str, Any], found: dict[str, Any]) -> str:
         else "**Not adopted:** the lower end is not above 0.00, so the present form "
         "stays."
     )
+    drivers = ", ".join(d or "not recorded" for d in scores["drivers"])
+    refused = scores["refused_readings"]
+    read = (
+        f"{len(refused) + 1} times. Refused, with no verdict shown: "
+        + "; ".join(refused)
+        if refused
+        else "once"
+    )
     lines = [
         "# The gate of plan entry 4b: the other form of the prompt",
         "",
@@ -201,7 +243,9 @@ def page(scores: dict[str, Any], found: dict[str, Any]) -> str:
         "age or a year can be another on another day.",
         f"- **The run:** `{scores['model']}` at `{scores['revision']}`, greedy, from "
         f"{scores['started']} to {scores['ended']}, commit "
-        f"`{scores['generated_commit']}`, on {scores['hardware']['device']}.",
+        f"`{scores['generated_commit']}`, on {scores['hardware']['device']}, driver by "
+        f"start: {drivers}.",
+        f"- **The run was read** {read}.",
         "- **What this does not say** is in the "
         "[log](../../qa/entry-04b-prompt-form.md), section 4.",
         "",
@@ -225,7 +269,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if bool(args.run_dir) != bool(args.first_run):
         parser.error("a run folder and --first-run go together")
     card = json.loads(CARD_1.read_text("utf-8"))
-    stored = RESULTS / "result.json"
+    stored, refusals = RESULTS / "result.json", RESULTS / "refused-readings.json"
+    refused = json.loads(refusals.read_text("utf-8")) if refusals.exists() else []
     try:
         if args.run_dir:
             root = data_root()
@@ -233,12 +278,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             known = baseline.questions(root)
             scores = score_gate(
                 args.run_dir, args.first_run, card, known, execute, args.workers
-            )
+            ) | {"refused_readings": refused}
         else:
             scores = json.loads(stored.read_text("utf-8"))
         result, text = report(scores, card)
     except ValueError as error:
         print(f"REFUSED {error}")
+        if isinstance(error, RefusedReadingError):
+            RESULTS.mkdir(parents=True, exist_ok=True)
+            told = json.dumps([*refused, str(error)], indent=1)
+            refusals.write_text(told + "\n", "utf-8")
         return 1
     RESULTS.mkdir(parents=True, exist_ok=True)
     stored.write_text(result, "utf-8")

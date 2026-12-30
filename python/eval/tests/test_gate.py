@@ -17,6 +17,7 @@ WRONG = "SELECT name FROM team WHERE city = 'Hue'"
 SLOW = REFERENCE + " AND 'slow' = 'slow'"
 STUCK = REFERENCE + " AND 'stuck' = 'stuck'"
 DATED = REFERENCE + " AND date('now') = '2026-12-29'"
+LINE_ENDS_TO_PYTHON = "\u2028 \u2029 \x85"
 FIRST_COMMIT = "1" * 40
 GATE_COMMIT = "2" * 40
 OTHER_COMMIT = "3" * 40
@@ -80,8 +81,8 @@ def write_run(
 
 
 def write_replies(folder: Path, lines: list[dict[str, Any]]) -> None:
-    text = "".join(json.dumps(x) + "\n" for x in lines)
-    (folder / "replies.jsonl").write_text(text)
+    text = "".join(json.dumps(x, ensure_ascii=False) + "\n" for x in lines)
+    (folder / "replies.jsonl").write_text(text, "utf-8")
 
 
 def read_replies(folder: Path) -> list[dict[str, Any]]:
@@ -119,8 +120,14 @@ def card(first: Path, known: Known) -> dict[str, Any]:
 
 
 @pytest.fixture(autouse=True)
+def pinned_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sqlite3, "connect", clock.connect)
+
+
+@pytest.fixture(autouse=True)
 def commits(monkeypatch: pytest.MonkeyPatch) -> None:
     pinned = dict(zip((FIRST_COMMIT, GATE_COMMIT), gate.GENERATORS, strict=True))
+    pinned[OTHER_COMMIT] = "0" * 64
     monkeypatch.setattr(gate, "generator_sha256", pinned.get)
 
 
@@ -179,7 +186,7 @@ def test_the_rule_adopts_only_a_gain_that_is_sure(
     found = found_in(ask(changed(present, won, lost)), first, card, known)
     assert (found["won"], found["lost"]) == (won, lost)
     assert found["gain"]["difference"] == difference and found["gain"]["n"] == 528
-    assert found["adopted"] is adopted is (found["gain"]["low"] > 0)
+    assert found["adopted"] is adopted
     assert found["present"]["percent"] == 50.0
     assert found["new"]["percent"] == round(50.0 + 100 * (won - lost) / 528, 2)
 
@@ -205,8 +212,14 @@ def test_the_lower_end_decides_as_the_page_prints_it(
 
 def as_the_gates(card: dict[str, Any]) -> dict[str, Any]:
     rows = [{**r, "part": gate.NEW} for r in card["rows"] if r["part"] == gate.PRESENT]
-    again = {"wall_limit": 900.0, "rows": 0}
-    return {**card, "rows": rows, "again": again, "as_of": clock.INSTANT}
+    return {
+        **card,
+        "rows": rows,
+        "again": {"wall_limit": 900.0, "rows": 0},
+        "as_of": clock.INSTANT,
+        "drivers": ["1.0"],
+        "refused_readings": [],
+    }
 
 
 def test_the_stored_rows_of_card_1_against_themselves_change_nothing() -> None:
@@ -238,13 +251,19 @@ def set_driver(driver: str | None) -> Change:
     )
 
 
-def add_session(driver: str) -> Change:
+def add_session(driver: str | None, first: str | None = "1.0") -> Change:
     def add(record: dict[str, Any]) -> None:
         again = json.loads(json.dumps(record["sessions"][0]))
         again["card_before_load"]["driver"] = driver
+        record["sessions"][0]["card_before_load"]["driver"] = first
         record["sessions"].append(again)
 
     return add
+
+
+def first_start_with_another_torch(record: dict[str, Any]) -> None:
+    add_session("1.0")(record)
+    record["sessions"][0]["engine"]["versions"]["torch"] = "2"
 
 
 def forget_sessions(record: dict[str, Any]) -> None:
@@ -271,9 +290,14 @@ def rewrite(folder: Path, change: Change) -> None:
         (set_driver("2.0"), "differ in driver:"),
         (set_driver(None), "differ in driver:"),
         (add_session("2.0"), "differ in driver:"),
+        (add_session("1.0", first="2.0"), "differ in driver:"),
+        (add_session("2.0", first=None), "differ in driver:"),
+        (add_session(None, first=None), "differ in driver:"),
+        (first_start_with_another_torch, "differ in torch:"),
         (forget_sessions, "differ in model_revision_loaded:"),
         (lambda record: record.update(commit=OTHER_COMMIT), "not a pinned one"),
-        (lambda record: record.update(commit=None), "not a pinned one"),
+        (lambda record: record.update(commit=None), "names no commit"),
+        (lambda record: record.update(commit="4" * 40), "not in this clone: git fetch"),
     ],
 )
 def test_two_runs_made_differently_are_refused_before_a_reply_is_read(
@@ -303,6 +327,20 @@ def test_either_pinned_generator_and_a_run_in_two_starts_are_taken(
     rewrite(run, add_session("1.0"))
     rewrite(run, lambda record: record.update(commit=FIRST_COMMIT))
     assert found_in(run, first, card, known)["won"] == 0
+
+
+def test_a_start_whose_driver_was_not_recorded_is_named_on_the_page(
+    ask: Callable[[Answers], Path],
+    present: Answers,
+    first: Path,
+    card: dict[str, Any],
+    known: Known,
+) -> None:
+    run = ask(present)
+    rewrite(run, add_session("1.0", first=None))
+    scores = gate.score_gate(run, first, card, known, here, 2)
+    _, text = gate.report(scores, card)
+    assert "driver by start: not recorded, 1.0" in text
 
 
 def test_another_first_record_than_the_one_card_1_was_scored_from_is_refused(
@@ -359,6 +397,91 @@ def test_another_database_or_none_is_refused(
         connection.execute("DELETE FROM team")
     with pytest.raises(ValueError, match="its reference ran otherwise for card-1"):
         gate.score_gate(run, first, card, moved, here, 2)
+
+
+def test_a_reference_with_another_count_of_steps_is_refused(
+    ask: Callable[[Answers], Path],
+    present: Answers,
+    first: Path,
+    card: dict[str, Any],
+    known: Known,
+) -> None:
+    rows = [dict(r) for r in card["rows"]]
+    rows[7]["reference_steps"] += 1000
+    with pytest.raises(ValueError, match="its reference ran otherwise for card-1"):
+        gate.score_gate(ask(present), first, {**card, "rows": rows}, known, here, 2)
+
+
+def test_replies_with_every_line_separator_python_knows_are_still_528(
+    ask: Callable[[Answers], Path],
+    present: Answers,
+    first: Path,
+    card: dict[str, Any],
+    known: Known,
+) -> None:
+    slow = next(i for i, sql in present.items() if sql == REFERENCE)
+    run = ask({**present, slow: SLOW})
+    lines = read_replies(run)
+    write_replies(
+        run, [{**r, "text": LINE_ENDS_TO_PYTHON + "\n" + r["text"]} for r in lines]
+    )
+    raw = (run / "replies.jsonl").read_text("utf-8")
+    assert len(raw.splitlines()) == 528 * 4 and raw.count("\n") == 528
+
+    def slow_once(database: Path, sql: str, limits: Limits) -> Result:
+        if sql == SLOW and limits.wall < baseline.AGAIN_WALL:
+            return Result("wall_limit", (), (), "", -1, limits.wall)
+        return here(database, sql, limits)
+
+    found = found_in(run, first, card, known, slow_once)
+    assert (found["won"], found["lost"], found["again"]) == (0, 0, 1)
+
+
+@pytest.mark.parametrize("wall", [120.0, 900.0])
+def test_a_clock_that_is_not_pinned_in_one_of_the_goes_is_refused(
+    ask: Callable[[Answers], Path],
+    present: Answers,
+    first: Path,
+    card: dict[str, Any],
+    known: Known,
+    wall: float,
+) -> None:
+    def real_clock_in_one_go(database: Path, sql: str, limits: Limits) -> Result:
+        if "'now'" in sql and limits.wall == wall:
+            return Result("ok", ("d",), (("2027-01-05 08:00:00",),), "", 0, 0.0)
+        return here(database, sql, limits)
+
+    with pytest.raises(ValueError, match="now was answered as 2027-01-05"):
+        gate.score_gate(ask(present), first, card, known, real_clock_in_one_go, 2)
+
+
+def test_a_reference_that_finished_for_card_1_and_is_stopped_twice_is_refused(
+    ask: Callable[[Answers], Path],
+    present: Answers,
+    first: Path,
+    card: dict[str, Any],
+    known: Known,
+) -> None:
+    stuck = set(sorted(present)[:2])
+    slower = {
+        k: baseline.Question(q.database, STUCK if k[1] in stuck else q.sql, "")
+        for k, q in known.items()
+    }
+
+    def busy(database: Path, sql: str, limits: Limits) -> Result:
+        if sql == STUCK:
+            return Result("wall_limit", (), (), "", -1, limits.wall)
+        return here(database, sql, limits)
+
+    run = ask(present)
+    with pytest.raises(ValueError, match="read again on a quiet computer"):
+        gate.score_gate(run, first, card, slower, busy, 2)
+    never = [
+        {**r, "reference_status": "step_limit"} if r["id"] in stuck else r
+        for r in card["rows"]
+    ]
+    scores = gate.score_gate(run, first, {**card, "rows": never}, slower, busy, 2)
+    assert sum(baseline.walled(r) for r in scores["rows"]) == 2
 
 
 def drop_one(lines: list[dict[str, Any]]) -> None:
@@ -512,6 +635,7 @@ def test_the_command_goes_from_the_files_to_the_page_and_repeats_its_bytes(
     assert "+6.63 points, 95% interval [4.17, 9.09], 528 questions" in text
     assert "**Questions won:** 40. **Questions lost:** 5." in text
     assert "answered as of 2026-12-29 12:00:00Z, because" in text
+    assert "**The run was read** once." in text
     everything = (made["result.json"] + made["README.md"]).decode()
     assert "SELECT" not in everything and "Hanoi" not in everything
     assert gate.main(command) == 0 and files() == made
@@ -520,6 +644,41 @@ def test_the_command_goes_from_the_files_to_the_page_and_repeats_its_bytes(
     capsys.readouterr()
     assert gate.main(command) == 1 and files() == made
     assert capsys.readouterr().out == "REFUSED 527 replies are stored, not 528\n"
+
+
+def test_a_reading_refused_after_the_scoring_began_is_told_on_the_page(
+    ask: Callable[[Answers], Path],
+    present: Answers,
+    first: Path,
+    card: dict[str, Any],
+    known: Known,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    out, stored = tmp_path / "out", tmp_path / "scores.json"
+    stored.write_text(baseline.dumps(card), "utf-8")
+    monkeypatch.setattr(gate, "CARD_1", stored)
+    monkeypatch.setattr(gate, "RESULTS", out)
+    monkeypatch.setattr(gate, "fetch_small", lambda root: {})
+    monkeypatch.setattr(baseline, "questions", lambda root: known)
+    command = [str(ask(present)), "--first-run", str(first), "--workers", "2"]
+
+    def busy(database: Path, sql: str, limits: Limits) -> Result:
+        if sql == REFERENCE:
+            return Result("wall_limit", (), (), "", -1, limits.wall)
+        return here(database, sql, limits)
+
+    monkeypatch.setattr(gate, "execute", busy)
+    assert gate.main(command) == 1
+    assert [p.name for p in out.iterdir()] == ["refused-readings.json"]
+    monkeypatch.setattr(gate, "execute", here)
+    assert gate.main(command) == 0
+    made = {p.name: p.read_bytes() for p in out.iterdir()}
+    text = made["README.md"].decode()
+    assert "**The run was read** 2 times. Refused, with no verdict shown:" in text
+    assert "read again on a quiet computer" in text
+    assert gate.main(command) == 0 and gate.main([]) == 0
+    assert {p.name: p.read_bytes() for p in out.iterdir()} == made
 
 
 def test_a_stored_result_is_recomputed_from_its_rows() -> None:

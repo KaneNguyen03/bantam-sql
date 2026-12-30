@@ -1,4 +1,6 @@
+import os
 import sqlite3
+import time
 from collections.abc import Callable, Sequence
 from multiprocessing.connection import Connection
 from typing import Any
@@ -70,5 +72,7 @@ def connect(*given: Any, **named: Any) -> sqlite3.Connection:
 
 
 def child(pipe: Connection, database: str, sql: str, limits: Limits) -> None:
+    os.environ["TZ"] = "UTC"
+    time.tzset()
     with patch.object(sqlite3, "connect", connect):
         execution.child(pipe, database, sql, limits)

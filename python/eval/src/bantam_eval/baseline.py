@@ -155,6 +155,11 @@ def trivial_rows(
     return out
 
 
+def stored_replies(run_dir: Path) -> list[dict[str, Any]]:
+    text = (run_dir / "replies.jsonl").read_text("utf-8")
+    return [json.loads(line) for line in text.split("\n") if line]
+
+
 def scoring(limits: Limits) -> dict[str, Any]:
     return {
         "step_limit": limits.steps,
@@ -180,10 +185,7 @@ def score_run(
     rows = manifest_rows()
     pinned = {(r["set"], r["id"]): r for r in rows}
     record = json.loads((run_dir / "run.json").read_text("utf-8"))
-    replies = [
-        json.loads(line)
-        for line in (run_dir / "replies.jsonl").read_text("utf-8").splitlines()
-    ]
+    replies = stored_replies(run_dir)
     held = [(r["part"], r["id"]) for r in replies]
     for part, i in sorted(k for k in set(held) if held.count(k) > 1)[:1]:
         raise ValueError(f"{part} {i}: stored twice in replies.jsonl")
@@ -327,10 +329,7 @@ def again(
     before = scores.get("again") or {"wall_limit": limits.wall, "rows": 0, "moves": {}}
     if before["wall_limit"] != limits.wall:
         raise ValueError("the rows run again before had another wall")
-    replies = [
-        json.loads(line)
-        for line in (run_dir / "replies.jsonl").read_text("utf-8").splitlines()
-    ]
+    replies = stored_replies(run_dir)
     texts = {(r["part"], r["id"]): r for r in replies}
     gold: dict[tuple[str, int], Result] = {}
     moves: dict[str, int] = dict(before["moves"])

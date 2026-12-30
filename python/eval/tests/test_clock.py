@@ -104,3 +104,14 @@ def test_the_clock_is_pinned_in_the_process_that_runs_the_query(
         found = execute(database, sql, Limits())
     assert found.rows == (("2026-12-29 12:00:00", 5),)
     assert execute(database, sql, Limits()).rows != found.rows
+
+
+def test_the_child_scores_in_utc_whatever_the_computers_zone(
+    database: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TZ", "ICT-7")
+    sql = "SELECT datetime('now', 'localtime'), datetime('2001-02-03 04:05', 'utc')"
+    assert execute(database, sql, Limits()).rows[0][1] == "2001-02-02 21:05:00"
+    with patch.object(execution, "child", clock.child):
+        found = execute(database, sql, Limits())
+    assert found.rows == (("2026-12-29 12:00:00", "2001-02-03 04:05:00"),)
