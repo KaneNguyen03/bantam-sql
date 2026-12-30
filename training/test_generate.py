@@ -1096,3 +1096,33 @@ def test_an_empty_prompts_file_is_refused_before_the_slot_and_the_load(
     assert g.run(args(made), counting(created), healthy) == g.EXIT_REFUSED
     assert created == [] and not made["slot"].exists() and not made["run"].exists()
     assert "REFUSED the prompts file holds no prompt" in capsys.readouterr().out
+
+
+def test_a_first_run_folder_refuses_the_gates_prompts(
+    made: dict[str, Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert go(made, StandIn()) == g.EXIT_DONE
+    before = replies(made)
+    with made["prompts"].open("w") as handle:
+        for turn in evening.order(made_rows(), evening.GATE):
+            line = {**turn.__dict__, "text": text_for(turn), "reference": "SELECT 1"}
+            handle.write(json.dumps(line) + "\n")
+    created: list[str] = []
+    assert g.run(args(made), counting(created), healthy) == g.EXIT_REFUSED
+    assert "REFUSED this run folder was started with other settings" in (
+        capsys.readouterr().out
+    )
+    assert created == [] and replies(made) == before
+
+
+def test_a_batch_that_would_pass_the_end_time_is_not_started(
+    made: dict[str, Path], clock: Clock
+) -> None:
+    def an_hour(call: int) -> None:
+        clock.now += 3600.0
+
+    engine = StandIn(on_call=an_hour, clock=clock)
+    assert go(made, engine, "--max-minutes", "30") == g.EXIT_STOPPED
+    assert record(made)["sessions"][0]["stop"] == "deadline"
+    probe, batches = 1, 3
+    assert engine.calls == probe + batches and 0 < len(replies(made)) < 590

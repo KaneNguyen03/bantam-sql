@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from bantam_data import __main__ as command
 from bantam_data import evening
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -50,3 +51,32 @@ def test_blocks_hold_sixty_four_questions_and_the_last_one_the_rest(
     sizes = [sum(t.block == b for t in turns) for b in range(9)]
     assert sizes == [64] * 8 + [16]
     assert [t.position for t in turns] == list(range(528))
+
+
+@pytest.mark.parametrize(
+    ("flags", "name", "parts"),
+    [
+        ([], "evening-prompts.jsonl", evening.PARTS),
+        (["--gate"], "gate-prompts.jsonl", evening.GATE),
+    ],
+)
+def test_the_prompts_command_writes_the_gate_only_when_asked(
+    data: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    flags: list[str],
+    name: str,
+    parts: tuple[evening.Part, ...],
+) -> None:
+    asked: list[tuple[Path, tuple[evening.Part, ...]]] = []
+
+    def noting(
+        root: Path, rows: list[Any], out: Path, parts: tuple[evening.Part, ...]
+    ) -> int:
+        asked.append((out, parts))
+        return len(evening.order(rows, parts))
+
+    monkeypatch.setattr(evening, "write", noting)
+    monkeypatch.setattr("sys.argv", ["bantam_data", "prompts", *flags])
+    monkeypatch.chdir(ROOT)
+    assert command.main() == 0
+    assert asked == [(data / name, parts)]
