@@ -454,6 +454,17 @@ def test_a_list_that_ends_before_the_sending_is_no_proof_that_nothing_arrived(
     assert set(vendor.billed.values()) == {1}
 
 
+def test_a_batch_that_fits_is_taken_from_a_list_with_more_behind_it(
+    asked: Asked, tmp_path: Path
+) -> None:
+    vendor = MadeVendor("anthropic", Clock(), lose_after=1)
+    for n in range(PAGE["anthropic"]):
+        vendor.foreign(f"older {n}", 1, START - dt.timedelta(minutes=2))
+    record = finished(tmp_path, vendor, asked[PILOT])
+    assert set(vendor.billed.values()) == {1}
+    assert [b["found_by_search"] for b in record["batches"]] == [True, False]
+
+
 def test_answers_with_one_missing_are_refused_and_fetched_again(
     asked: Asked, tmp_path: Path
 ) -> None:
@@ -658,6 +669,8 @@ def test_thinking_that_was_switched_off_stops_the_run(
     ("shape", "ran"),
     [
         ("in the US", "us, batch"),
+        ("cut in the US", "us, batch"),
+        ("refused in the US", "us, batch"),
         ("no place told", "None, batch"),
         ("at the standard tier", "global, standard"),
     ],
@@ -936,11 +949,26 @@ def test_every_stop_after_an_answer_says_to_keep_the_folder(
     assert command("run", str(folder), "--limit-usd", "1") == 1
     told = capsys.readouterr().err
     assert ("Keep this folder" in told) is keep
+    assert "same command" not in told
     assert ("in a new folder" in told) is not keep
     if keep:
         frontier.GATE.unlink()
         assert command("run", str(folder), "--limit-usd", "1") == 1
         assert "Keep this folder" in capsys.readouterr().err
+
+
+def test_a_stop_before_any_answer_does_not_say_that_answers_are_paid_for(
+    command: Callable[..., int | str | None],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    vendor = MadeVendor("anthropic", Clock(), reject=401)
+    monkeypatch.setattr(frontier, "https", lambda *_: vendor)
+    folder = tmp_path / "run"
+    assert command("run", str(folder), "--limit-usd", "1") == 1
+    assert (folder / "ledger.jsonl").exists()
+    assert "Keep this folder" not in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(

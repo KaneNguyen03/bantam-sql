@@ -622,8 +622,9 @@ def main() -> int:
         answered = ledger.exists() and b'{"event": "answers"' in ledger.read_bytes()
         if answered and not isinstance(error, AnewError):
             print(
-                "Keep this folder: its answers are paid for. When the cause is put "
-                "right, start again with the same command, never with another folder",
+                "Keep this folder: its answers are paid for. If the run can go on, it "
+                "goes on in this folder; a --not-created that was taken is not given "
+                "again",
                 file=sys.stderr,
             )
         return 1

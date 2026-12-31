@@ -4,6 +4,8 @@ Plan entry 4b, 29 December 2026. The training pairs carry the prompt, so one que
 
 No question, evidence, SQL or schema text of BIRD is in this log.
 
+**What came of it:** the run was made and read on 31 December 2026, and the form is not adopted ([entry-04b-gate-result.md](entry-04b-gate-result.md)). What follows was written before.
+
 ## 1. The form
 
 The present prompt stays as it is, to the last character. Right before the question, BIRD's own heading "Database Schema:" stands once more, with one line for each table: its name, its columns and its keys.

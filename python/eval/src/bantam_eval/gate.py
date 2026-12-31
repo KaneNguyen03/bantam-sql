@@ -189,17 +189,101 @@ def compare(scores: dict[str, Any], card: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def page(scores: dict[str, Any], found: dict[str, Any]) -> str:
-    gain = found["gain"]
-    verdict = (
-        "**Adopted:** more questions were won than lost, and the exact two-sided "
-        "McNemar p is below 0.05. So the new form becomes the prompt of every row, and "
-        "all base rows are measured again with it."
-        if found["adopted"]
-        else "**Not adopted:** the rule asks for more questions won than lost and an "
-        "exact two-sided McNemar p below 0.05. So the present form stays."
+def where(scores: dict[str, Any], card: dict[str, Any]) -> list[str]:
+    present = {r["id"]: r for r in card["rows"] if r["part"] == PRESENT}
+    pairs = [(present[r["id"]], r) for r in scores["rows"]]
+    dev = GATE[0].set
+    database = {r["id"]: r["db"] for r in baseline.manifest_rows() if r["set"] == dev}
+    won = [(a, b) for a, b in pairs if a["official"] < b["official"]]
+    lost = [(a, b) for a, b in pairs if a["official"] > b["official"]]
+    lines = [
+        "",
+        "## Where the two forms differ",
+        "",
+        "| Database | Questions | Present, right | New, right | Won | Lost |",
+        "|---|---|---|---|---|---|",
+    ]
+    for name in sorted({database[b["id"]] for _, b in pairs}):
+        mine = [(a, b) for a, b in pairs if database[b["id"]] == name]
+        lines.append(
+            f"| `{name}` | {len(mine)} | {sum(a['official'] for a, _ in mine)} "
+            f"| {sum(b['official'] for _, b in mine)} "
+            f"| {sum(database[b['id']] == name for _, b in won)} "
+            f"| {sum(database[b['id']] == name for _, b in lost)} |"
+        )
+    lines += [
+        "",
+        "| What the reply does | Present | New | Won: did so before "
+        "| Lost: does so now |",
+        "|---|---|---|---|---|",
+    ]
+    fates = [(baseline.failure(a), baseline.failure(b)) for a, b in pairs]
+    for kind in baseline.FAILURES:
+        counts = (
+            sum(a == kind for a, _ in fates),
+            sum(b == kind for _, b in fates),
+            sum(baseline.failure(a) == kind for a, _ in won),
+            sum(baseline.failure(b) == kind for _, b in lost),
+        )
+        if any(counts):
+            lines.append(f"| {kind} | {' | '.join(map(str, counts))} |")
+    texts = sum(a["reply_sha256"] != b["reply_sha256"] for a, b in pairs)
+    strict = [(a["strict"], b["strict"]) for a, b in pairs if a["strict"] is not None]
+    return [
+        *lines,
+        "",
+        f"- **Replies whose text is another one:** {texts} of {len(pairs)}.",
+        f"- **The strict score,** which decides nothing: present "
+        f"{sum(a for a, _ in strict)}, new {sum(b for _, b in strict)} of "
+        f"{len(strict)}; {sum(a < b for a, b in strict)} won and "
+        f"{sum(a > b for a, b in strict)} lost.",
+    ]
+
+
+def least_won(turned: int) -> int | None:
+    for won in range(turned // 2, turned + 1):
+        lost = turned - won
+        new, present = [1] * won + [0] * lost, [0] * won + [1] * lost
+        if turned and stats.sure_gain(won, lost, stats.mcnemar(new, present)):
+            return won
+    return None
+
+
+def left_open(found: dict[str, Any]) -> str:
+    low, high = (
+        f"{abs(found['gain'][end]):.1f} points "
+        f"{'worse' if found['gain'][end] < 0 else 'better'}"
+        for end in ("low", "high")
     )
+    turned = found["won"] + found["lost"]
+    won = least_won(turned)
+    asked = "nothing would have been enough"
+    if won is not None:
+        lost = turned - won
+        points = 100 * (won - lost) / found["gain"]["n"]
+        asked = (
+            f"the rule asks for {won} won and {lost} lost, {points:.1f} points better"
+        )
+    return (
+        f"**What this leaves open:** anything between {low} and {high} stays possible "
+        f"(95% interval), and with {turned} questions turning, as here, {asked}, so a "
+        "gain of about that size or less can be there and not be seen."
+    )
+
+
+def page(scores: dict[str, Any], found: dict[str, Any], card: dict[str, Any]) -> str:
+    gain = found["gain"]
     p = "under 0.000001" if found["p"] < 1e-6 else f"{found['p']:.6f}"
+    verdict = (
+        f"**{'Adopted' if found['adopted'] else 'Not adopted'}:** {found['won']} "
+        f"questions won and {found['lost']} lost, exact two-sided McNemar p {p}. "
+    ) + (
+        "So the new form becomes the prompt of every later row, Haiku 5.5's and the "
+        "narrow adapter's too, and all base rows are measured again with it."
+        if found["adopted"]
+        else "So the present form stays the prompt of every later row, Haiku 5.5's and "
+        "the narrow adapter's too, and no base row is measured again."
+    )
     drivers = ", ".join(d or "not recorded" for d in scores["drivers"])
     refused = scores["refused_readings"]
     read = (
@@ -211,14 +295,18 @@ def page(scores: dict[str, Any], found: dict[str, Any]) -> str:
     lines = [
         "# The gate of plan entry 4b: the other form of the prompt",
         "",
+        verdict,
+        "",
+        *([] if found["adopted"] else [left_open(found), ""]),
+        "The rule, fixed before the run: adopted only if more questions are won than "
+        "lost and p is below 0.05 before it is rounded.",
+        "",
         "The untuned model on the 528 known questions, with each table's names and "
         "keys once more on one line right before the question, against its stored "
         "answers to the present prompt ([entry 9](../entry-09/README.md)). BIRD's "
         "official EX, in points out of 100. Generated by `uv run python -m "
         "bantam_eval.gate` from the stored result beside this page; CI recomputes "
         "every number.",
-        "",
-        verdict,
         "",
         "| Form | Official EX | 95% interval | Replies cut at the limit |",
         "|---|---|---|---|",
@@ -234,8 +322,6 @@ def page(scores: dict[str, Any], found: dict[str, Any]) -> str:
         f"points, 95% interval [{gain['low']:.2f}, {gain['high']:.2f}], {gain['n']} "
         f"questions ({stats.RESAMPLES:,} resamples, seed {stats.SEED}). The interval "
         "decides nothing.",
-        f"- **Questions won:** {found['won']}. **Questions lost:** {found['lost']}. "
-        f"The exact two-sided McNemar p {p}.",
         "- **Rows the 120 s wall stopped, or whose process died,** run once more, "
         f"alone, with {scores['again']['wall_limit']:g} s: {found['again']}. Still "
         "stopped, and so "
@@ -249,8 +335,9 @@ def page(scores: dict[str, Any], found: dict[str, Any]) -> str:
         f"`{scores['generated_commit']}`, on {scores['hardware']['device']}, driver by "
         f"start: {drivers}.",
         f"- **The run was read** {read}.",
-        "- **What this does not say** is in the "
-        "[log](../../qa/entry-04b-prompt-form.md), section 4.",
+        "- **Why they differ, and what this does not say,** is in the "
+        "[log](../../qa/entry-04b-gate-result.md).",
+        *where(scores, card),
         "",
     ]
     return "\n".join(lines)
@@ -260,7 +347,7 @@ def report(scores: dict[str, Any], card: dict[str, Any]) -> tuple[str, str]:
     found = compare(scores, card)
     rows = {"rows": scores["rows"]}
     head = {k: v for k, v in scores.items() if k not in ("rows", "found")}
-    return baseline.dumps({**head, "found": found, **rows}), page(scores, found)
+    return baseline.dumps({**head, "found": found, **rows}), page(scores, found, card)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
