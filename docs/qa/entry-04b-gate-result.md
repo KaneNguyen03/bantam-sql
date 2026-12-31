@@ -122,3 +122,22 @@ The generator asks twenty questions a second time, each alone and not in a batch
 - **N71:** the runner's last sentence told a person to start again with the same command. That was wrong when the place or the tier changed after the first batch, and after `--not-created`. It now says to keep the folder, that the run goes on there if it can go on, and that a `--not-created` that was taken is not given again.
 - **N72:** three rules had no test and have one: a refusal and a cut answer at another price stop the run; a batch that fits is taken from a list with more behind it; a stop before any answer does not say that answers are paid for.
 - **N61, N62 and both operators' reports** are worked into [the runbook](../runbook-evening.md).
+
+**Planted faults.** Eight, each planted alone in a copy and put back; each turned the named test red.
+
+| Planted fault                                                  | Test that failed                                                         |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| a refusal or a cut answer at another price goes on             | `test_an_answer_at_another_price_than_the_tables_stops_the_first_batch`  |
+| a batch that fits is not taken from a list with more behind it | `test_a_batch_that_fits_is_taken_from_a_list_with_more_behind_it`        |
+| "keep this folder", said before any answer                     | `test_a_stop_before_any_answer_does_not_say_that_answers_are_paid_for`   |
+| the old sentence, with "the same command"                      | `test_every_stop_after_an_answer_says_to_keep_the_folder`                |
+| won and lost exchanged in the page's tables                    | `test_the_command_goes_from_the_files_to_the_page_and_repeats_its_bytes` |
+| a lost question listed under what its old reply did            | the same                                                                 |
+| every database given all questions                             | the same                                                                 |
+| the page's second sentence says the opposite of the first      | the same                                                                 |
+
+## 12. Not verified
+
+- **The causes were read by one reader,** the one who wrote the expectation. The counts by SQLite's error and by tables are from a program; the seven rows of the table in section 5 are judgement, and the ids stand there so that anybody can check them.
+- **How much the batches moved** is reckoned from twenty replies. Nobody ran the old prompt in other batches.
+- **In the runbook,** three things were written after the run and have not been tried on Windows: the loop that takes the 30 readings of the card, the inner quotes for a path with a space in step 12, and steps 15 and 16.
