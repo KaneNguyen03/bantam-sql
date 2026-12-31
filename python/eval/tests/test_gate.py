@@ -207,7 +207,7 @@ def test_more_won_than_lost_and_an_exact_p_below_five_hundredths_adopts(
     for r in wrong + right:
         r["official"] = 1 - r["official"]
     found = gate.compare(scores, card)
-    text = gate.page(scores, found)
+    text = gate.page(scores, found, card)
     assert (found["won"], found["lost"]) == (won, lost)
     assert found["adopted"] is adopted
     assert round(found["p"], 6) == p
@@ -693,12 +693,16 @@ def test_the_command_goes_from_the_files_to_the_page_and_repeats_its_bytes(
     made = files()
     assert set(made) == {"result.json", "README.md"}
     text = made["README.md"].decode()
-    assert text.count("dopted:**") == 1 and "**Adopted:**" in text
+    assert text.splitlines()[2].startswith(
+        "**Adopted:** 40 questions won and 5 lost, exact two-sided McNemar p under "
+        "0.000001. So the new form becomes the prompt of every later row"
+    )
     assert "| present | 50.00 | [45.83, 54.36] | 0 |" in text
     assert "| new | 56.63 | [52.46, 60.80] | 1 |" in text
     assert "+6.63 points, 95% interval [4.17, 9.09], 528 questions" in text
-    assert "**Questions won:** 40. **Questions lost:** 5. The exact" in text
-    assert "McNemar p under 0.000001." in text
+    assert "| `card_games` | 191 | 96 | 131 | 40 | 5 |" in text
+    assert "| other rows | 264 | 228 | 40 | 5 |" in text
+    assert "| not one statement | 0 | 1 | 0 | 0 |" in text
     assert "answered as of 2026-12-29 12:00:00Z, because" in text
     assert "**The run was read** once." in text
     everything = (made["result.json"] + made["README.md"]).decode()
@@ -762,6 +766,24 @@ def test_a_stored_result_is_recomputed_from_its_rows() -> None:
         text = stored.read_text("utf-8")
         page = (gate.RESULTS / "README.md").read_text("utf-8")
         assert gate.report(json.loads(text), card) == (text, page)
+
+
+def test_the_plan_and_the_log_tell_the_stored_verdict() -> None:
+    found = json.loads((gate.RESULTS / "result.json").read_text("utf-8"))["found"]
+    gain = found["gain"]
+    size = f"{gain['difference']:+.2f}"
+    interval = f"[{gain['low']:.2f}, {gain['high']:.2f}]"
+    plan = (baseline.ROOT / "docs" / "plan.md").read_text("utf-8")
+    assert (
+        f"**The result, 31 December 2026: not adopted.** {found['won']} questions won, "
+        f"{found['lost']} lost, exact two-sided McNemar p {found['p']:.2f}; {size} "
+        f"points on the 528 known questions, 95% interval {interval}"
+    ) in plan
+    log = baseline.ROOT / "docs" / "qa" / "entry-04b-gate-result.md"
+    told = log.read_text("utf-8")
+    for figure in (found["won"], found["lost"], f"{size} {interval}"):
+        assert f"**{figure}**" in told
+    assert found["adopted"] is False
 
 
 def test_the_generators_hash_is_read_from_its_commit(

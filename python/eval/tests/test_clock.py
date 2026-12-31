@@ -3,7 +3,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from bantam_data.fetch import data_root, fetch_small
 from bantam_eval import clock
 from bantam_eval.agreement import replay
 from bantam_eval.execute import Limits, execute
@@ -113,6 +112,5 @@ def test_the_child_scores_in_utc_whatever_the_computers_zone(
 
 
 def test_birds_own_code_is_replayed_as_of_the_instant(database: Path) -> None:
-    fetch_small(data_root())
     today = f"SELECT '{clock.INSTANT[:10]}'"
     assert replay(("SELECT date('now')", today, str(database), 30.0))[0] == 1

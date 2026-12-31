@@ -487,6 +487,87 @@
       "usd": 0.000175,
       "thought": false
     },
+    "cut in the US": {
+      "line": {
+        "custom_id": "ID",
+        "result": {
+          "type": "succeeded",
+          "message": {
+            "id": "msg_made",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-haiku-5-5",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "",
+                "signature": "made"
+              },
+              {
+                "type": "text",
+                "text": "```sql\nSELECT NUMBER"
+              }
+            ],
+            "stop_reason": "max_tokens",
+            "stop_sequence": null,
+            "usage": {
+              "input_tokens": 3000,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "output_tokens": 16000,
+              "output_tokens_details": {
+                "thinking_tokens": 15900
+              },
+              "service_tier": "batch",
+              "inference_geo": "us"
+            }
+          }
+        }
+      },
+      "outcome": "cut",
+      "reason": "max_tokens",
+      "usage": [3000, 0, 0, 16000, 15900],
+      "usd": 0.00415,
+      "thought": true
+    },
+    "refused in the US": {
+      "line": {
+        "custom_id": "ID",
+        "result": {
+          "type": "succeeded",
+          "message": {
+            "id": "msg_made",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-haiku-5-5",
+            "content": [],
+            "stop_reason": "refusal",
+            "stop_sequence": null,
+            "stop_details": {
+              "type": "refusal",
+              "category": null,
+              "explanation": null
+            },
+            "usage": {
+              "input_tokens": 3000,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "output_tokens": 0,
+              "output_tokens_details": {
+                "thinking_tokens": 0
+              },
+              "service_tier": "batch",
+              "inference_geo": "us"
+            }
+          }
+        }
+      },
+      "outcome": "refused",
+      "reason": "refusal",
+      "usage": [3000, 0, 0, 0, 0],
+      "usd": 0.00015,
+      "thought": false
+    },
     "no place told": {
       "line": {
         "custom_id": "ID",
