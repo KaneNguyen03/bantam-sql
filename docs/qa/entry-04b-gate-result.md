@@ -29,6 +29,8 @@ One start on 31 December 2026, from 14:32:16 to 14:45:42 (+07). What the operato
 
 **The limit on the card was changed before the start,** by the coordinator, when nothing of the run existed. The runbook asked for two readings a minute apart, under 1,500 MiB and 5% busy. It became 2,000 MiB, and then 30 readings two seconds apart: the middle under 5%, at most ten at 10% or more, none over 50%. A desktop draws for a moment now and then, so two single readings fail by chance; the busy share touches the speed of the run and not its answers. Before the start the 30 readings had a middle of 1.5%, seven at 10% or more, and 30% as the highest.
 
+**The memory half of the limit could touch an answer:** what is in use on the card sets the budget, the budget sets the batches, and a batch can tip a word (section 7). It was raised because the card had read 1,760 MiB the evening before with nothing busy on it, and by the first run's figures that still left a budget of about 16,000 tokens, the lower end of the healthy range. In the end it did not matter: before the start the card held 1,254 to 1,282 MiB, under the old limit of 1,500 too, and the budget was 17,990.
+
 **Two starts were called off before it,** and nothing was spent:
 
 - 14:25, the card: 3% busy in the first of the two readings, 27% in the second.
@@ -68,15 +70,15 @@ All 44 questions that changed sides were read, the old and the new query beside 
 | A table that was missing or not tied to the question, without an error: joined / left out or tied wrongly | 2: 383, 848                                                               | 3: 495, 505, 932                               |
 | Which of two tables with the same column is read                                                          | 2: 893, 995                                                               | 1: 941                                         |
 | Rows counted, or the things they stand for                                                                | 3: 1223, 1256, 1283                                                       | 1: 386                                         |
-| The columns returned: one left out, two made into one, another order                                      | 0                                                                         | 3: 892, 988, 993                               |
-| The condition or the formula                                                                              | 2: 864, 940                                                               | 4: 415, 847, 1007, 1015                        |
+| The columns returned: one left out, two made into one, another order, another one                         | 0                                                                         | 4: 892, 988, 993, 1007                         |
+| The condition or the formula                                                                              | 2: 864, 940                                                               | 3: 415, 847, 1015                              |
 | Syntax, or a function SQLite does not have                                                                | 2: 1178, 1257                                                             | 0                                              |
 | **All**                                                                                                   | **24**                                                                    | **20**                                         |
 
 **The block does what it is for, in both directions.** By SQLite's own error, counted over all 528:
 
 - Before, 101 replies ask a table for a column of another table (the count of entry 9). Now 85 do. 40 are mended and 24 are new.
-- **Of the 40 mended,** 13 are right now; 24 run and give other rows; 3 fail in another way. One of the 13 is right by accident: it leaves out a condition the question asks for, and the reference, which has no brackets around its OR, hardly uses that condition either.
+- **Of the 40 mended,** 13 are right now; 23 run and give other rows; 1 runs into the step limit and gives none; 3 fail in another way. One of the 13 is right by accident: it leaves out a condition the question asks for, and the reference, which has no brackets around its OR, hardly uses that condition either.
 - **Of the 24 new ones,** 8 were right before, and 16 were wrong before too.
 - 40 against 24 is not sure either (exact two-sided p 0.060). The other changes, 11 won and 12 lost, cancel out.
 
@@ -93,12 +95,13 @@ Twenty of the 44 were drawn by a hash (SHA-256 of `bantam-gate-by-hand-v1:<id>`,
 The generator asks twenty questions a second time, each alone and not in a batch. Two came back with another text, one of twenty in the first run. The numbers inside the model differ a little with the batch, and now and then a word tips.
 
 - The new prompts are longer, so they were packed into other batches than the old ones. Some of the 228 changed replies would have changed without the block.
-- **How many:** 2 of 20 is 10%, and could be anything from 1% to 32%. Ten percent of 528 are about 53 replies. Of the changed replies, 44 of 228 changed sides, about one in five; so about 10 questions would change sides by the batches alone, some won and some lost, and the difference of the two would lie about 3 to either side of zero.
+- **How many:** 2 of 20 is 10%, and could be anything from 1% to 32%. Ten percent of 528 are about 53 replies. Of the changed replies, 44 of 228 changed sides, about one in five; so about 10 questions would change sides by the batches alone, and anything from 1 to 32 is possible. Some would be won and some lost; with 10 the difference of the two would lie about 3 to either side of zero.
+- **That takes for granted** that a reply tipped by its batch changes sides as often as one changed by the block. It may well be less often: of the 40 replies asked alone in the two runs, 3 came back changed and none of them changed its verdict. Two hold the same query with other words around it, and the third asks for the same missing column in another way.
 - **The difference found is 4 questions.** That is the size the batches alone can make. It is no evidence of a small gain.
 
 ## 8. What is odd
 
-- **The strict score points the other way:** 18 won and 21 lost, 174 right against 177. It decides nothing. Five of the 24 won are right by BIRD's official score only: their new joins bring the same row several times, which that score does not see and the strict one does. Of the 20 lost it was one.
+- **The strict score points the other way:** 18 won and 21 lost, 174 right against 177. It decides nothing. 5 of the 24 won are right by BIRD's official score only: their new joins bring the same row several times, which that score does not see and the strict one does. Of the 20 lost it was 1.
 - Nothing else. The run was not refused, no reference ran otherwise, and no reply was cut.
 
 ## 9. What this does not say
@@ -108,7 +111,14 @@ The generator asks twenty questions a second time, each alone and not in a batch
 - **One draw.** Greedy, so the same prompt in the same batch gives the same reply; section 7 says how much the batches move.
 - **The form was chosen by looking at the failures of these same questions.** That could only have flattered it.
 - **It does not say that the present prompt is good.** The block adds and replaces nothing. A shorter layout, or one without the long descriptions, stays untried (section 4 of [the form's log](entry-04b-prompt-form.md)).
-- The power was named before the run: a true gain under about 3 points would probably not be adopted. A gain of 1 or 2 points is neither shown nor excluded: the interval goes from -1.7 to 3.2.
+- **"Not adopted" is not "does not help".** Anything between 1.7 points worse and 3.2 points better stays possible. The rule adopts only what is sure, and with 528 questions it misses many a true gain. How often it would adopt one:
+
+| True gain, in points                         | 1   | 2   | 3   | 4   | 5   |
+| -------------------------------------------- | --- | --- | --- | --- | --- |
+| Adopted, if about 44 questions turn, as here | 10% | 31% | 63% | 88% | 98% |
+| Adopted, if about 63 turn, as I expected     | 8%  | 23% | 47% | 73% | 91% |
+
+Simulated: 20,000 runs for each cell, seed 20261231; a test draws them again. The reviewer's own simulation gives the same to one point. **It takes for granted** that every question turns by itself, with the same chances for each, whatever its database or difficulty, and that a true gain means more won and fewer lost among the same average number of questions that turn. With no true gain at all the rule adopts in 2 of 100.
 
 ## 10. What follows
 
@@ -136,8 +146,16 @@ The generator asks twenty questions a second time, each alone and not in a batch
 | every database given all questions                             | the same                                                                 |
 | the page's second sentence says the opposite of the first      | the same                                                                 |
 
-## 12. Not verified
+## 12. What a test holds, and what it cannot
 
-- **The causes were read by one reader,** the one who wrote the expectation. The counts by SQLite's error and by tables are from a program; the seven rows of the table in section 5 are judgement, and the ids stand there so that anybody can check them.
+A test holds these figures of this page to the stored result: won, lost, the difference with its interval, p, the ids of section 5 with their counts, the 228 changed replies, the strict score, the difference in each database, and the table of section 9.
+
+Eleven more faults were planted for this, each alone in a copy: four in the page's sentence (the least won one too high, the gain reckoned from the won alone, worse told as better, the sentence left out) and seven in this page (another p, another id, a count that is not the number of its ids, another count of changed replies, of the won that are right by one score only, in a database, and in the table of section 9). Each turned a test of `test_gate.py` red.
+
+**These need the replies,** which are not in the repository, so no test holds them: the 101 and 85 replies that ask for another table's column, the 40 mended and 24 new ones and what became of them, the counts of tables in the queries, which row of section 5 a question belongs to, the twenty run by hand, and the three replies of section 7. The reviewer of pull request 13 did them again without this repository's code: the counts of errors and tables came out the same, by a rule written before this page was read; of the 44 one question stood in another row (1007, moved since); all 528 pairs scored by their own scorer have the stored verdicts; and none of the three replies changed its verdict.
+
+## 13. Not verified
+
+- **The seven rows of the table in section 5 are judgement,** by the one who wrote the expectation, and read again by the reviewer. The ids stand there so that anybody can check them.
 - **How much the batches moved** is reckoned from twenty replies. Nobody ran the old prompt in other batches.
-- **In the runbook,** three things were written after the run and have not been tried on Windows: the loop that takes the 30 readings of the card, the inner quotes for a path with a space in step 12, and steps 15 and 16.
+- **In the runbook,** some things have not been tried on Windows, and each says so: writing the files in Notepad (step 6), the loop that takes the 30 readings of the card (11), the inner quotes for a path with a space (12), `-Wait` (14), and steps 15 and 16.

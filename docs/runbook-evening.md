@@ -136,7 +136,7 @@ Never send or commit `replies.jsonl`, `alone.jsonl` or `.data/evening-prompts.js
 
 One more run of the untuned model: the 528 known questions with the other form of the prompt. It decides whether that form is adopted, by the rule at plan entry 4b. The same script, model, revision and settings; only the prompts file is another. It took 13 minutes and 26 seconds on the card.
 
-The steps are in the order they are done, once, by one person. They were done so on 30 and 31 December 2026, in Windows PowerShell 5.1; 15 and 16 were not needed, so nobody has tried them. Boxes are for Windows PowerShell, in the repository folder. The `&` before a path in quotes is PowerShell's way to run it. Fill in first, every path a full one:
+The steps are in the order they are done, once, by one person. They were done so on 30 and 31 December 2026, in Windows PowerShell 5.1, but for these: the files of step 6 were written by a script and not in Notepad, step 14 was followed without `-Wait`, and 15 and 16 were not needed. Nobody has tried those. Boxes are for Windows PowerShell, in the repository folder. The `&` before a path in quotes is PowerShell's way to run it. Fill in first, every path a full one:
 
 - `<commit>`, `<slot file>` and whom to ask for the slot: the request names them.
 - `<repository>`: a new folder, for step 1.
@@ -193,7 +193,7 @@ The steps are in the order they are done, once, by one person. They were done so
    Test-Path (Split-Path "<slot file>")
    ```
 
-6. **The command file of the first start,** `<run folder>\start-1.cmd`. Write it in Notepad, with "Save as type: All files" and the encoding UTF-8; a file that PowerShell writes with `>` cannot be read by `cmd`. If a path has letters that are not English, the first line of every `.cmd` file, here and in steps 7 and 8, is `chcp 65001 > nul`. If a path has a `%`, write `%%` for it in every `.cmd` file.
+6. **The command file of the first start,** `<run folder>\start-1.cmd`. Write it in Notepad, with "Save as type: All files" and the encoding UTF-8; a file that PowerShell writes with `>` cannot be read by `cmd`. (On 30 December a script wrote the `.cmd` files instead, UTF-8 without a mark at the start; nobody has tried Notepad.) If a path has letters that are not English, the first line of every `.cmd` file, here and in steps 7 and 8, is `chcp 65001 > nul`. If a path has a `%`, write `%%` for it in every `.cmd` file.
 
    ```bat
    set "HF_HOME=<cache>"
@@ -313,7 +313,7 @@ The steps are in the order they are done, once, by one person. They were done so
     - Nothing after `full-speed:`: read `err-1.txt` and `out-1.txt`. `BUSY` means that another job holds the slot: stop here.
     - Anything but `True` while the run goes on: the lines of step 12 again, at once, and then the last two lines of this step. The slot file is there now. The run need not start again.
 
-14. **Follow it.** Ctrl+C here ends only the display, not the run:
+14. **Follow it.** Ctrl+C here ends only the display, not the run. (On 31 December the file was read again and again instead; nobody has tried `-Wait`.)
 
     ```powershell
     Get-Content "<run folder>\out-1.txt" -Wait
