@@ -240,6 +240,37 @@ def where(scores: dict[str, Any], card: dict[str, Any]) -> list[str]:
     ]
 
 
+def least_won(turned: int) -> int | None:
+    for won in range(turned // 2, turned + 1):
+        lost = turned - won
+        new, present = [1] * won + [0] * lost, [0] * won + [1] * lost
+        if turned and stats.sure_gain(won, lost, stats.mcnemar(new, present)):
+            return won
+    return None
+
+
+def left_open(found: dict[str, Any]) -> str:
+    low, high = (
+        f"{abs(found['gain'][end]):.1f} points "
+        f"{'worse' if found['gain'][end] < 0 else 'better'}"
+        for end in ("low", "high")
+    )
+    turned = found["won"] + found["lost"]
+    won = least_won(turned)
+    asked = "nothing would have been enough"
+    if won is not None:
+        lost = turned - won
+        points = 100 * (won - lost) / found["gain"]["n"]
+        asked = (
+            f"the rule asks for {won} won and {lost} lost, {points:.1f} points better"
+        )
+    return (
+        f"**What this leaves open:** anything between {low} and {high} stays possible "
+        f"(95% interval), and with {turned} questions turning, as here, {asked}, so a "
+        "gain of about that size or less can be there and not be seen."
+    )
+
+
 def page(scores: dict[str, Any], found: dict[str, Any], card: dict[str, Any]) -> str:
     gain = found["gain"]
     p = "under 0.000001" if found["p"] < 1e-6 else f"{found['p']:.6f}"
@@ -266,6 +297,7 @@ def page(scores: dict[str, Any], found: dict[str, Any], card: dict[str, Any]) ->
         "",
         verdict,
         "",
+        *([] if found["adopted"] else [left_open(found), ""]),
         "The rule, fixed before the run: adopted only if more questions are won than "
         "lost and p is below 0.05 before it is rounded.",
         "",

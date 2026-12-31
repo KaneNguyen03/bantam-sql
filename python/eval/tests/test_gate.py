@@ -1,4 +1,6 @@
+import functools
 import json
+import random
 import shutil
 import sqlite3
 import subprocess
@@ -16,6 +18,8 @@ WRONG = "SELECT name FROM team WHERE city = 'Hue'"
 SLOW = REFERENCE + " AND 'slow' = 'slow'"
 STUCK = REFERENCE + " AND 'stuck' = 'stuck'"
 DATED = REFERENCE + " AND date('now') = '2026-12-29'"
+LOG = baseline.ROOT / "docs" / "qa" / "entry-04b-gate-result.md"
+GATE_SET = evening.GATE[0].set
 LINE_ENDS_TO_PYTHON = "\u2028 \u2029 \x85"
 FIRST_COMMIT = "1" * 40
 GATE_COMMIT = "2" * 40
@@ -217,6 +221,7 @@ def test_more_won_than_lost_and_an_exact_p_below_five_hundredths_adopts(
     )
     assert f"exact two-sided McNemar p {p:.6f}" in text
     assert "The interval decides nothing" in text
+    assert ("**What this leaves open:**" in text) is not adopted
 
 
 def as_the_gates(card: dict[str, Any]) -> dict[str, Any]:
@@ -779,11 +784,111 @@ def test_the_plan_and_the_log_tell_the_stored_verdict() -> None:
         f"{found['lost']} lost, exact two-sided McNemar p {found['p']:.2f}; {size} "
         f"points on the 528 known questions, 95% interval {interval}"
     ) in plan
-    log = baseline.ROOT / "docs" / "qa" / "entry-04b-gate-result.md"
-    told = log.read_text("utf-8")
-    for figure in (found["won"], found["lost"], f"{size} {interval}"):
+    told = LOG.read_text("utf-8")
+    figures = (found["won"], found["lost"], f"{size} {interval}", f"{found['p']:.2f}")
+    for figure in figures:
         assert f"**{figure}**" in told
     assert found["adopted"] is False
+
+
+def cells(text: str) -> list[list[str]]:
+    rows = [line for line in text.splitlines() if line.startswith("|")]
+    return [[cell.strip() for cell in row.strip("|").split("|")] for row in rows]
+
+
+def test_the_logs_counts_are_the_stored_rows() -> None:
+    card = json.loads(gate.CARD_1.read_text("utf-8"))
+    result = json.loads((gate.RESULTS / "result.json").read_text("utf-8"))
+    old = {r["id"]: r for r in card["rows"] if r["part"] == gate.PRESENT}
+    new = {r["id"]: r for r in result["rows"]}
+    won = {i for i in new if new[i]["official"] > old[i]["official"]}
+    lost = {i for i in new if new[i]["official"] < old[i]["official"]}
+    told = LOG.read_text("utf-8")
+    table = cells(told.partition("## 5. ")[2].partition("## 6. ")[0])[2:-1]
+    for column, stored in ((1, won), (2, lost)):
+        named = []
+        for row in table:
+            count, _, listed = row[column].partition(": ")
+            ids = [int(i) for i in listed.split(", ") if i]
+            assert int(count) == len(ids), row[0]
+            named += ids
+        assert len(named) == len(stored) and set(named) == stored
+    first = [
+        [int(i) for i in cell.partition(": ")[2].split(", ")] for cell in table[0][1:]
+    ]
+    assert {baseline.failure(old[i]) for i in first[0]} == {"fails on the database"}
+    assert {baseline.failure(new[i]) for i in first[1]} == {"fails on the database"}
+    database = {
+        r["id"]: r["db"] for r in baseline.manifest_rows() if r["set"] == GATE_SET
+    }
+    apart = [
+        f"{sum(database[i] == name for i in won)} to "
+        f"{sum(database[i] == name for i in lost)}"
+        for name in sorted({database[i] for i in new})
+    ]
+    changed = {i for i in new if new[i]["reply_sha256"] != old[i]["reply_sha256"]}
+    strict = [i for i in new if old[i]["strict"] is not None]
+    loose = [
+        sum(new[i]["strict"] == 0 for i in won),
+        sum(old[i]["strict"] == 0 for i in lost),
+    ]
+    for words in (
+        f"Only {len(changed)} of {len(new)} did.",
+        f"{len(won | lost)} of {len(changed)} changed sides",
+        f"{apart[0]}, {apart[1]} and {apart[2]}.",
+        f"{sum(new[i]['strict'] > old[i]['strict'] for i in strict)} won and "
+        f"{sum(new[i]['strict'] < old[i]['strict'] for i in strict)} lost, "
+        f"{sum(new[i]['strict'] for i in strict)} right against "
+        f"{sum(old[i]['strict'] for i in strict)}.",
+        f"{loose[0]} of the {len(won)} won are right by BIRD's official score only",
+        f"Of the {len(lost)} lost it was {loose[1]}.",
+    ):
+        assert words in told, words
+
+
+least_won = functools.cache(gate.least_won)
+
+
+def adoptions(turned: int, gain: float) -> int:
+    draw = random.Random(20261231)
+    questions, runs = gate.QUESTIONS, 20_000
+    won = (turned / questions + gain / 100) / 2
+    lost = (turned / questions - gain / 100) / 2
+    adopted = 0
+    for _ in range(runs):
+        ours = draw.binomialvariate(questions, won)
+        theirs = draw.binomialvariate(questions - ours, lost / (1 - won))
+        least = least_won(ours + theirs)
+        adopted += least is not None and ours >= least
+    return round(100 * adopted / runs)
+
+
+def test_how_often_a_true_gain_would_be_adopted_is_as_the_log_says() -> None:
+    told = LOG.read_text("utf-8")
+    rows = {row[0]: row[1:] for row in cells(told.partition("## 9. ")[2])}
+    for turned, label in ((44, "as here"), (63, "as I expected")):
+        row = next(v for k, v in rows.items() if f"about {turned} " in k and label in k)
+        assert row == [f"{adoptions(turned, gain)}%" for gain in (1, 2, 3, 4, 5)]
+        assert adoptions(turned, 0) == 2
+
+
+@pytest.mark.parametrize(
+    ("turned", "won"), [(0, None), (5, None), (6, 6), (44, 29), (63, 40), (267, 150)]
+)
+def test_the_least_won_of_the_questions_that_turned(
+    turned: int, won: int | None
+) -> None:
+    assert gate.least_won(turned) == won
+
+
+def test_the_page_says_what_not_adopted_leaves_open() -> None:
+    text = (gate.RESULTS / "README.md").read_text("utf-8")
+    assert text.splitlines()[4] == (
+        "**What this leaves open:** anything between 1.7 points worse and 3.2 points "
+        "better stays possible (95% interval), and with 44 questions turning, as here, "
+        "the rule asks for 29 won and 15 lost, 2.7 points better, so a gain of about "
+        "that size or less can be there and not be seen."
+    )
 
 
 def test_the_generators_hash_is_read_from_its_commit(
