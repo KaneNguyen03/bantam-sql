@@ -4,7 +4,7 @@ One process loads untuned Granite 4.1-3B once and answers 4,096 prompts in a fix
 
 `<python>` below is the Python of the training environment built from `training/uv.lock` (entry 2). Commands run in the repository folder, on the commit named in the request. Use one checkout for a run folder from start to end.
 
-Both runs are done: entry 9's on 29 December 2026 and [the gate's](#the-gates-run-plan-entry-4b), at the end, on 31 December ([what came of it](qa/entry-04b-gate-result.md)). The gate's steps are the ones to follow for a next run on this card. They were done once as they stand, and what the two operators reported is worked in.
+Both runs are done: entry 9's on 29 December 2026 and [the gate's](#the-gates-run-plan-entry-4b), at the end, on 31 December ([what came of it](qa/entry-04b-gate-result.md)). The gate's steps are the ones to follow for a next run on this card. Two operators did them once, and what they reported is worked in; a line that nobody has tried says so.
 
 ## Before the run (no card needed)
 
